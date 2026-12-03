@@ -1,4 +1,4 @@
-name: Beta 构建
+name: Debug 构建
 
 on:
   workflow_dispatch:
@@ -7,7 +7,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: beta-build-${{ github.ref }}
+  group: debug-build-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -23,20 +23,14 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: 安装 Android CommandLine Tools
+      - name: 安装 Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: 补齐 SDK 组件
         run: |
-          set -e
-          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          mkdir -p "$ANDROID_HOME/cmdline-tools"
-          cd "$ANDROID_HOME/cmdline-tools"
-          wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
-          unzip -q commandlinetools-linux-11076708_latest.zip
-          mv cmdline-tools latest
-          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
-          yes | sdkmanager --licenses
-          sdkmanager --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
-          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
-          echo "PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$PATH" >> "$GITHUB_ENV"
+          for pkg in "platform-tools" "platforms;android-37" "platforms;android-37.1"; do
+            sdkmanager --install "$pkg" >/dev/null 2>&1 || echo "::warning::sdkmanager 未装成 $pkg"
+          done
 
       - name: 安装 Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -53,14 +47,14 @@ jobs:
           STORE_PASSWORD="${STORE_PASSWORD:-}"
           KEY_ALIAS="${KEY_ALIAS:-}"
           KEY_PASSWORD="${KEY_PASSWORD:-}"
-
           mkdir -p keystore
           if [ -n "${KEYSTORE_BASE64}" ]; then
-            : "${STORE_PASSWORD:?缺少 secret KEYSTORE_STORE_PASSWORD}"
-            : "${KEY_ALIAS:?缺少 secret KEYSTORE_KEY_ALIAS}"
-            : "${KEY_PASSWORD:?缺少 secret KEYSTORE_KEY_PASSWORD}"
+            : "${STORE_PASSWORD:?缺少 secret KEYSTORE_STORE_PASSWORD}" \
+              "${KEY_ALIAS:?缺少 secret KEYSTORE_KEY_ALIAS}" \
+              "${KEY_PASSWORD:?缺少 secret KEYSTORE_KEY_PASSWORD}"
             printf '%s' "${KEYSTORE_BASE64}" | base64 -d -i > keystore/release.jks
           else
+            # 仓库不含签名文件（keystore 在 .gitignore 内），无 secrets 时用一次性自签名密钥出包
             STORE_PASSWORD=ci-build-pass
             KEY_ALIAS=ci
             KEY_PASSWORD=ci-build-pass
@@ -72,15 +66,15 @@ jobs:
             "../keystore/release.jks" "${STORE_PASSWORD}" "${KEY_ALIAS}" "${KEY_PASSWORD}" \
             > keystore/keystore.properties
 
-      - name: 构建 beta APK
+      - name: 构建 debug APK
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon --stacktrace assembleRelease
+          ./gradlew --no-daemon --stacktrace assembleDebug
 
       - name: 上传 APK
         uses: actions/upload-artifact@v4
         with:
-          name: LuckyTool-beta
-          path: app/build/outputs/apk/release/*.apk
+          name: LuckyTool-debug
+          path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14

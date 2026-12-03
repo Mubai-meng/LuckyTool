@@ -38,13 +38,31 @@ jobs:
           java-version: '21'
 
       - name: 安装 Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: 补齐 SDK 组件
         run: |
-          for pkg in "platform-tools" "platforms;android-37" "platforms;android-37.1"; do
-            sdkmanager --install "$pkg" >/dev/null 2>&1 || echo "::warning::sdkmanager 未装成 $pkg"
-          done
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          # runner 已预装 cmdline-tools；缺失时才下载，避免依赖 setup-android@v3
+          # （v3 内部执行 `sdkmanager tools`，该包已从 Google 仓库移除，必定失败）
+          if [ ! -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
+            rm -rf "$SDK_ROOT/cmdline-tools"
+            mkdir -p "$SDK_ROOT/cmdline-tools"
+            cd "$SDK_ROOT/cmdline-tools"
+            curl -fsSL -o cmdtools.zip \
+              "https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip"
+            unzip -q -o cmdtools.zip
+            rm -f cmdtools.zip
+            mv cmdline-tools latest
+          fi
+          export ANDROID_HOME="$SDK_ROOT"
+          export ANDROID_SDK_ROOT="$SDK_ROOT"
+          export PATH="$SDK_ROOT/cmdline-tools/latest/bin:$SDK_ROOT/platform-tools:$PATH"
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          # compileSdk=37 + minorApiLevel=1 → platforms;android-37.1（不存在 platforms;android-37）
+          sdkmanager --install "platform-tools" "platforms;android-37.1" "build-tools;37.0.0"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$SDK_ROOT/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
 
       - name: 安装 Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -76,9 +94,9 @@ jobs:
           KEY_PASSWORD="${KEY_PASSWORD:-}"
           mkdir -p keystore
           if [ -n "${KEYSTORE_BASE64}" ]; then
-            : "${STORE_PASSWORD:?缺少 secret KEYSTORE_STORE_PASSWORD}" \
-              "${KEY_ALIAS:?缺少 secret KEYSTORE_KEY_ALIAS}" \
-              "${KEY_PASSWORD:?缺少 secret KEYSTORE_KEY_PASSWORD}"
+            : "${STORE_PASSWORD:?缺少 secret KEYSTORE_STORE_PASSWORD}"
+            : "${KEY_ALIAS:?缺少 secret KEYSTORE_KEY_ALIAS}"
+            : "${KEY_PASSWORD:?缺少 secret KEYSTORE_KEY_PASSWORD}"
             printf '%s' "${KEYSTORE_BASE64}" | base64 -d -i > keystore/release.jks
           else
             # 仓库不含签名文件（keystore 在 .gitignore 内），无 secrets 时用一次性自签名密钥出包

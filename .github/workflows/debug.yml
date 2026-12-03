@@ -1,0 +1,80 @@
+name: Debug 构建
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: debug-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: 安装 Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: 补齐 SDK 组件
+        run: |
+          for pkg in "platform-tools" "platforms;android-37" "platforms;android-37.1"; do
+            sdkmanager --install "$pkg" >/dev/null 2>&1 || echo "::warning::sdkmanager 未装成 $pkg"
+          done
+
+      - name: 安装 Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: 准备签名配置
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.KEYSTORE_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEYSTORE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEYSTORE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          KEYSTORE_BASE64="${KEYSTORE_BASE64:-}"
+          STORE_PASSWORD="${STORE_PASSWORD:-}"
+          KEY_ALIAS="${KEY_ALIAS:-}"
+          KEY_PASSWORD="${KEY_PASSWORD:-}"
+          mkdir -p keystore
+          if [ -n "${KEYSTORE_BASE64}" ]; then
+            : "${STORE_PASSWORD:?缺少 secret KEYSTORE_STORE_PASSWORD}" \
+              "${KEY_ALIAS:?缺少 secret KEYSTORE_KEY_ALIAS}" \
+              "${KEY_PASSWORD:?缺少 secret KEYSTORE_KEY_PASSWORD}"
+            printf '%s' "${KEYSTORE_BASE64}" | base64 -d -i > keystore/release.jks
+          else
+            # 仓库不含签名文件（keystore 在 .gitignore 内），无 secrets 时用一次性自签名密钥出包
+            STORE_PASSWORD=ci-build-pass
+            KEY_ALIAS=ci
+            KEY_PASSWORD=ci-build-pass
+            keytool -genkeypair -keystore keystore/release.jks -storetype PKCS12 \
+              -alias "${KEY_ALIAS}" -storepass "${STORE_PASSWORD}" -keypass "${KEY_PASSWORD}" \
+              -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=LuckyTool CI"
+          fi
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+            "../keystore/release.jks" "${STORE_PASSWORD}" "${KEY_ALIAS}" "${KEY_PASSWORD}" \
+            > keystore/keystore.properties
+
+      - name: 构建 debug APK
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon --stacktrace assembleDebug
+
+      - name: 上传 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: LuckyTool-debug
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14

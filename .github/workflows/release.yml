@@ -1,0 +1,130 @@
+name: Release 构建
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: '版本名（写入 app/build.gradle.kts，留空沿用现有值，例如 1.3.6）'
+        required: false
+        default: ''
+      tag:
+        description: 'Release 标签（留空只出包不发 Release，例如 v1.3.6）'
+        required: false
+        default: ''
+      prerelease:
+        description: '标记为预发布'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: 安装 Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: 补齐 SDK 组件
+        run: |
+          for pkg in "platform-tools" "platforms;android-37" "platforms;android-37.1"; do
+            sdkmanager --install "$pkg" >/dev/null 2>&1 || echo "::warning::sdkmanager 未装成 $pkg"
+          done
+
+      - name: 安装 Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: 写入版本名
+        if: inputs.version_name != ''
+        env:
+          VERSION_NAME: ${{ inputs.version_name }}
+        run: |
+          set -euo pipefail
+          if [[ ! "${VERSION_NAME}" =~ ^[0-9A-Za-z._-]+$ ]]; then
+            echo "::error::版本名只允许字母、数字、点、下划线与连字符"
+            exit 1
+          fi
+          sed -i -E "s/(^[[:space:]]*versionName = \")[^\"]*(\")/\1${VERSION_NAME}\2/" app/build.gradle.kts
+          grep -n 'versionName = ' app/build.gradle.kts
+
+      - name: 准备签名配置
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.KEYSTORE_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEYSTORE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEYSTORE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          KEYSTORE_BASE64="${KEYSTORE_BASE64:-}"
+          STORE_PASSWORD="${STORE_PASSWORD:-}"
+          KEY_ALIAS="${KEY_ALIAS:-}"
+          KEY_PASSWORD="${KEY_PASSWORD:-}"
+          mkdir -p keystore
+          if [ -n "${KEYSTORE_BASE64}" ]; then
+            : "${STORE_PASSWORD:?缺少 secret KEYSTORE_STORE_PASSWORD}" \
+              "${KEY_ALIAS:?缺少 secret KEYSTORE_KEY_ALIAS}" \
+              "${KEY_PASSWORD:?缺少 secret KEYSTORE_KEY_PASSWORD}"
+            printf '%s' "${KEYSTORE_BASE64}" | base64 -d -i > keystore/release.jks
+          else
+            # 仓库不含签名文件（keystore 在 .gitignore 内），无 secrets 时用一次性自签名密钥出包
+            STORE_PASSWORD=ci-build-pass
+            KEY_ALIAS=ci
+            KEY_PASSWORD=ci-build-pass
+            keytool -genkeypair -keystore keystore/release.jks -storetype PKCS12 \
+              -alias "${KEY_ALIAS}" -storepass "${STORE_PASSWORD}" -keypass "${KEY_PASSWORD}" \
+              -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=LuckyTool CI"
+          fi
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+            "../keystore/release.jks" "${STORE_PASSWORD}" "${KEY_ALIAS}" "${KEY_PASSWORD}" \
+            > keystore/keystore.properties
+
+      - name: 构建 release APK
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon --stacktrace assembleRelease
+
+      - name: 上传 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: LuckyTool-release
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: 发布 Release
+        if: inputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          set -euo pipefail
+          if [[ ! "${TAG}" =~ ^[0-9A-Za-z._/-]+$ ]]; then
+            echo "::error::标签只允许字母、数字、点、下划线、连字符与斜杠"
+            exit 1
+          fi
+          apks=(app/build/outputs/apk/release/*.apk)
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" "${apks[@]}" --clobber
+          else
+            args=(--title "${TAG}" --generate-notes)
+            if [ "${PRERELEASE}" = "true" ]; then
+              args+=(--prerelease)
+            fi
+            gh release create "${TAG}" "${apks[@]}" "${args[@]}"
+          fi

@@ -62,13 +62,13 @@ object StatusBarBatteryView : YukiBaseHooker() {
                 }
 
             //Source StatBatteryMeterView
-            "com.oplus.systemui.statusbar.pipeline.battery.ui.view.StatBatteryMeterView".toClass()
-                .resolve().apply {
-                    (firstMethodOrNull { name = "setTextTypeface" }
-                        ?: firstMethod { name = "setFontTypeface" }).hook {
-                        if (userTypeface) intercept()
-                    }
-                }
+            val statBatteryMeterView =
+                "com.oplus.systemui.statusbar.pipeline.battery.ui.view.StatBatteryMeterView".toClass()
+            //C17 起旧名 setTextTypeface 取消，只留 setFontTypeface
+            (statBatteryMeterView.resolve().optional().firstMethodOrNull { name = "setTextTypeface" }
+                ?: statBatteryMeterView.resolve().firstMethod { name = "setFontTypeface" }).hook {
+                if (userTypeface) intercept()
+            }
         }
     }
 

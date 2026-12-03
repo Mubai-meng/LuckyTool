@@ -141,24 +141,24 @@ object MobileDataIconRelated : YukiBaseHooker() {
                 }
 
             //Source OplusStatusBarSignalPolicy
-            "com.oplus.systemui.statusbar.phone.signal.OplusStatusBarSignalPolicy".toClass()
-                .resolve().apply {
-                    (firstMethodOrNull {
-                        name = "updateSlotIconVisibility"
-                        parameterCount { it in 3..4 }
-                    } ?: firstMethod {
-                        name { it.contains("updateSlotIconVisibility") }
-                        parameterCount { it in 3..4 }
-                    }).hook {
-                        before {
-                            if (!hideNoSS) return@before
-                            val keys = args.filterIsInstance<String>()
-                            if (keys.contains("nosim_all")) {
-                                arg(args.indexOfFirst { it is Int }).set(0)
-                            }
-                        }
+            val signalPolicy =
+                "com.oplus.systemui.statusbar.phone.signal.OplusStatusBarSignalPolicy".toClass()
+            //C17 起入口被收成静态合成方法，按包含匹配兜底
+            (signalPolicy.resolve().optional().firstMethodOrNull {
+                name = "updateSlotIconVisibility"
+                parameterCount { it in 3..4 }
+            } ?: signalPolicy.resolve().firstMethod {
+                name { it.contains("updateSlotIconVisibility") }
+                parameterCount { it in 3..4 }
+            }).hook {
+                before {
+                    if (!hideNoSS) return@before
+                    val keys = args.filterIsInstance<String>()
+                    if (keys.contains("nosim_all")) {
+                        arg(args.indexOfFirst { it is Int }).set(0)
                     }
                 }
+            }
         }
     }
 

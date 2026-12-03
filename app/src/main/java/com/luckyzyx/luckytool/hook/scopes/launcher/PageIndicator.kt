@@ -56,15 +56,17 @@ object PageIndicator : YukiBaseHooker() {
         // 滑动指示器切换页面：旧版靠 OplusPageIndicator.getSwitchTargetPage（返回 -1 跳过切换），
         // 17.x 起该入口被去掉，改成让指示器自己吃掉触摸——它不消费时事件会落到底下的工作区，
         // 由工作区当成普通滑动翻页；点击打开小布助手走 OplusDragLayer 转发的手势 helper，不受影响
-        val indicator = "com.android.launcher.pageindicators.OplusPageIndicator".toClass().resolve()
-        val switchTargetPage = indicator.firstMethodOrNull {
+        val indicator = "com.android.launcher.pageindicators.OplusPageIndicator".toClass()
+        //C17 起去掉 getSwitchTargetPage，改为让指示器自己吃掉触摸
+        val switchTargetPage = indicator.resolve().optional().firstMethodOrNull {
             name = "getSwitchTargetPage"
             parameters(MotionEvent::class)
         }
         if (switchTargetPage != null) {
             switchTargetPage.hook { if (disableSliding) intercept(-1) }
         } else {
-            indicator.firstMethodOrNull { name = "onTouchEvent"; parameters(MotionEvent::class) }
+            indicator.resolve().optional()
+                .firstMethodOrNull { name = "onTouchEvent"; parameters(MotionEvent::class) }
                 ?.hook { before { if (disableSliding) result = true } }
         }
 

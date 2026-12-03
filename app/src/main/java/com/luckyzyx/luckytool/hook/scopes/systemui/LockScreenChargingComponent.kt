@@ -123,20 +123,22 @@ object LockScreenChargingComponent : YukiBaseHooker() {
             }
 
             val ChargeUtilCLazz = ChargeUtil.toClass()
-            val hasShowWattage = ChargeUtilCLazz.resolve().firstMethodOrNull {
+            val hasShowWattage = ChargeUtilCLazz.resolve().optional().firstMethodOrNull {
                 name = "getShowWattage"
             } != null
-            val hasTechnologyStrForFrameCharge = ChargeUtilCLazz.resolve().firstMethodOrNull {
-                name = "getTechnologyStrForFrameCharge"
-            } != null
-            val hasShowWattageForFrameCharge = ChargeUtilCLazz.resolve().firstMethodOrNull {
+            val hasTechnologyStrForFrameCharge = ChargeUtilCLazz.resolve().optional()
+                .firstMethodOrNull {
+                    name = "getTechnologyStrForFrameCharge"
+                } != null
+            val hasShowWattageForFrameCharge = ChargeUtilCLazz.resolve().optional().firstMethodOrNull {
                 name = "getShowWattageForFrameCharge"
             } != null
 
             val ChargeLevelAndLogoView = ChargeLevelAndLogoView.toClass()
-            val hasUpdateChargeTechImage = ChargeLevelAndLogoView.resolve().firstMethodOrNull {
-                name = "updateChargeTechImage"
-            } != null
+            val hasUpdateChargeTechImage = ChargeLevelAndLogoView.resolve().optional()
+                .firstMethodOrNull {
+                    name = "updateChargeTechImage"
+                } != null
 
             //OplusBatteryService: 注册监听器缓存瓦数, 与 StatusBarBatteryInfoNotify 一致
             //该广播在 C15 C16 C17 框架中均携带 chargewattage/cpa_charge_wattage

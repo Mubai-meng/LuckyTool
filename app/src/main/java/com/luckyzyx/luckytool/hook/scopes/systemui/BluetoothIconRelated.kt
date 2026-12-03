@@ -21,11 +21,14 @@ object BluetoothIconRelated : YukiBaseHooker() {
         dataChannel.wait<Boolean>("hide_icon_when_bluetooth_not_connected") { isHide = it }
 
         //Source PhoneStatusBarPolicyEx
-        VariousClass(
+        val phoneStatusBarPolicy = VariousClass(
             "com.oplusos.systemui.statusbar.phone.PhoneStatusBarPolicyEx", //C13
             "com.oplus.systemui.statusbar.phone.OplusPhoneStatusBarPolicyExImpl" //C14
-        ).toClass().resolve().apply {
-            firstMethodOrNull { name = "updateBluetoothIcon";parameterCount = 4 }?.hook {
+        ).toClass()
+        phoneStatusBarPolicy.resolve().apply {
+            //C17 起旧入口 updateBluetoothIcon(4) 取消，改走无参的 updateBluetooth
+            phoneStatusBarPolicy.resolve().optional()
+                .firstMethodOrNull { name = "updateBluetoothIcon"; parameterCount = 4 }?.hook {
                 before {
                     if (!isHide) return@before
                     val isBluetoothEnabled = lastArg().get<Boolean>() ?: false
@@ -39,16 +42,17 @@ object BluetoothIconRelated : YukiBaseHooker() {
                     lastArg().set(isBluetoothEnabled && isBluetoothConnected)
                 }
             } ?: run {
-                (firstMethodOrNull {
+                (phoneStatusBarPolicy.resolve().optional().firstMethodOrNull {
                     name = "updateBluetooth"
                     emptyParameters()
-                } ?: firstMethod {
+                } ?: phoneStatusBarPolicy.resolve().firstMethod {
                     name { it.contains("updateBluetooth") }
                     emptyParameters()
                 }).hook {
                     before {
                         if (!isHide) return@before
-                        val bluetoothController = (firstFieldOrNull { type = BluetoothController }
+                        val bluetoothController = (phoneStatusBarPolicy.resolve().optional()
+                            .firstFieldOrNull { type = BluetoothController }
                             ?: firstField { type = BluetoothController }).of(instance).get()
                             ?: return@before
                         val statusBarIconController = firstField { type = StatusBarIconController }

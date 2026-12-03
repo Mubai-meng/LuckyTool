@@ -79,16 +79,15 @@ class RemoveMarketUpdateDownloadPageAppRecommend(val dexKitBridge: DexKitBridge)
             }
         }.apply {
             checkDataList("RemoveMarketUpdatePageAppRecommend APPUpdateItemHolder")
-            single().name.toClass().resolve().apply {
-                firstMethodOrNull {
-                    parameters(
-                        cardDto, String::class, VagueType,
-                        Map::class, Boolean::class, Long::class
-                    )
-                    returnType(Void.TYPE)
-                }?.hook {
-                    intercept()
-                }
+            val appUpdateItemHolder = single().name.toClass()
+            appUpdateItemHolder.resolve().optional().firstMethodOrNull {
+                parameters(
+                    cardDto, String::class, VagueType,
+                    Map::class, Boolean::class, Long::class
+                )
+                returnType(Void.TYPE)
+            }?.hook {
+                intercept()
             }
         }
 

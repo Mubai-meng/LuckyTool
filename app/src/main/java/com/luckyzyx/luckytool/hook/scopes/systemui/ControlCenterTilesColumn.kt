@@ -77,11 +77,13 @@ object ControlCenterTiles : YukiBaseHooker() {
             }
 
             //Source TileLayout
-            VariousClass(
+            val tileLayout = VariousClass(
                 "com.android.systemui.qs.TileLayout",
                 "com.android.systemui.qs.deprecated.TileLayout"
-            ).toClass().resolve().apply {
-                val updateMaxRowsMethod = firstMethodOrNull { name = "updateMaxRows" }
+            ).toClass()
+            tileLayout.resolve().apply {
+                val updateMaxRowsMethod = tileLayout.resolve().optional()
+                    .firstMethodOrNull { name = "updateMaxRows" }
                 if (updateMaxRowsMethod != null) {
                     val mRows = firstField { name = "mRows" }
                     updateMaxRowsMethod.intercept {
@@ -97,9 +99,10 @@ object ControlCenterTiles : YukiBaseHooker() {
                     //再夹取到 [mMinRows, mMaxAllowedRows]，故测量前临时改写首页这两个字段，测量后还原
                     //mMinRows/mMaxAllowedRows 声明在 TileLayout，页面实例本身是 TileLayout 子类，
                     //故这两个字段从 TileLayout 取，只有 mPages 声明在 PagedTileLayout
-                    val mMinRows = firstFieldOrNull { name = "mMinRows" } ?: return@apply
-                    val mMaxAllowedRows =
-                        firstFieldOrNull { name = "mMaxAllowedRows" } ?: return@apply
+                    val mMinRows = tileLayout.resolve().optional()
+                        .firstFieldOrNull { name = "mMinRows" } ?: return@apply
+                    val mMaxAllowedRows = tileLayout.resolve().optional()
+                        .firstFieldOrNull { name = "mMaxAllowedRows" } ?: return@apply
                     val pagedScope = VariousClass(
                         "com.android.systemui.qs.PagedTileLayout",
                         "com.android.systemui.qs.deprecated.PagedTileLayout"
@@ -132,7 +135,7 @@ object ControlCenterTiles : YukiBaseHooker() {
                 }
 
                 val mColumns = firstField { name = "mColumns" }
-                (firstMethodOrNull { name = "updateColumns" }
+                (tileLayout.resolve().optional().firstMethodOrNull { name = "updateColumns" }
                     ?: firstMethod { name = "setMaxColumns" }).intercept {
                     val view = instance<ViewGroup>()
                     var vertical = true

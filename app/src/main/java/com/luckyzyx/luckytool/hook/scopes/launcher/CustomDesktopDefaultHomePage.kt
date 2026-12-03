@@ -34,7 +34,8 @@ object CustomDesktopDefaultHomePage : YukiBaseHooker() {
         }
 
         // 启动初始化：宿主 17 之前的实现在 initWorkspace() 里定首页，新版没有这个方法
-        workspaceClass.firstMethodOrNull { name = "initWorkspace"; emptyParameters() }?.hook {
+        "com.android.launcher3.Workspace".toClass().resolve().optional()
+            .firstMethodOrNull { name = "initWorkspace"; emptyParameters() }?.hook {
             before { defaultPage.set(targetPage) }
             after {
                 currentPage?.copy()?.of(instance)?.set(targetPage)

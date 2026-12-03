@@ -9,7 +9,8 @@ import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
 object DisableAccessibilityWarningDialog : YukiBaseHooker() {
     override fun onHook() {
         //Source FraudBehaviorDetectManager
-        "com.android.server.am.FraudBehaviorDetectManager".toClass().resolve().apply {
+        //三个入口随 ROM 版本取舍不同，缺一个只跳过对应入口
+        "com.android.server.am.FraudBehaviorDetectManager".toClass().resolve().optional().apply {
             firstMethodOrNull {
                 name = "updateGlobalCloseConfigToXmlFile"
                 parameters(Boolean::class, Int::class)
@@ -29,10 +30,10 @@ object DisableAccessibilityWarningDialog : YukiBaseHooker() {
                     mConfig.asResolver().firstField { name = "enabled" }.set(false)
                 }
             }
-            firstMethod {
+            firstMethodOrNull {
                 name = "jsonToConfig"
                 parameters("java.io.InputStream")
-            }.hook {
+            }?.hook {
                 after {
                     val mConfig = firstField { name = "mConfig" }.of(instance).get() ?: return@after
                     mConfig.asResolver().firstField { name = "enabled" }.set(false)

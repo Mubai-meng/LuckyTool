@@ -45,12 +45,13 @@ object FingerPrintIconAnim : YukiBaseHooker() {
         val iconPath = preferences(ModulePrefs).getString("replace_fingerprint_icon_path", "")
 
         //Source OnScreenFingerprintUiMech
-        VariousClass(
+        val uiMech = VariousClass(
             "com.oplusos.systemui.keyguard.onscreenfingerprint.OnScreenFingerprintOpticalAnimCtrl", //C12
             "com.oplus.systemui.keyguard.finger.onscreenfingerprint.OnScreenFingerprintUiMech", //C13
             "com.oplus.systemui.biometrics.finger.udfps.OnScreenFingerprintUiMach", //C14
             "com.oplus.systemui.biometrics.finger.udfps.OnScreenFingerprintUiMech"  //C15
-        ).toClass().resolve().apply {
+        ).toClass()
+        uiMech.resolve().apply {
             firstMethod { name = "loadAnimDrawables" }.hook {
                 if (removeMode == "3") intercept()
                 else after {
@@ -72,19 +73,19 @@ object FingerPrintIconAnim : YukiBaseHooker() {
                 }
             }
             //C13-C15 旧版的独立 fade 方法（C16 起不存在，仅作旧版本回退兼容）
-            firstMethodOrNull { name = "startFadeInAnimation" }?.hook {
+            uiMech.resolve().optional().firstMethodOrNull { name = "startFadeInAnimation" }?.hook {
                 if (isReplaceIcon) before {
                     instance<Any>().setCustomDrawable(iconPath, false)
                     result = null
                 } else if (removeMode == "1" || removeMode == "3") intercept()
             }
-            firstMethodOrNull { name = "startFadeOutAnimation" }?.hook {
+            uiMech.resolve().optional().firstMethodOrNull { name = "startFadeOutAnimation" }?.hook {
                 if (isReplaceIcon) intercept()
                 else if (removeMode == "1" || removeMode == "3") intercept()
             }
             //C16：宿主恢复图标（RunnableC32041 case0/1 setImageDrawable(ImMobileDrawable)）后，
             //替换模式重设自定义图，模式1保持移除，防止恢复链抹掉我们的设置
-            firstMethodOrNull { name = "restoreIconDrawable" }?.hook {
+            uiMech.resolve().optional().firstMethodOrNull { name = "restoreIconDrawable" }?.hook {
                 after {
                     when {
                         isReplaceIcon -> instance<Any>().setCustomDrawable(iconPath, false)
@@ -92,7 +93,7 @@ object FingerPrintIconAnim : YukiBaseHooker() {
                     }
                 }
             }
-            firstMethodOrNull { name = "restoreIconDrawableDark" }?.hook {
+            uiMech.resolve().optional().firstMethodOrNull { name = "restoreIconDrawableDark" }?.hook {
                 after {
                     when {
                         isReplaceIcon -> instance<Any>().setCustomDrawable(iconPath, false)

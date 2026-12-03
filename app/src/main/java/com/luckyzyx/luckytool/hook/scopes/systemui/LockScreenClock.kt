@@ -118,10 +118,11 @@ object LockScreenClock : YukiBaseHooker() {
 
             //OPPO/Realme kgd_single_clock / kgd_dual_clock
             //Source SingleClockView kgd_single_clock
-            VariousClass(
+            val singleClockView = VariousClass(
                 "com.oplusos.systemui.keyguard.clock.SingleClockView", //C13
                 "com.oplus.systemui.shared.clocks.SingleClockView" //C14
-            ).toClass().resolve().apply {
+            ).toClass()
+            singleClockView.resolve().apply {
                 firstMethod { name = "onFinishInflate" }.hook {
                     after {
                         if (!isCenter && !userTypeface) return@after
@@ -139,8 +140,10 @@ object LockScreenClock : YukiBaseHooker() {
                         }
                     }
                 }
-                (firstMethodOrNull { name = "updateKeyguardLandClock" }
-                    ?: firstMethod { name { it.contains("updateKeyguardLandClock") } }).hook {
+                //C17 起方法名带 $1 后缀，按包含匹配兜底
+                (singleClockView.resolve().optional().firstMethodOrNull {
+                    name = "updateKeyguardLandClock"
+                } ?: firstMethod { name { it.contains("updateKeyguardLandClock") } }).hook {
                     after {
                         if (isCenter) instance<ViewGroup>().setPadding(0, 20.dp, 0, 0)
                     }

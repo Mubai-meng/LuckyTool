@@ -84,6 +84,13 @@ jobs:
             "../keystore/release.jks" "${STORE_PASSWORD}" "${KEY_ALIAS}" "${KEY_PASSWORD}" \
             > keystore/keystore.properties
 
+          # proguard-rules.pro 引用了 ../keystore/proguard-custom.txt 作为混淆字典，
+          # 该文件在 .gitignore 内（上游作者本地私有），CI 中不存在会导致 R8 直接报
+          # NoSuchFileException。项目已开启 -dontobfuscate，字典实际不参与混淆，生成占位文件即可。
+          if [ ! -f keystore/proguard-custom.txt ]; then
+            printf 'lucky\ntool\nci\nbuild\ndictionary\nplaceholder\n' > keystore/proguard-custom.txt
+          fi
+
       - name: 构建 beta APK
         run: |
           chmod +x gradlew

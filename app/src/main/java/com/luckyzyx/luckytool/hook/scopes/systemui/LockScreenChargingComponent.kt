@@ -258,8 +258,11 @@ object LockScreenChargingComponent : YukiBaseHooker() {
             }
 
             //Source FrameChargeLevelAndLogoView
-            FrameChargeLevelAndLogoView.toClass().resolve().apply {
-                firstMethodOrNull { name = "shouldShowTextLogo" }?.hook {
+            val frameChargeLevelAndLogoView = FrameChargeLevelAndLogoView.toClass()
+            frameChargeLevelAndLogoView.resolve().apply {
+                //C17 起去掉 shouldShowTextLogo，改走 updateTextLogo
+                frameChargeLevelAndLogoView.resolve().optional()
+                    .firstMethodOrNull { name = "shouldShowTextLogo" }?.hook {
                     before {
                         result = when (textLogo) {
                             "1" -> true

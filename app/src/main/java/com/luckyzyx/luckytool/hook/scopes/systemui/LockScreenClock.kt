@@ -237,10 +237,11 @@ object LockScreenClock : YukiBaseHooker() {
                 }
             }
             //Source RedHorizontalSingleClockView
-            VariousClass(
+            val redHorizontalSingleClockView = VariousClass(
                 "com.oplusos.systemui.keyguard.clock.RedHorizontalSingleClockView", //C13
                 "com.oplus.systemui.shared.clocks.RedHorizontalSingleClockView" //C14
-            ).toClass().resolve().apply {
+            ).toClass()
+            redHorizontalSingleClockView.resolve().apply {
                 firstMethod { name = "onFinishInflate" }.hook {
                     after {
                         if (!isCenter && !userTypeface) return@after
@@ -258,8 +259,10 @@ object LockScreenClock : YukiBaseHooker() {
                         }
                     }
                 }
-                (firstMethodOrNull { name = "setTextFont" }
-                    ?: firstMethod { name { it.contains("setTextFont") } }).hook {
+                //C17 起方法名带 $1 后缀，按包含匹配兜底
+                (redHorizontalSingleClockView.resolve().optional().firstMethodOrNull {
+                    name = "setTextFont"
+                } ?: firstMethod { name { it.contains("setTextFont") } }).hook {
                     if (userTypeface) intercept()
                 }
             }
@@ -370,7 +373,11 @@ object LockScreenClock : YukiBaseHooker() {
                         }
                     }
                 }
-                firstMethod { name = "setTextFont" }.hook {
+                //C17 该类自身不再声明 setTextFont，方法落在父类 DualClockView 上
+                optional().firstMethodOrNull {
+                    name { it.contains("setTextFont") }
+                    superclass()
+                }?.hook {
                     if (userTypeface) intercept()
                 }
             }

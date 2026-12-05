@@ -7,6 +7,7 @@ import com.highcapable.betterandroid.ui.extension.view.textToString
 import com.highcapable.kavaref.KavaRef.Companion.resolve
 import com.highcapable.yukihookapi.extension.kavaref.hook
 import com.highcapable.yukihookapi.extension.kavaref.hookAll
+import com.highcapable.yukihookapi.extension.kavaref.intercept
 import com.highcapable.yukihookapi.extension.kavaref.toClass
 import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
 import com.luckyzyx.luckytool.utils.ModulePrefs
@@ -62,13 +63,11 @@ object StatusBarBatteryView : YukiBaseHooker() {
                 }
 
             //Source StatBatteryMeterView
-            val statBatteryMeterView =
-                "com.oplus.systemui.statusbar.pipeline.battery.ui.view.StatBatteryMeterView".toClass()
-            //C17 起旧名 setTextTypeface 取消，只留 setFontTypeface
-            (statBatteryMeterView.resolve().optional().firstMethodOrNull { name = "setTextTypeface" }
-                ?: statBatteryMeterView.resolve().firstMethod { name = "setFontTypeface" }).hook {
-                if (userTypeface) intercept()
-            }
+            "com.oplus.systemui.statusbar.pipeline.battery.ui.view.StatBatteryMeterView".toClass()
+                .resolve().apply {
+                    (firstMethodOrNull { name = "setTextTypeface" }
+                        ?: firstMethod { name = "setFontTypeface" }).intercept { if (userTypeface) null else proceed() }
+                }
         }
     }
 

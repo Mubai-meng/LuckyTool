@@ -7,6 +7,7 @@ import android.graphics.Paint
 import com.highcapable.kavaref.KavaRef.Companion.resolve
 import com.highcapable.kavaref.extension.VariousClass
 import com.highcapable.yukihookapi.extension.kavaref.hook
+import com.highcapable.yukihookapi.extension.kavaref.intercept
 import com.highcapable.yukihookapi.extension.kavaref.toClass
 import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
 import com.luckyzyx.luckytool.utils.ModulePrefs
@@ -22,19 +23,14 @@ object FullScreenGestureSideSlideBar : YukiBaseHooker() {
         val isReplace = preferences(ModulePrefs).getBoolean("replace_side_slider_icon_switch", false)
         val leftPath = preferences(ModulePrefs).getString("replace_side_slider_icon_on_left", "")
         val rightPath = preferences(ModulePrefs).getString("replace_side_slider_icon_on_right", "")
-        val sideGestureNavView = VariousClass(
+        VariousClass(
             "com.oplusos.systemui.navbar.gesture.sidegesture.SideGestureNavView", //A11
             "com.oplusos.systemui.navigationbar.gesture.sidegesture.SideGestureNavView",
             "com.oplus.systemui.navigationbar.gesture.sidegesture.SideGestureNavView", //C14 C15
             "com.oplus.systemui.navigationbar.gesture.sidegesture.view.SideGestureNavView" //C16
-        ).toClass()
-        sideGestureNavView.resolve().apply {
-            firstMethod { name = "onDraw";parameterCount = 1 }.hook {
-                if (removeView) intercept()
-            }
-            //C17 起取消 initPaint，回退到构造函数
-            (sideGestureNavView.resolve().optional().firstMethodOrNull { name = "initPaint" }
-                ?: firstConstructor()).hook {
+        ).toClass().resolve().apply {
+            firstMethod { name = "onDraw";parameterCount = 1 }.intercept { if (removeView) null else proceed() }
+            (firstMethodOrNull { name = "initPaint" } ?: firstConstructor()).hook {
                 after {
                     if (!removeBackground) return@after
                     firstField {

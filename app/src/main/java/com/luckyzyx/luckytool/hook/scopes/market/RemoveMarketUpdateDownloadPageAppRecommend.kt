@@ -10,6 +10,7 @@ import com.highcapable.kavaref.KavaRef.Companion.resolve
 import com.highcapable.kavaref.condition.type.VagueType
 import com.highcapable.kavaref.extension.classOf
 import com.highcapable.yukihookapi.extension.kavaref.hook
+import com.highcapable.yukihookapi.extension.kavaref.intercept
 import com.highcapable.yukihookapi.extension.kavaref.toClass
 import com.highcapable.yukihookapi.extension.kavaref.toClassOrNull
 import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
@@ -79,15 +80,14 @@ class RemoveMarketUpdateDownloadPageAppRecommend(val dexKitBridge: DexKitBridge)
             }
         }.apply {
             checkDataList("RemoveMarketUpdatePageAppRecommend APPUpdateItemHolder")
-            val appUpdateItemHolder = single().name.toClass()
-            appUpdateItemHolder.resolve().optional().firstMethodOrNull {
-                parameters(
-                    cardDto, String::class, VagueType,
-                    Map::class, Boolean::class, Long::class
-                )
-                returnType(Void.TYPE)
-            }?.hook {
-                intercept()
+            single().name.toClass().resolve().optional().apply {
+                firstMethodOrNull {
+                    parameters(
+                        cardDto, String::class, VagueType,
+                        Map::class, Boolean::class, Long::class
+                    )
+                    returnType(Void.TYPE)
+                }?.intercept { null }
             }
         }
 
@@ -133,9 +133,7 @@ class RemoveMarketUpdateDownloadPageAppRecommend(val dexKitBridge: DexKitBridge)
                     it.resolve().firstMethod {
                         name = single().name
                         parameters(Boolean::class)
-                    }.hook {
-                        intercept()
-                    }
+                    }.intercept { null }
                 }
             }
         }

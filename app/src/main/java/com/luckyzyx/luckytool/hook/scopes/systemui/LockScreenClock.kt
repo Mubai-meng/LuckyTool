@@ -23,6 +23,7 @@ import com.highcapable.kavaref.extension.VariousClass
 import com.highcapable.kavaref.extension.createInstance
 import com.highcapable.yukihookapi.extension.kavaref.hook
 import com.highcapable.yukihookapi.extension.kavaref.hookAll
+import com.highcapable.yukihookapi.extension.kavaref.intercept
 import com.highcapable.yukihookapi.extension.kavaref.toClass
 import com.highcapable.yukihookapi.extension.kavaref.toClassOrNull
 import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
@@ -259,12 +260,8 @@ object LockScreenClock : YukiBaseHooker() {
                         }
                     }
                 }
-                //C17 起方法名带 $1 后缀，按包含匹配兜底
-                (redHorizontalSingleClockView.resolve().optional().firstMethodOrNull {
-                    name = "setTextFont"
-                } ?: firstMethod { name { it.contains("setTextFont") } }).hook {
-                    if (userTypeface) intercept()
-                }
+                (firstMethodOrNull { name = "setTextFont" }
+                    ?: firstMethod { name { it.contains("setTextFont") } }).intercept { if (userTypeface) null else proceed() }
             }
             //Source RedHorizontalDualClockView
             VariousClass(
@@ -373,13 +370,7 @@ object LockScreenClock : YukiBaseHooker() {
                         }
                     }
                 }
-                //C17 该类自身不再声明 setTextFont，方法落在父类 DualClockView 上
-                optional().firstMethodOrNull {
-                    name { it.contains("setTextFont") }
-                    superclass()
-                }?.hook {
-                    if (userTypeface) intercept()
-                }
+                firstMethod { name = "setTextFont" }.intercept { if (userTypeface) null else proceed() }
             }
         }
     }

@@ -517,6 +517,8 @@
     <string name="remove_72hour_password_verification_summary">移除开机后 72 小时内不使用密码解锁的安全限制，系统重启生效</string>
     <string name="keep_seen_lock_screen_notifications">锁屏保留已查看的通知</string>
     <string name="keep_seen_lock_screen_notifications_summary">解锁后再次锁屏时，锁屏仍显示之前的通知。系统默认只显示上次锁屏后收到的通知</string>
+    <string name="lock_screen_third_party_widgets">锁屏第三方小组件</string>
+    <string name="lock_screen_third_party_widgets_summary">在原生锁屏小组件选择器和网格中支持添加第三方 1×1 与 2×1 桌面小组件。需在 LSPosed 中勾选壁纸作用域</string>
     <!--AlarmClock-->
     <string name="alarmclock_widget_redone_mode">时钟组件“红 1”模式</string>
     <string name="remove_alarmclock_widget_redone">移除桌面时钟组件“红 1”</string>
@@ -680,6 +682,8 @@
     <string name="remove_usb_connect_dialog">移除 USB 连接对话框</string>
     <string name="remove_usb_connect_dialog_summary">连接 USB 后默认选择文件传输模式</string>
     <string name="remove_access_device_log_dialog">移除访问设备日志对话框</string>
+    <string name="remove_anti_root_dialog">移除安全警告弹窗</string>
+    <string name="remove_anti_root_dialog_summary">移除系统拦截破坏行为后弹出的“安全警告”对话框</string>
     <string name="run_floating_window_tasks_in_foreground">浮窗贴边任务前台运行</string>
     <string name="custom_volume_dialog_background_transparency">自定义音量对话框背景透明度</string>
     <string name="reduce_power_menu_display_delay">减少电源菜单显示延迟</string>

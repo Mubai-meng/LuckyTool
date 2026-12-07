@@ -3,6 +3,7 @@ package com.luckyzyx.luckytool.hook.scopes.systemui
 import android.content.Context
 import android.content.Intent
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -11,6 +12,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.view.allViews
 import androidx.core.view.isVisible
+import com.highcapable.betterandroid.ui.extension.view.textToString
 import com.highcapable.kavaref.KavaRef.Companion.asResolver
 import com.highcapable.kavaref.KavaRef.Companion.resolve
 import com.highcapable.kavaref.extension.isSubclassOf
@@ -69,27 +71,67 @@ object LockScreenChargingComponent : YukiBaseHooker() {
         //同一技术视图只挂一次布局监听, 避免每轮刷新重复注册
         private val techWidthSyncTargets = WeakHashMap<View, WeakReference<TextView>>()
 
+        //技术视图上已绘制的 (drawable, 名称): 宿主重设官方图标后两者对不上才重画,
+        //动画每帧都走一遍时不至于每帧重建 bitmap 并触发一次布局
+        private val drawnTech = WeakHashMap<ImageView, Pair<Drawable, String>>()
+
         /**
          * 让瓦数视图与充电技术视图等宽并水平居中.
          *
-         * 瓦数文案长短会变, 宽度由技术视图决定才能保证这一行不左右跳动; 技术视图尺寸在布局阶段才确定,
-         * 所以首次对齐后继续监听它的布局变化, 技术文案换了宽度也跟着换.
-         * 技术视图隐藏 (宽度为 0) 或文案本身比它宽时按文案宽度兜底, 避免瓦数溢出白色背景.
+         * 宽度跟技术视图走: 技术视图是按官方图标尺寸绘制的, 瓦数胶囊跟着它才不会跟官方布局错位;
+         * 技术视图尺寸在布局阶段才确定, 所以首次对齐后继续监听它的布局变化.
+         * 技术视图还没排布出来 (宽度为 0) 时不设宽度, 保持宿主原本的尺寸, 避免白底被压成瓦数文案宽度.
          */
         private fun TextView.matchTechWidth(techView: View?) {
             if (techView == null || techView === this) return
             gravity = Gravity.CENTER
-            syncWidth(rowWidth(techView.width))
+            syncToTechWidth(techView)
             if (techWidthSyncTargets[techView]?.get() === this) return
             techWidthSyncTargets[techView] = WeakReference(this)
             techView.addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
-                techWidthSyncTargets[view]?.get()?.run { syncWidth(rowWidth(view.width)) }
+                techWidthSyncTargets[view]?.get()?.syncToTechWidth(view)
             }
         }
 
-        //技术视图宽度与文案宽度取大者: 技术视图没排布出来时也能给白色背景一个可用宽度
-        private fun TextView.rowWidth(techWidth: Int): Int =
-            maxOf(techWidth, paint.measureText(text?.toString() ?: "").toInt() + paddingLeft + paddingRight)
+        //技术名称比官方图标窄时按瓦数文案本身兜底, 避免文字顶到白色背景边缘
+        private fun TextView.syncToTechWidth(techView: View) {
+            val techWidth = techView.width
+            if (techWidth <= 0) return
+            val textWidth = paint.measureText(textToString()).toInt() +
+                    paddingLeft + paddingRight
+            syncWidth(maxOf(techWidth, textWidth))
+        }
+
+        //按官方技术图标的尺寸换成名称: 尺寸与官方一致, 瓦数胶囊的位置和宽度才不会跟着跳
+        private fun ImageView.setTechnologyText(context: Context, text: String) {
+            val drawn = drawnTech[this]
+            if (drawn != null && drawn.first === drawable && drawn.second == text) return
+            //当前 drawable 就是官方图标 (或其尺寸), 按它换算名称的绘制尺寸
+            val official = drawable
+            val textDrawable = createTextDrawable(
+                context, text,
+                official?.intrinsicWidth ?: 0,
+                official?.intrinsicHeight ?: 0
+            )
+            setImageDrawable(textDrawable)
+            drawnTech[this] = textDrawable to text
+        }
+
+        //模块识别到的充电技术名称: 无线充电状态与充电协议 (usb_fast_chg_type / pps) 都参与决定名称
+        private fun technologyTextOf(view: Any): String {
+            val resolver = view.asResolver()
+            val isWirelessCharge = resolver.firstField { name = "isWirelessCharge" }
+                .get<Boolean>() ?: false
+            val chargerTechnology = resolver.firstField { name = "chargerTechnology" }
+                .get<Int>() ?: -1
+            val chargeInfo = getChargeInfo()
+            return BatteryControllerUtils(hostClassLoader!!).getTechnologyName(
+                chargerTechnology,
+                chargeInfo.getIntProperty("usb_fast_chg_type", 0),
+                chargeInfo.getIntProperty("battery_ppschg_ing", 0),
+                isWirelessCharge
+            )
+        }
 
         //宽度未测出来 (GONE 或首帧) 时保持原样, 重复设置同一宽度会白白触发一次布局
         private fun TextView.syncWidth(width: Int) {
@@ -166,29 +208,16 @@ object LockScreenChargingComponent : YukiBaseHooker() {
                     }
                 }
                 if (hasUpdateChargeTechImage) {
+                    //排在原实现之后: 取官方技术图标的尺寸, 名称按同样大小绘制, 这一行才不会因为名称长短变形
                     firstMethod { name = "updateChargeTechImage" }.hook {
-                        before {
-                            if (!drawTechnology) return@before
-                            val viewGroup = instance<ViewGroup>()
+                        after {
+                            if (!drawTechnology) return@after
                             val chargeTechLogo =
                                 firstField { name = "chargeTechLogo" }.of(instance).get<ImageView>()
-                                    ?: return@before
-                            val isWirelessCharge =
-                                firstField { name = "isWirelessCharge" }.of(instance).get<Boolean>()
-                                    ?: false
-                            val chargerTechnology =
-                                firstField { name = "chargerTechnology" }.of(instance).get<Int>()
-                                    ?: -1
-                            val chargeInfo = getChargeInfo()
-                            val usbFastChgType = chargeInfo.getIntProperty("usb_fast_chg_type", 0)
-                            val ppsMode = chargeInfo.getIntProperty("battery_ppschg_ing", 0)
-                            val text = BatteryControllerUtils(hostClassLoader!!).getTechnologyName(
-                                chargerTechnology, usbFastChgType, ppsMode, isWirelessCharge
+                                    ?: return@after
+                            chargeTechLogo.setTechnologyText(
+                                instance<ViewGroup>().context, technologyTextOf(instance)
                             )
-                            chargeTechLogo.setImageDrawable(
-                                createTextDrawable(viewGroup.context, text)
-                            )
-                            result = null
                         }
                     }
                 }
@@ -224,25 +253,13 @@ object LockScreenChargingComponent : YukiBaseHooker() {
                             chargeWattageView?.text = resolveWattageText(cpaWattage, wattage)
                         }
 
+                        //宿主没有 updateChargeTechImage 时 (旧版 C15/C16) 只能在这里兜底, 每帧都会走到
                         if (drawTechnology && !hasUpdateChargeTechImage) {
-                            val viewGroup = instance<ViewGroup>()
                             val chargeTechLogo =
                                 firstField { name = "chargeTechLogo" }.of(instance).get<ImageView>()
-                            val isWirelessCharge =
-                                firstField { name = "isWirelessCharge" }.of(instance).get<Boolean>()
-                                    ?: false
-                            val chargerTechnology =
-                                firstField { name = "chargerTechnology" }.of(instance).get<Int>()
-                                    ?: -1
-                            val chargeInfo = getChargeInfo()
-                            val usbFastChgType = chargeInfo.getIntProperty("usb_fast_chg_type", 0)
-                            val ppsMode = chargeInfo.getIntProperty("battery_ppschg_ing", 0)
-                            val text = BatteryControllerUtils(hostClassLoader!!).getTechnologyName(
-                                chargerTechnology, usbFastChgType, ppsMode, isWirelessCharge
-                            )
                             chargeTechLogo?.isVisible = true
-                            chargeTechLogo?.setImageDrawable(
-                                createTextDrawable(viewGroup.context, text)
+                            chargeTechLogo?.setTechnologyText(
+                                instance<ViewGroup>().context, technologyTextOf(instance)
                             )
                         }
 
@@ -261,6 +278,17 @@ object LockScreenChargingComponent : YukiBaseHooker() {
                     before {
                         if (showWattage) firstField { name = "isShowWattage" }.of(instance)
                             .set(true)
+                    }
+                    //官方技术图标在这里重设 (os15_charge_tech_* 矢量图), 排在后面按它的尺寸重画名称:
+                    //updateChargeTechImage 没被调用或排在它之前时, 名称也不会被官方图标盖掉
+                    after {
+                        if (!drawTechnology) return@after
+                        val chargeTechLogo =
+                            firstField { name = "chargeTechLogo" }.of(instance).get<ImageView>()
+                                ?: return@after
+                        chargeTechLogo.setTechnologyText(
+                            instance<ViewGroup>().context, technologyTextOf(instance)
+                        )
                     }
                 }
             }

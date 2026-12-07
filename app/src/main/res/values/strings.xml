@@ -575,6 +575,8 @@
     <string name="remove_72hour_password_verification_summary">Removed the security restriction of not using a password to unlock within 72 hours after booting,Effective after system restart</string>
     <string name="keep_seen_lock_screen_notifications">Keep seen notifications</string>
     <string name="keep_seen_lock_screen_notifications_summary">Keep showing notifications on the lock screen after you unlock and lock again. By default ColorOS only shows notifications posted since the last lock</string>
+    <string name="lock_screen_third_party_widgets">Third-party lock screen widgets</string>
+    <string name="lock_screen_third_party_widgets_summary">Add 1x1 and 2x1 third-party Android widgets to the native lock screen widget picker and grid. Requires enabling Wallpapers in LSPosed scope</string>
     
     <!--AlarmClock-->
     <string name="alarmclock_widget_redone_mode">Clock widget red one mode</string>
@@ -761,6 +763,8 @@
     
     
     <string name="remove_access_device_log_dialog">Remove access device log dialog</string>
+    <string name="remove_anti_root_dialog">Remove security warning dialog</string>
+    <string name="remove_anti_root_dialog_summary">Remove the “Security warning” dialog shown after the system blocks a destructive operation</string>
     <string name="run_floating_window_tasks_in_foreground">Run floating window tasks in the foreground</string>
     <string name="custom_volume_dialog_background_transparency">Custom volume dialog background transparency</string>
     <string name="reduce_power_menu_display_delay">Reduce power menu display delay</string>

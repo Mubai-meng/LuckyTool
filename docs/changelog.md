@@ -54,6 +54,7 @@ in [TG Channel’s associated groups](https://t.me/LuckyTool)**
 - COUI 轮廓光开关（主题设置中的 COUI 项，默认开启）
 - 分离式通知中心顶部日期与时钟居中 C17
 - 锁屏保留已查看的通知 C16+ (@oenderg)
+- 移除安全警告弹窗（oplus_secure_guard 拦截提示）C17
 
 #### 优化
 
@@ -62,6 +63,7 @@ in [TG Channel’s associated groups](https://t.me/LuckyTool)**
 - 重新设计单选、多选与动作列表对话框
 - 重新设计应用选择对话框
 - 重新设计远程 ADB 调试对话框
+- 重启菜单改为 COUI 弹出式菜单，条目按系统 / dex / 热重载分三段、段间加分割线
 - 优化「应用分身数量限制」开关描述
 - 功能页数据随应用启动预加载
 - 功能页「XX相关」分类行改用彩色徽标（COUI 界面风格专属）

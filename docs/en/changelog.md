@@ -53,6 +53,7 @@ Entries for versions before `1.3.5_beta` are currently only available in the
 - Center the date and clock at the top of the separated notification center C17
 - COUI contour glow switch in the theme settings (on by default)
 - Keep seen notifications on the lock screen C16+ (@oenderg)
+- Remove the security warning dialog (oplus_secure_guard interception prompt) C17
 
 #### Optimized
 
@@ -61,6 +62,7 @@ Entries for versions before `1.3.5_beta` are currently only available in the
 - Redesigned the single-choice, multi-choice and action-list dialogs
 - Redesigned the app picker dialog
 - Redesigned the remote ADB debug dialog
+- The restart menu is now a COUI popup menu, with its entries split into system / dex / hot-reload sections separated by dividers
 - Clarified the descriptions of the "app clone limit" options
 - Function page data is preloaded in the background at app start
 - Colored badges for the "XX-related" category rows on the function page (COUI UI style only)

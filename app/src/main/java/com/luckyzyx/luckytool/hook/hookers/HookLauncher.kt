@@ -146,7 +146,7 @@ object HookLauncher : YukiBaseHooker() {
         //本机适配: 独立实现, 原逻辑保持原样作为兜底
         if (DeviceAdapter.isTarget(DeviceAdapter.Target.PLK110_C17)) {
             if (preferences(ModulePrefs).getBoolean("remove_launcher_card_name", false)) {
-                loadHooker(RemoveLauncherCardNameC17Adapter)
+                DeviceAdapter.loadHookerSafely(this, RemoveLauncherCardNameC17Adapter)
             }
         }
         //自定义桌面默认主页

@@ -77,12 +77,11 @@ object StatusBarBatteryC17Adapter : YukiBaseHooker() {
         }
 
         //C17 只保留 setFontTypeface
-        STAT_BATTERY_METER_VIEW.toClass().resolve().apply {
-            firstMethodOrNull { name = "setFontTypeface" }
-                ?.hook(priority = YukiHookPriority.HIGHEST) {
-                    before { if (userTypeface) result = null }
-                }
-        }
+        STAT_BATTERY_METER_VIEW.toClass().resolve().optional()
+            .firstMethodOrNull { name = "setFontTypeface" }
+            ?.hook(priority = YukiHookPriority.HIGHEST) {
+                before { if (userTypeface) result = null }
+            }
     }
 
     private fun TextView.applyBatteryStyle(

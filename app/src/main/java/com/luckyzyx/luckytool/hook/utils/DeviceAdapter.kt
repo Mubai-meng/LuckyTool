@@ -1,6 +1,9 @@
 package com.luckyzyx.luckytool.hook.utils
 
 import android.os.Build
+import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
+import com.highcapable.yukihookapi.hook.log.YLog
+import com.highcapable.yukihookapi.hook.param.PackageParam
 import com.luckyzyx.luckytool.utils.getOSVersionCode
 
 /**
@@ -33,4 +36,16 @@ object DeviceAdapter {
 
     /** 当前设备是否命中任一适配目标. */
     val isActive: Boolean get() = current != null
+
+    /**
+     * 隔离加载: 单个 hooker 在目标缺失时抛出的异常不能中断同包下后续的加载.
+     *
+     * 原有 hook 大量使用非 optional 的 firstMethod, 目标被宿主移除时会直接抛 NoSuchMethodException,
+     * 而 loadHooker 是顺序执行的, 一次抛出就会让后面所有 hooker 都不再注册.
+     * 适配实现全部经过这里, 确保它们总会被加载.
+     */
+    fun loadHookerSafely(param: PackageParam, hooker: YukiBaseHooker) {
+        runCatching { param.loadHooker(hooker) }
+            .onFailure { YLog.error("loadHooker failed: ${hooker.javaClass.simpleName}", it) }
+    }
 }

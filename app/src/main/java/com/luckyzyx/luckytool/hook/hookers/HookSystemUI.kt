@@ -13,6 +13,15 @@ import com.luckyzyx.luckytool.utils.DexkitUtils
 object HookSystemUI : YukiBaseHooker() {
     override fun onHook() {
 
+        //本机适配: 必须排在最前. 原有 hook 在目标缺失时会抛异常中断后续加载,
+        //适配器放在后面就永远不会被执行
+        if (DeviceAdapter.isTarget(DeviceAdapter.Target.PLK110_C17)) {
+            DeviceAdapter.loadHookerSafely(this, VolumeFeatureC17Adapter)
+            DeviceAdapter.loadHookerSafely(this, StatusBarBatteryC17Adapter)
+            DeviceAdapter.loadHookerSafely(this, FullScreenGestureSideSlideBarC17Adapter)
+            DeviceAdapter.loadHookerSafely(this, FingerPrintIconAnimC17Adapter)
+        }
+
         DexkitUtils.create(appInfo.sourceDir) { dexKitBridge ->
             //系统界面Feature
             loadHooker(HookSystemUIFeature(dexKitBridge))
@@ -41,14 +50,6 @@ object HookSystemUI : YukiBaseHooker() {
 
         //自启
         loadHooker(HookSystemUIAutoStart)
-
-        //本机适配: 独立实现, 均以 HIGHEST 优先级先写入, 原有 hook 保持原样作为兜底
-        if (DeviceAdapter.isTarget(DeviceAdapter.Target.PLK110_C17)) {
-            loadHooker(VolumeFeatureC17Adapter)
-            loadHooker(StatusBarBatteryC17Adapter)
-            loadHooker(FullScreenGestureSideSlideBarC17Adapter)
-            loadHooker(FingerPrintIconAnimC17Adapter)
-        }
 
     }
 }

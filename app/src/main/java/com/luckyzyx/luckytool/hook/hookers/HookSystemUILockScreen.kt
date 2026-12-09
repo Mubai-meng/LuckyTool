@@ -29,6 +29,13 @@ object HookSystemUILockScreen : YukiBaseHooker() {
     override fun onHook() {
         val osCode = getOSVersionCode
 
+        //本机适配: 必须排在最前. 原有 hook 在目标缺失时会抛异常中断后续加载,
+        //适配器放在后面就永远不会被执行
+        if (DeviceAdapter.isTarget(DeviceAdapter.Target.PLK110_C17)) {
+            DeviceAdapter.loadHookerSafely(this, LockScreenChargingC17Adapter)
+            DeviceAdapter.loadHookerSafely(this, LockScreenClockC17Adapter)
+        }
+
         //锁屏时钟
         loadHooker(LockScreenClock)
 
@@ -37,12 +44,6 @@ object HookSystemUILockScreen : YukiBaseHooker() {
 
         //锁屏充电组件
         loadHooker(LockScreenChargingComponent)
-
-        //本机适配: 独立实现, HIGHEST 优先级, 未命中时上面的原逻辑兜底
-        if (DeviceAdapter.isTarget(DeviceAdapter.Target.PLK110_C17)) {
-            loadHooker(LockScreenChargingC17Adapter)
-            loadHooker(LockScreenClockC17Adapter)
-        }
 
         //锁屏底部按钮
         loadHooker(LockScreenBottomButton)

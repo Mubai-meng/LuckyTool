@@ -22,11 +22,22 @@ object VolumeFeatureC17Adapter : YukiBaseHooker() {
         "com.oplusos.systemui.common.feature.VolumeFeatureOption"
 
     override fun onHook() {
-        val volumeBlur =
+        var volumeBlur =
             preferences(ModulePrefs).getInt("custom_volume_dialog_background_transparency", -1)
+        dataChannel.wait<Int>("custom_volume_dialog_background_transparency") {
+            volumeBlur = it
+        }
         if (volumeBlur <= -1) return
 
         val featureOption = VOLUME_FEATURE_OPTION.toClass()
+
+        //C17 保留 isVolumeDynamicBlurEnable, 以 optional 方式探测后拦截, 避免缺方法时抛异常
+        featureOption.resolve().optional()
+            .firstMethodOrNull { name = "isVolumeDynamicBlurEnable" }
+            ?.hook(priority = YukiHookPriority.HIGHEST) {
+                before { result = true }
+            }
+
         val hasLoadAppFeature = featureOption.resolve().optional()
             .firstMethodOrNull { name = "loadAppFeature" } != null
         val hasBlurField = featureOption.resolve().optional()

@@ -85,7 +85,7 @@ object HookOplusGames : YukiBaseHooker() {
         }
         //本机适配: 独立实现, 原逻辑保持原样作为兜底
         if (DeviceAdapter.isTarget(DeviceAdapter.Target.PLK110_C17)) {
-            loadHooker(GamesPerfModeC17Adapter)
+            DeviceAdapter.loadHookerSafely(this, GamesPerfModeC17Adapter)
         }
         //自定义弹幕通知白名单
         loadHooker(CustomBarrageNotificationWhitelist)

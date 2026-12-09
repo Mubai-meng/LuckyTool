@@ -182,7 +182,7 @@ object HookSettings : YukiBaseHooker() {
             loadHooker(AutoJumpAccessibilitySettings)
             //本机适配: 独立实现, 原逻辑保持原样作为兜底
             if (DeviceAdapter.isTarget(DeviceAdapter.Target.PLK110_C17)) {
-                loadHooker(AutoJumpAccessibilitySettingsC17Adapter)
+                DeviceAdapter.loadHookerSafely(this, AutoJumpAccessibilitySettingsC17Adapter)
             }
         }
         //修复开发者快捷开关长按跳转

@@ -71,7 +71,7 @@ object LockScreenChargingC17Adapter : YukiBaseHooker() {
 
         //宿主没有 updateAllIconAndBg 时无处挂载, 交给原有 hook 处理
         if (!hasUpdateAllIconAndBg) {
-            YLog.warn("LockScreenChargingC17Adapter: updateAllIconAndBg 不存在, 跳过适配")
+            YLog.debug("LockScreenChargingC17Adapter: updateAllIconAndBg 不存在, 跳过适配")
             return
         }
 

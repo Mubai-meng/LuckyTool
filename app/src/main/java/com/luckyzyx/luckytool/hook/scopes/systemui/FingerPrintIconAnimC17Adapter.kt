@@ -42,7 +42,7 @@ object FingerPrintIconAnimC17Adapter : YukiBaseHooker() {
         val hasLoadAnimDrawables = mech.resolve().optional()
             .firstMethodOrNull { name = "loadAnimDrawables" } != null
         if (!hasLoadAnimDrawables) {
-            YLog.warn("FingerPrintIconAnimC17Adapter: loadAnimDrawables 不存在, 交给原有 hook")
+            YLog.debug("FingerPrintIconAnimC17Adapter: loadAnimDrawables 不存在, 交给原有 hook")
             return
         }
 

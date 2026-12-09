@@ -41,7 +41,7 @@ object FullScreenGestureSideSlideBarC17Adapter : YukiBaseHooker() {
             name = "onDraw"; parameterCount = 1
         } != null
         if (!hasOnDraw) {
-            YLog.warn("FullScreenGestureSideSlideBarC17Adapter: onDraw 不存在, 交给原有 hook")
+            YLog.debug("FullScreenGestureSideSlideBarC17Adapter: onDraw 不存在, 交给原有 hook")
             return
         }
 

@@ -15,6 +15,7 @@ object HookSystemUI : YukiBaseHooker() {
 
         //本机适配: 必须排在最前. 原有 hook 在目标缺失时会抛异常中断后续加载,
         //适配器放在后面就永远不会被执行
+        DeviceAdapter.logState()
         if (DeviceAdapter.isTarget(DeviceAdapter.Target.PLK110_C17)) {
             DeviceAdapter.loadHookerSafely(this, VolumeFeatureC17Adapter)
             DeviceAdapter.loadHookerSafely(this, StatusBarBatteryC17Adapter)
@@ -24,32 +25,32 @@ object HookSystemUI : YukiBaseHooker() {
 
         DexkitUtils.create(appInfo.sourceDir) { dexKitBridge ->
             //系统界面Feature
-            loadHooker(HookSystemUIFeature(dexKitBridge))
+            DeviceAdapter.loadHookerSafely(this, HookSystemUIFeature(dexKitBridge))
 
             //状态栏功能
-            loadHooker(HookSystemUIStatusBar(dexKitBridge))
+            DeviceAdapter.loadHookerSafely(this, HookSystemUIStatusBar(dexKitBridge))
 
             //移除强制进入超级省电模式
-            loadHooker(RemoveAutoEnterSuperPowerSave(dexKitBridge))
+            DeviceAdapter.loadHookerSafely(this, RemoveAutoEnterSuperPowerSave(dexKitBridge))
             
             //全面屏手势相关
-            loadHooker(HookSystemUIGesture(dexKitBridge))
+            DeviceAdapter.loadHookerSafely(this, HookSystemUIGesture(dexKitBridge))
         }
 
         //锁屏
-        loadHooker(HookSystemUILockScreen)
+        DeviceAdapter.loadHookerSafely(this, HookSystemUILockScreen)
 
         //对话框相关
-        loadHooker(HookSystemUIDialog)
+        DeviceAdapter.loadHookerSafely(this, HookSystemUIDialog)
 
         //指纹相关
-        loadHooker(HookSystemUIFingerPrint)
+        DeviceAdapter.loadHookerSafely(this, HookSystemUIFingerPrint)
 
         //杂项
-        loadHooker(HookSystemUiMiscellaneous)
+        DeviceAdapter.loadHookerSafely(this, HookSystemUiMiscellaneous)
 
         //自启
-        loadHooker(HookSystemUIAutoStart)
+        DeviceAdapter.loadHookerSafely(this, HookSystemUIAutoStart)
 
     }
 }

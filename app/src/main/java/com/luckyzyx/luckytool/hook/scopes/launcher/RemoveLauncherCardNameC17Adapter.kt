@@ -34,7 +34,7 @@ object RemoveLauncherCardNameC17Adapter : YukiBaseHooker() {
         val initCardName = CARD_NAME_HELPER.toClass().resolve().optional()
             .firstMethodOrNull { name = "initCardName" }
         if (initCardName == null) {
-            YLog.warn("RemoveLauncherCardNameC17Adapter: CardNameHelper.initCardName 不存在, 跳过")
+            YLog.debug("RemoveLauncherCardNameC17Adapter: CardNameHelper.initCardName 不存在, 跳过")
             return
         }
         initCardName.hook(priority = YukiHookPriority.HIGHEST) {
@@ -52,7 +52,7 @@ object RemoveLauncherCardNameC17Adapter : YukiBaseHooker() {
         val setTextVisible = TITLE_CARD_VIEW.toClass().resolve().optional()
             .firstMethodOrNull { name = "setTextVisible"; parameterCount = 1 }
         if (setTextVisible == null) {
-            YLog.warn("RemoveLauncherCardNameC17Adapter: TitleCardView.setTextVisible 不存在, 跳过")
+            YLog.debug("RemoveLauncherCardNameC17Adapter: TitleCardView.setTextVisible 不存在, 跳过")
             return
         }
         setTextVisible.hook(priority = YukiHookPriority.HIGHEST) {

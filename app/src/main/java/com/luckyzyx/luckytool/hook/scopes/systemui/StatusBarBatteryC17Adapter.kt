@@ -54,7 +54,7 @@ object StatusBarBatteryC17Adapter : YukiBaseHooker() {
             name { it in C17_BIND_METHODS }
         }
         if (bindMethods.isEmpty()) {
-            YLog.warn("StatusBarBatteryC17Adapter: 未找到 C17 电池绑定方法, 交给原有 hook")
+            YLog.debug("StatusBarBatteryC17Adapter: 未找到 C17 电池绑定方法, 交给原有 hook")
             return
         }
 

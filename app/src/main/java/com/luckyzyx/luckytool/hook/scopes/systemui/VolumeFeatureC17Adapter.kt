@@ -44,7 +44,7 @@ object VolumeFeatureC17Adapter : YukiBaseHooker() {
             .firstFieldOrNull { name = "sIsVolumeDynamicBlurEnable" } != null
 
         if (!hasLoadAppFeature || !hasBlurField) {
-            YLog.warn("VolumeFeatureC17Adapter: 宿主结构不匹配, 交给原有 hook")
+            YLog.debug("VolumeFeatureC17Adapter: 宿主结构不匹配, 交给原有 hook")
             return
         }
 

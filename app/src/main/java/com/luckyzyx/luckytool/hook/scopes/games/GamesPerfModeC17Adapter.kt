@@ -35,7 +35,7 @@ object GamesPerfModeC17Adapter : YukiBaseHooker() {
                     }
                 }
             } else {
-                YLog.warn("GamesPerfModeC17Adapter: $COOLING_BACK_CLIP 已被混淆, 跳过 X 模式适配")
+                YLog.debug("GamesPerfModeC17Adapter: $COOLING_BACK_CLIP 已被混淆, 跳过 X 模式适配")
             }
         }
 
@@ -52,7 +52,7 @@ object GamesPerfModeC17Adapter : YukiBaseHooker() {
                     }
                 }
             } else {
-                YLog.warn("GamesPerfModeC17Adapter: $COOLING_BUBBLE_TIPS 已被混淆, 跳过温度检测适配")
+                YLog.debug("GamesPerfModeC17Adapter: $COOLING_BUBBLE_TIPS 已被混淆, 跳过温度检测适配")
             }
         }
     }

@@ -84,6 +84,7 @@ object HookOplusGames : YukiBaseHooker() {
             loadHooker(RemoveGameAssistantTemperatureDetection)
         }
         //本机适配: 独立实现, 原逻辑保持原样作为兜底
+        DeviceAdapter.logState()
         if (DeviceAdapter.isTarget(DeviceAdapter.Target.PLK110_C17)) {
             DeviceAdapter.loadHookerSafely(this, GamesPerfModeC17Adapter)
         }

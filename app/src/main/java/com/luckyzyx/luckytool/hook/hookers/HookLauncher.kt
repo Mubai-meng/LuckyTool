@@ -144,6 +144,7 @@ object HookLauncher : YukiBaseHooker() {
             if (osCode >= 37) loadHooker(DisableLongPressAppIconSecondaryMenu)
         }
         //本机适配: 独立实现, 原逻辑保持原样作为兜底
+        DeviceAdapter.logState()
         if (DeviceAdapter.isTarget(DeviceAdapter.Target.PLK110_C17)) {
             if (preferences(ModulePrefs).getBoolean("remove_launcher_card_name", false)) {
                 DeviceAdapter.loadHookerSafely(this, RemoveLauncherCardNameC17Adapter)

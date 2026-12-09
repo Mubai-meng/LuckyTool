@@ -36,7 +36,7 @@ object AutoJumpAccessibilitySettingsC17Adapter : YukiBaseHooker() {
         val hasGetInfos = helperClass.resolve().optional()
             .firstMethodOrNull { name = "getAccessibilityInfos" } != null
         if (!hasGetInfos) {
-            YLog.warn("AutoJumpAccessibilitySettingsC17Adapter: getAccessibilityInfos 不存在, 交给原有 hook")
+            YLog.debug("AutoJumpAccessibilitySettingsC17Adapter: getAccessibilityInfos 不存在, 交给原有 hook")
             return
         }
 

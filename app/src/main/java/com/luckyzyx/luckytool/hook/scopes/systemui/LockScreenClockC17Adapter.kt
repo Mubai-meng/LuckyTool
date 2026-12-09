@@ -51,7 +51,7 @@ object LockScreenClockC17Adapter : YukiBaseHooker() {
         val hasUpdateTime = clockView.resolve().optional()
             .firstMethodOrNull { name = "updateTime" } != null
         if (!hasUpdateTime) {
-            YLog.warn("LockScreenClockC17Adapter: SingleClockView.updateTime 不存在, 跳过")
+            YLog.debug("LockScreenClockC17Adapter: SingleClockView.updateTime 不存在, 跳过")
             return
         }
 
@@ -99,7 +99,7 @@ object LockScreenClockC17Adapter : YukiBaseHooker() {
         val method = redClock.resolve().optional()
             .firstMethodOrNull { name { it.contains("setTextFont") } }
         if (method == null) {
-            YLog.warn("LockScreenClockC17Adapter: RedHorizontalSingleClockView 无 setTextFont, 跳过")
+            YLog.debug("LockScreenClockC17Adapter: RedHorizontalSingleClockView 无 setTextFont, 跳过")
             return
         }
         method.hook(priority = YukiHookPriority.HIGHEST) {

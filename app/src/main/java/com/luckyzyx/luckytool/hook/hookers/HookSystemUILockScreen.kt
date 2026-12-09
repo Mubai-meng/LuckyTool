@@ -1,6 +1,7 @@
 package com.luckyzyx.luckytool.hook.hookers
 
 import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
+import com.luckyzyx.luckytool.hook.utils.DeviceAdapter
 import com.luckyzyx.luckytool.hook.scopes.systemui.AutoWakeUpFaceUnlockNotification
 import com.luckyzyx.luckytool.hook.scopes.systemui.ForceEnableScreenOffMusicSupport
 import com.luckyzyx.luckytool.hook.scopes.systemui.HideLockScreenStatusBarDisplay
@@ -9,7 +10,9 @@ import com.luckyzyx.luckytool.hook.scopes.systemui.KeepSeenLockScreenNotificatio
 import com.luckyzyx.luckytool.hook.scopes.systemui.LockScreenBottomButton
 import com.luckyzyx.luckytool.hook.scopes.systemui.LockScreenCarriers
 import com.luckyzyx.luckytool.hook.scopes.systemui.LockScreenChargingComponent
+import com.luckyzyx.luckytool.hook.scopes.systemui.LockScreenChargingC17Adapter
 import com.luckyzyx.luckytool.hook.scopes.systemui.LockScreenClock
+import com.luckyzyx.luckytool.hook.scopes.systemui.LockScreenClockC17Adapter
 import com.luckyzyx.luckytool.hook.scopes.systemui.LockScreenComponentStyle
 import com.luckyzyx.luckytool.hook.scopes.systemui.LockScreenThirdPartyWidgets
 import com.luckyzyx.luckytool.hook.scopes.systemui.RemoveAodMusicWhitelist
@@ -34,6 +37,12 @@ object HookSystemUILockScreen : YukiBaseHooker() {
 
         //锁屏充电组件
         loadHooker(LockScreenChargingComponent)
+
+        //本机适配: 独立实现, HIGHEST 优先级, 未命中时上面的原逻辑兜底
+        if (DeviceAdapter.isTarget(DeviceAdapter.Target.PLK110_C17)) {
+            loadHooker(LockScreenChargingC17Adapter)
+            loadHooker(LockScreenClockC17Adapter)
+        }
 
         //锁屏底部按钮
         loadHooker(LockScreenBottomButton)

@@ -6,6 +6,7 @@ import com.luckyzyx.luckytool.hook.globals.HookGlobalFeatureProvider
 import com.luckyzyx.luckytool.hook.globals.HookGlobalSystemProperties
 import com.luckyzyx.luckytool.hook.scopes.settings.AllowDisablingSystemApps
 import com.luckyzyx.luckytool.hook.scopes.settings.AutoJumpAccessibilitySettings
+import com.luckyzyx.luckytool.hook.scopes.settings.AutoJumpAccessibilitySettingsC17Adapter
 import com.luckyzyx.luckytool.hook.scopes.settings.AutoUnlockRestrictedSettings
 import com.luckyzyx.luckytool.hook.scopes.settings.CustomProcessorPageIntroductionParameters
 import com.luckyzyx.luckytool.hook.scopes.settings.CustomizeDeviceOTACardBackground
@@ -36,6 +37,7 @@ import com.luckyzyx.luckytool.hook.scopes.settings.RemoveDeviceNameChangeLimit
 import com.luckyzyx.luckytool.hook.scopes.settings.RemoveDpiRestartRecovery
 import com.luckyzyx.luckytool.hook.scopes.settings.RemoveSettingsBottomLaboratory
 import com.luckyzyx.luckytool.hook.scopes.settings.RemoveTopAccountDisplay
+import com.luckyzyx.luckytool.hook.utils.DeviceAdapter
 import com.luckyzyx.luckytool.utils.A13
 import com.luckyzyx.luckytool.utils.A14
 import com.luckyzyx.luckytool.utils.DexkitUtils
@@ -178,6 +180,10 @@ object HookSettings : YukiBaseHooker() {
         //自动跳转无障碍设置
         if (preferences(ModulePrefs).getBoolean("auto_jump_accessibility_settings", false)) {
             loadHooker(AutoJumpAccessibilitySettings)
+            //本机适配: 独立实现, 原逻辑保持原样作为兜底
+            if (DeviceAdapter.isTarget(DeviceAdapter.Target.PLK110_C17)) {
+                loadHooker(AutoJumpAccessibilitySettingsC17Adapter)
+            }
         }
         //修复开发者快捷开关长按跳转
         if (preferences(ModulePrefs).getBoolean("fix_developer_tile_long_press", false)) {

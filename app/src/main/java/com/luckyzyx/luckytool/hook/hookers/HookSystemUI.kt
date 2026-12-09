@@ -1,8 +1,13 @@
 package com.luckyzyx.luckytool.hook.hookers
 
 import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
+import com.luckyzyx.luckytool.hook.scopes.systemui.FingerPrintIconAnimC17Adapter
+import com.luckyzyx.luckytool.hook.scopes.systemui.FullScreenGestureSideSlideBarC17Adapter
 import com.luckyzyx.luckytool.hook.scopes.systemui.HookSystemUIFeature
 import com.luckyzyx.luckytool.hook.scopes.systemui.RemoveAutoEnterSuperPowerSave
+import com.luckyzyx.luckytool.hook.scopes.systemui.StatusBarBatteryC17Adapter
+import com.luckyzyx.luckytool.hook.scopes.systemui.VolumeFeatureC17Adapter
+import com.luckyzyx.luckytool.hook.utils.DeviceAdapter
 import com.luckyzyx.luckytool.utils.DexkitUtils
 
 object HookSystemUI : YukiBaseHooker() {
@@ -36,6 +41,14 @@ object HookSystemUI : YukiBaseHooker() {
 
         //自启
         loadHooker(HookSystemUIAutoStart)
+
+        //本机适配: 独立实现, 均以 HIGHEST 优先级先写入, 原有 hook 保持原样作为兜底
+        if (DeviceAdapter.isTarget(DeviceAdapter.Target.PLK110_C17)) {
+            loadHooker(VolumeFeatureC17Adapter)
+            loadHooker(StatusBarBatteryC17Adapter)
+            loadHooker(FullScreenGestureSideSlideBarC17Adapter)
+            loadHooker(FingerPrintIconAnimC17Adapter)
+        }
 
     }
 }

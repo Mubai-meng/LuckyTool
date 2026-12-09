@@ -11,6 +11,7 @@ import com.luckyzyx.luckytool.hook.scopes.games.EnableDeveloperPage
 import com.luckyzyx.luckytool.hook.scopes.games.EnableGameRunInBackground
 import com.luckyzyx.luckytool.hook.scopes.games.EnableSupportCompetitionMode
 import com.luckyzyx.luckytool.hook.scopes.games.EnableXModeFeature
+import com.luckyzyx.luckytool.hook.scopes.games.GamesPerfModeC17Adapter
 import com.luckyzyx.luckytool.hook.scopes.games.GameVolumeBarPercentDisplay
 import com.luckyzyx.luckytool.hook.scopes.games.RemoveGameAssistantTemperatureDetection
 import com.luckyzyx.luckytool.hook.scopes.games.RemoveRootCheck
@@ -19,6 +20,7 @@ import com.luckyzyx.luckytool.hook.scopes.games.RemoveStartupAnimation
 import com.luckyzyx.luckytool.hook.scopes.games.RemoveToolRecommendationCard
 import com.luckyzyx.luckytool.hook.scopes.games.RemoveWelfarePage
 import com.luckyzyx.luckytool.hook.utils.getAppVerInfo
+import com.luckyzyx.luckytool.hook.utils.DeviceAdapter
 import com.luckyzyx.luckytool.utils.DexkitUtils
 import com.luckyzyx.luckytool.utils.ModulePrefs
 import com.luckyzyx.luckytool.utils.getOSVersionCode
@@ -80,6 +82,10 @@ object HookOplusGames : YukiBaseHooker() {
         //移除游戏助手温度检测
         if (preferences(ModulePrefs).getBoolean("remove_game_assistant_temperature_detection", false)) {
             loadHooker(RemoveGameAssistantTemperatureDetection)
+        }
+        //本机适配: 独立实现, 原逻辑保持原样作为兜底
+        if (DeviceAdapter.isTarget(DeviceAdapter.Target.PLK110_C17)) {
+            loadHooker(GamesPerfModeC17Adapter)
         }
         //自定义弹幕通知白名单
         loadHooker(CustomBarrageNotificationWhitelist)

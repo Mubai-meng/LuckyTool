@@ -26,10 +26,12 @@ import com.luckyzyx.luckytool.hook.scopes.launcher.RemoveDockerMaxNumberLimit
 import com.luckyzyx.luckytool.hook.scopes.launcher.RemoveFolderNameInputLimit
 import com.luckyzyx.luckytool.hook.scopes.launcher.RemoveFolderPreviewBackground
 import com.luckyzyx.luckytool.hook.scopes.launcher.RemoveLauncherCardName
+import com.luckyzyx.luckytool.hook.scopes.launcher.RemoveLauncherCardNameC17Adapter
 import com.luckyzyx.luckytool.hook.scopes.launcher.RemoveWidgetsAddRequestWhitelist
 import com.luckyzyx.luckytool.hook.scopes.launcher.UnlockTaskLocks
 import com.luckyzyx.luckytool.utils.A13
 import com.luckyzyx.luckytool.utils.DexkitUtils
+import com.luckyzyx.luckytool.hook.utils.DeviceAdapter
 import com.luckyzyx.luckytool.utils.LauncherBackupPrefs
 import com.luckyzyx.luckytool.utils.ModulePrefs
 import com.luckyzyx.luckytool.utils.SDK
@@ -140,6 +142,12 @@ object HookLauncher : YukiBaseHooker() {
         //禁用长按应用图标二级菜单
         if (preferences(ModulePrefs).getBoolean("disable_long_press_app_icon_secondary_menu", false)) {
             if (osCode >= 37) loadHooker(DisableLongPressAppIconSecondaryMenu)
+        }
+        //本机适配: 独立实现, 原逻辑保持原样作为兜底
+        if (DeviceAdapter.isTarget(DeviceAdapter.Target.PLK110_C17)) {
+            if (preferences(ModulePrefs).getBoolean("remove_launcher_card_name", false)) {
+                loadHooker(RemoveLauncherCardNameC17Adapter)
+            }
         }
         //自定义桌面默认主页
         loadHooker(CustomDesktopDefaultHomePage)

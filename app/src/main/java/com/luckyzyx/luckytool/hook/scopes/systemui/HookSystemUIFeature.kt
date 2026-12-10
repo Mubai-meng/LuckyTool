@@ -75,7 +75,7 @@ class HookSystemUIFeature(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
                     }
                 }
                 //C13
-                firstMethodOrNull { name = "isSupportShowWattage" }?.intercept { if (warpCharge == "2" && showWattage) true else proceed() }
+                optional().firstMethodOrNull { name = "isSupportShowWattage" }?.intercept { if (warpCharge == "2" && showWattage) true else proceed() }
                 //C12 C13
                 if (SDK == A13) {
                     firstMethodOrNull { name = "isUseWarpCharge" }?.hook {
@@ -140,7 +140,7 @@ class HookSystemUIFeature(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
             //Source FlavorOneFeatureOption
             "com.oplusos.systemui.common.feature.FlavorOneFeatureOption".toClass().resolve()
                 .optional().apply {
-                firstMethodOrNull { name = "isSupportSearch" }?.hook {
+                optional().firstMethodOrNull { name = "isSupportSearch" }?.hook {
                     before {
                         when (searchBtnMode) {
                             "1" -> result = true
@@ -149,9 +149,9 @@ class HookSystemUIFeature(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
                     }
                 }
                 //C14 Realme
-                firstMethodOrNull { name = "isShowChargingWattage" }?.intercept { if (showWattage) true else proceed() }
+                optional().firstMethodOrNull { name = "isShowChargingWattage" }?.intercept { if (showWattage) true else proceed() }
                 //C13.1 C14.0
-                firstMethodOrNull { name = "isFlavorOneMultiMediaDevice" }?.intercept { if (specificVolume) true else proceed() }
+                optional().firstMethodOrNull { name = "isFlavorOneMultiMediaDevice" }?.intercept { if (specificVolume) true else proceed() }
             }
         }
     }
@@ -167,10 +167,12 @@ class HookSystemUIFeature(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
 
             //Source VolumeFeatureOption
             "com.oplusos.systemui.common.feature.VolumeFeatureOption".toClass().resolve().apply {
-                firstMethodOrNull { name = "isVolumeBlurDisabled" }?.intercept { if (volumeBlur > -1) false else proceed() }
+                optional().firstMethodOrNull { name = "isVolumeBlurDisabled" }
+                    ?.intercept { if (volumeBlur > -1) false else proceed() }
                 //C17 移除 isVolumeBlurDisabled，改由 VolumeMaterialCapability.resolveBlurDisabled 判断：
                 //低模糊等级且未开启动态模糊时禁用模糊（超级省电仍禁用）
-                firstMethodOrNull { name = "isVolumeDynamicBlurEnable" }?.intercept { if (volumeBlur > -1) true else proceed() }
+                optional().firstMethodOrNull { name = "isVolumeDynamicBlurEnable" }
+                    ?.intercept { if (volumeBlur > -1) true else proceed() }
             }
         }
     }

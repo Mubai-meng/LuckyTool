@@ -30,7 +30,8 @@ object FullScreenGestureSideSlideBar : YukiBaseHooker() {
             "com.oplus.systemui.navigationbar.gesture.sidegesture.view.SideGestureNavView" //C16
         ).toClass().resolve().apply {
             firstMethod { name = "onDraw";parameterCount = 1 }.intercept { if (removeView) null else proceed() }
-            (firstMethodOrNull { name = "initPaint" } ?: firstConstructor()).hook {
+            (optional().firstMethodOrNull { name = "initPaint" }
+                ?: firstConstructor()).hook {
                 after {
                     if (!removeBackground) return@after
                     firstField {

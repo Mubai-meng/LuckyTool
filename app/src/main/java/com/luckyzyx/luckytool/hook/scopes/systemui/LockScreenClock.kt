@@ -260,8 +260,9 @@ object LockScreenClock : YukiBaseHooker() {
                         }
                     }
                 }
-                (firstMethodOrNull { name = "setTextFont" }
-                    ?: firstMethod { name { it.contains("setTextFont") } }).intercept { if (userTypeface) null else proceed() }
+                (optional().firstMethodOrNull { name = "setTextFont" }
+                    ?: firstMethod { name { it.contains("setTextFont") } })
+                    .intercept { if (userTypeface) null else proceed() }
             }
             //Source RedHorizontalDualClockView
             VariousClass(

@@ -74,19 +74,19 @@ object FingerPrintIconAnim : YukiBaseHooker() {
                 result
             }
             //C13-C15 旧版的独立 fade 方法（C16 起不存在，仅作旧版本回退兼容）
-            firstMethodOrNull { name = "startFadeInAnimation" }?.intercept {
+            optional().firstMethodOrNull { name = "startFadeInAnimation" }?.intercept {
                 if (isReplaceIcon) {
                     instance.setCustomDrawable(iconPath, false)
                     null
                 } else if (removeMode == "1" || removeMode == "3") null
                 else proceed()
             }
-            firstMethodOrNull { name = "startFadeOutAnimation" }?.intercept {
+            optional().firstMethodOrNull { name = "startFadeOutAnimation" }?.intercept {
                 if (isReplaceIcon || removeMode == "1" || removeMode == "3") null else proceed()
             }
             //C16：宿主恢复图标（RunnableC32041 case0/1 setImageDrawable(ImMobileDrawable)）后，
             //替换模式重设自定义图，模式1保持移除，防止恢复链抹掉我们的设置
-            firstMethodOrNull { name = "restoreIconDrawable" }?.hook {
+            optional().firstMethodOrNull { name = "restoreIconDrawable" }?.hook {
                 after {
                     when {
                         isReplaceIcon -> instance<Any>().setCustomDrawable(iconPath, false)
@@ -94,7 +94,7 @@ object FingerPrintIconAnim : YukiBaseHooker() {
                     }
                 }
             }
-            firstMethodOrNull { name = "restoreIconDrawableDark" }?.hook {
+            optional().firstMethodOrNull { name = "restoreIconDrawableDark" }?.hook {
                 after {
                     when {
                         isReplaceIcon -> instance<Any>().setCustomDrawable(iconPath, false)

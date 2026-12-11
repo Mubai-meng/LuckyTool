@@ -13,7 +13,7 @@ object DisableSysUIOTGAutoOff : YukiBaseHooker() {
             "com.oplusos.systemui.notification.helper.OtgHelper", //C13
             "com.oplus.systemui.qs.helper.OtgHelper" //C14
         ).toClass().resolve().apply {
-            firstMethod { name = "setAutoCloseAlarm" }.intercept { null }
+            firstMethodOrNull { name = "setAutoCloseAlarm" }?.intercept { null }
         }
     }
 }

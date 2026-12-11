@@ -130,12 +130,12 @@ object ActionButtonKeyInterceptor : YukiBaseHooker() {
         //Source StrategyActionButtonKeyLaunchApp
         "com.android.server.policy.StrategyActionButtonKeyLaunchApp".toClass().resolve().apply {
             //选项1：无操作接管，拦截 780 物理按键事件
-            firstMethod { name = "actionInterceptKeyBeforeQueueing" }.intercept {
+            firstMethodOrNull { name = "actionInterceptKeyBeforeQueueing" }?.intercept {
                 //取参失败一律放行官方代码（返回 0 会吞掉按键事件，导致按键失灵）
-                val instance = firstMethod { name = "getInstance" }.invoke()
+                val instance = firstMethodOrNull { name = "getInstance" }?.invoke()
                     ?: return@intercept proceed()
-                val context = firstField { type = Context::class; superclass() }.of(instance)
-                    .get<Context>() ?: return@intercept proceed()
+                val context = firstFieldOrNull { type = Context::class; superclass() }?.of(instance)
+                    ?.get<Context>() ?: return@intercept proceed()
                 val event = arg<KeyEvent>(0) ?: return@intercept proceed()
                 val keyCode = arg<Int>(2) ?: return@intercept proceed()
                 val down = arg<Boolean>(3) ?: return@intercept proceed()
@@ -152,11 +152,11 @@ object ActionButtonKeyInterceptor : YukiBaseHooker() {
             }
 
             //选项2：自定义响铃切换，拦截原生注入的 782 长按事件（静态方法）
-            firstMethod { name = "injectActionButtonPressKeyEvent" }.intercept {
-                val instance = firstMethod { name = "getInstance" }.invoke()
+            firstMethodOrNull { name = "injectActionButtonPressKeyEvent" }?.intercept {
+                val instance = firstMethodOrNull { name = "getInstance" }?.invoke()
                     ?: return@intercept proceed()
-                val context = firstField { type = Context::class; superclass() }.of(instance)
-                    .get<Context>() ?: return@intercept proceed()
+                val context = firstFieldOrNull { type = Context::class; superclass() }?.of(instance)
+                    ?.get<Context>() ?: return@intercept proceed()
                 val event = firstArg<KeyEvent>() ?: return@intercept proceed()
                 if (event.keyCode != KEYCODE_ACTION_BUTTON_LONG_PRESS) return@intercept proceed()
 

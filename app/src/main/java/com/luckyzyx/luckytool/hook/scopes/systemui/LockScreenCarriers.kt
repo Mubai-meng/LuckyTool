@@ -33,7 +33,7 @@ object LockScreenCarriers : YukiBaseHooker() {
                     constructor {}.hookAll {
                         after {
                             if (customText.isNotBlank()) {
-                                firstField { name = "carrierText" }.of(instance).set(customText)
+                                firstFieldOrNull { name = "carrierText" }?.of(instance)?.set(customText)
                             }
                         }
                     }
@@ -42,20 +42,20 @@ object LockScreenCarriers : YukiBaseHooker() {
             //Source OplusStatCarrierTextController
             "com.oplus.systemui.statusbar.widget.OplusStatCarrierTextController".toClass().resolve()
                 .apply {
-                    firstMethod { name = "onViewAttached" }.hook {
+                    firstMethodOrNull { name = "onViewAttached" }?.hook {
                         after {
-                            firstMethod { name = "setVisible" }.of(instance).invoke(false)
+                            firstMethodOrNull { name = "setVisible" }?.of(instance)?.invoke(false)
                         }
                     }
-                    firstMethod { name = "setVisible" }.hook {
+                    firstMethodOrNull { name = "setVisible" }?.hook {
                         before {
                             if (isRemove) firstArg().set(false)
                         }
                     }
-                    firstMethod { name = "updateCarrierInfo" }.hook {
+                    firstMethodOrNull { name = "updateCarrierInfo" }?.hook {
                         after {
-                            if (isRemove) firstMethod { name = "setVisible" }.of(instance)
-                                .invoke(false)
+                            if (isRemove) firstMethodOrNull { name = "setVisible" }?.of(instance)
+                                ?.invoke(false)
                         }
                     }
                 }
@@ -67,7 +67,7 @@ object LockScreenCarriers : YukiBaseHooker() {
                         if (userFont) instance<TextView>().typeface = Typeface.DEFAULT_BOLD
                     }
                 }
-                firstMethod { name = "onConfigurationChanged" }.hook {
+                firstMethodOrNull { name = "onConfigurationChanged" }?.hook {
                     after {
                         if (customText.isNotBlank()) instance<TextView>().text = customText
                         if (userFont) instance<TextView>().typeface = Typeface.DEFAULT_BOLD
@@ -92,12 +92,12 @@ object LockScreenCarriers : YukiBaseHooker() {
                         if (userFont) instance<TextView>().typeface = Typeface.DEFAULT_BOLD
                     }
                 }
-                firstMethod { name = "onConfigurationChanged" }.hook {
+                firstMethodOrNull { name = "onConfigurationChanged" }?.hook {
                     after {
                         if (userFont) instance<TextView>().typeface = Typeface.DEFAULT_BOLD
                     }
                 }
-                firstMethod { name = "updateCarrierInfo";superclass() }.hook {
+                firstMethodOrNull { name = "updateCarrierInfo";superclass() }?.hook {
                     after {
                         instance<TextView>().apply {
                             if (isRemove) isVisible = false

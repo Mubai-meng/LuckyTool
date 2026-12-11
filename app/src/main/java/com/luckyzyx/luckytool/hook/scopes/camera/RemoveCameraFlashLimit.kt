@@ -31,11 +31,11 @@ class RemoveCameraFlashLimit(val dexKitBridge: DexKitBridge) : YukiBaseHooker() 
                 }.apply {
                     checkDataList("RemoveCameraFlashLimit Method")
                     single().className.toClass().resolve().apply {
-                        firstMethod {
+                        firstMethodOrNull {
                             name = single().methodName
                             parameters(Int::class)
                             returnType = Void.TYPE
-                        }.hook {
+                        }?.hook {
                             before {
                                 firstArg().set(100)
                             }

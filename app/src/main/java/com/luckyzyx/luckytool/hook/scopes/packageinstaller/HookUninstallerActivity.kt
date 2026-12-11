@@ -43,10 +43,10 @@ class HookUninstallerActivity(val dexKitBridge: DexKitBridge) : YukiBaseHooker()
     @SuppressLint("DiscouragedApi")
     fun hookAutoUninstall(showUninstallConfirmation: MethodData) {
         showUninstallConfirmation.className.toClass().resolve().apply {
-            firstMethod {
+            firstMethodOrNull {
                 name = showUninstallConfirmation.methodName
                 parameters(Intent::class)
-            }.hook {
+            }?.hook {
                 after {
                     val activity = instance<Activity>()
                     activity.findViewById<Button>(

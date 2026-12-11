@@ -67,7 +67,7 @@ object MediaPlayerPanel : YukiBaseHooker() {
                     firstMethodOrNull { name = "setCurrentMediaData" }?.intercept {
                         val original = proceed()
                         callbackWish(
-                            firstField { name = "mediaModeChangeListener" }.of(instance).get()
+                            firstFieldOrNull { name = "mediaModeChangeListener" }?.of(instance)?.get()
                         )
                         original
                     }
@@ -138,12 +138,12 @@ object MediaPlayerPanel : YukiBaseHooker() {
                 "com.oplusos.systemui.qs.OplusQSTileMediaContainer", //C13.1
                 "com.oplus.systemui.qs.OplusQSTileMediaContainer" //C14
             ).toClass().resolve().apply {
-                firstMethod { name = "setListening" }.hook {
+                firstMethodOrNull { name = "setListening" }?.hook {
                     after {
-                        firstMethod { name = "updateResources" }.of(instance).invoke()
+                        firstMethodOrNull { name = "updateResources" }?.of(instance)?.invoke()
                     }
                 }
-                firstMethod { name = "updateQsMediaPanelView" }.hook {
+                firstMethodOrNull { name = "updateQsMediaPanelView" }?.hook {
                     before {
                         val status = when (mode) {
                             "1" -> 0
@@ -153,10 +153,10 @@ object MediaPlayerPanel : YukiBaseHooker() {
                         }
                         val res = firstArg().get<Resources>() ?: return@before
                         val bool = lastArg().get<Boolean>() ?: return@before
-                        val linear = firstField { name = "mQsMediaPanelContainer" }.of(instance)
-                            .get<LinearLayout>() ?: return@before
+                        val linear = firstFieldOrNull { name = "mQsMediaPanelContainer" }?.of(instance)
+                            ?.get<LinearLayout>() ?: return@before
                         val mTmpConstraintSet =
-                            firstField { name = "mTmpConstraintSet" }.of(instance).get()
+                            firstFieldOrNull { name = "mTmpConstraintSet" }?.of(instance)?.get()
                                 ?: return@before
                         val smallHeight = res.getIdentifier(
                             "oplus_qs_media_panel_height_smallspace", "dimen", packageName
@@ -174,7 +174,7 @@ object MediaPlayerPanel : YukiBaseHooker() {
                         result = null
                     }
                 }
-                firstMethod { name = "updateQsSecondTileContainer" }.hook {
+                firstMethodOrNull { name = "updateQsSecondTileContainer" }?.hook {
                     before {
                         val isShow = when (mode) {
                             "1" -> true
@@ -184,10 +184,10 @@ object MediaPlayerPanel : YukiBaseHooker() {
                         }
                         val res = firstArg().get<Resources>() ?: return@before
                         val bool = lastArg().get<Boolean>() ?: return@before
-                        val linear = firstField { name = "mSecondTileContainer" }.of(instance)
-                            .get<LinearLayout>() ?: return@before
+                        val linear = firstFieldOrNull { name = "mSecondTileContainer" }?.of(instance)
+                            ?.get<LinearLayout>() ?: return@before
                         val mTmpConstraintSet =
-                            firstField { name = "mTmpConstraintSet" }.of(instance).get()
+                            firstFieldOrNull { name = "mTmpConstraintSet" }?.of(instance)?.get()
                                 ?: return@before
                         val smallSideMargin = res.getIdentifier(
                             "qs_footer_hl_tile_side_margin_smallspace", "dimen", packageName
@@ -202,8 +202,8 @@ object MediaPlayerPanel : YukiBaseHooker() {
                             "guide_line", "id", packageName
                         ).takeIf { it != 0 } ?: return@before
                         if (isShow) {
-                            val firstTile = firstField { name = "mFirstTileContainer" }.of(instance)
-                                .get<LinearLayout>() ?: return@before
+                            val firstTile = firstFieldOrNull { name = "mFirstTileContainer" }?.of(instance)
+                                ?.get<LinearLayout>() ?: return@before
                             val smallContainerMargin = res.getIdentifier(
                                 "qs_footer_hl_tile_two_container_margin_top_smallspace",
                                 "dimen",
@@ -237,43 +237,43 @@ object MediaPlayerPanel : YukiBaseHooker() {
     }
 
     fun Any.connectSet(startId: Int, startSide: Int, endId: Int, endSide: Int, margin: Int) {
-        asResolver().firstMethod {
+        asResolver().firstMethodOrNull {
             name = "connect"
             parameterCount = 5
-        }.invoke(startId, startSide, endId, endSide, margin)
+        }?.invoke(startId, startSide, endId, endSide, margin)
     }
 
     fun Any.constrainHeightSet(viewId: Int, height: Int) {
-        asResolver().firstMethod {
+        asResolver().firstMethodOrNull {
             name = "constrainHeight"
             parameterCount = 2
-        }.invoke(viewId, height)
+        }?.invoke(viewId, height)
     }
 
     fun Any.setVisibilitySet(viewId: Int, visibility: Int) {
-        asResolver().firstMethod {
+        asResolver().firstMethodOrNull {
             name = "setVisibility"
             parameterCount = 2
-        }.invoke(viewId, visibility)
+        }?.invoke(viewId, visibility)
     }
 
     object ForceEnableMediaToggleButton : YukiBaseHooker() {
         override fun onHook() {
             //Source OplusQsMediaPanelView
             "com.oplus.systemui.qs.media.OplusQsMediaPanelView".toClass().resolve().apply {
-                firstMethod { name = "bindMediaData" }.hook {
+                firstMethodOrNull { name = "bindMediaData" }?.hook {
                     after {
-                        firstArg().get() ?: firstField { name = "mMediaOutputBtn" }.of(instance)
-                            .get<ImageButton>()?.setMediaOutputBtn()
+                        firstArg().get() ?: firstFieldOrNull { name = "mMediaOutputBtn" }?.of(instance)
+                            ?.get<ImageButton>()?.setMediaOutputBtn()
                     }
                 }
             }
             //Source OplusQsMediaOutputDialog
             "com.oplus.systemui.qs.media.OplusQsMediaOutputDialog".toClass().resolve().apply {
-                firstMethod { name = "bindMediaView" }.hook {
+                firstMethodOrNull { name = "bindMediaView" }?.hook {
                     after {
-                        firstArg().get() ?: firstField { name = "mMediaOutputBtn" }.of(instance)
-                            .get<ImageButton>()?.setMediaOutputBtn()
+                        firstArg().get() ?: firstFieldOrNull { name = "mMediaOutputBtn" }?.of(instance)
+                            ?.get<ImageButton>()?.setMediaOutputBtn()
                     }
                 }
             }
@@ -287,7 +287,7 @@ object MediaPlayerPanel : YukiBaseHooker() {
             val clazz = "com.android.systemui.media.dialog.MediaOutputDialogFactory".toClass()
             val mMediaOutputDialogFactory = DependencyUtils(hostClassLoader!!).getDependency(clazz)
             mMediaOutputDialogFactory?.asResolver()
-                ?.firstMethod { name = "create"; parameterCount = 3 }
+                ?.firstMethodOrNull { name = "create"; parameterCount = 3 }
                 ?.invoke("", true, null)
         }
     }

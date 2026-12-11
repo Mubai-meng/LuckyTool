@@ -63,7 +63,7 @@ class CustomAonGestureScrollPageWhitelist(val dexKitBridge: DexKitBridge) : Yuki
 
         //Source GestureUtil
         "com.oplus.gesture.util.GestureUtil".toClass().resolve().apply {
-            firstMethod { name = "getLocalAonAppListTurnPage" }.hook {
+            firstMethodOrNull { name = "getLocalAonAppListTurnPage" }?.hook {
                 after {
                     val list = result<List<String>>() ?: return@after
                     result = list.toMutableList().apply {

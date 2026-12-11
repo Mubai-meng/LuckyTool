@@ -27,20 +27,20 @@ object HookGMSRestrict : YukiBaseHooker() {
             //Source OplusAppStartupManager -> OplusStartupStrategy -> google_restric_info
             "com.android.server.am.OplusAppStartupManager\$OplusStartupStrategy".toClass().resolve()
                 .apply {
-                    firstMethod { name = "isGoogleRestricInfoOn" }.intercept { false }
+                    firstMethodOrNull { name = "isGoogleRestricInfoOn" }?.intercept { false }
                 }
 
             //Source OplusHansDBConfig -> sys_elsa_config_list -> Athena
             "com.android.server.hans.OplusHansDBConfig".toClass().resolve().apply {
                 method { name = "updateManagedMap" }.hookAll {
                     after {
-                        firstField { name = "mGMSList" }.of(instance).get<SparseArray<Any>>()
+                        firstFieldOrNull { name = "mGMSList" }?.of(instance)?.get<SparseArray<Any>>()
                             ?.clear()
                     }
                 }
-                firstMethod { name = "updateTargetList" }.hook {
+                firstMethodOrNull { name = "updateTargetList" }?.hook {
                     after {
-                        firstField { name = "mGMSList" }.of(instance).get<SparseArray<Any>>()
+                        firstFieldOrNull { name = "mGMSList" }?.of(instance)?.get<SparseArray<Any>>()
                             ?.clear()
                     }
                 }
@@ -52,13 +52,13 @@ object HookGMSRestrict : YukiBaseHooker() {
         override fun onHook() {
             //Source OplusBgSceneManager -> google_restric_info
             "com.android.server.hans.scene.OplusBgSceneManager".toClass().resolve().apply {
-                firstMethod { name = "setGmsRestricted" }.hook {
+                firstMethodOrNull { name = "setGmsRestricted" }?.hook {
                     before {
                         firstArg().set(false)
                     }
                 }
-                firstMethod { name = "isGmsRestricted" }.intercept { false }
-                firstMethod { name = "registerGmsRestrictObserver" }.intercept { null }
+                firstMethodOrNull { name = "isGmsRestricted" }?.intercept { false }
+                firstMethodOrNull { name = "registerGmsRestrictObserver" }?.intercept { null }
             }
         }
     }
@@ -67,16 +67,16 @@ object HookGMSRestrict : YukiBaseHooker() {
         override fun onHook() {
             //Source OplusHansManager -> HansConfig -> google_restric_info
             "com.android.server.am.OplusHansManager\$HansConfig".toClass().resolve().apply {
-                firstMethod { name = "setGmsRestricted" }.hook {
+                firstMethodOrNull { name = "setGmsRestricted" }?.hook {
                     before {
                         firstArg().set(false)
                     }
                 }
-                firstMethod { name = "isGmsRestricted" }.intercept { false }
+                firstMethodOrNull { name = "isGmsRestricted" }?.intercept { false }
             }
             //Source OplusHansManager -> HansTrigger -> google_restric_info
             "com.android.server.am.OplusHansManager\$HansTrigger".toClass().resolve().apply {
-                firstMethod { name = "registerGmsRestrictObserver" }.intercept { null }
+                firstMethodOrNull { name = "registerGmsRestrictObserver" }?.intercept { null }
             }
         }
     }

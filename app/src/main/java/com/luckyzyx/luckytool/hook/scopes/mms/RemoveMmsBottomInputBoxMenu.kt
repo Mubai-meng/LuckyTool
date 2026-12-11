@@ -9,10 +9,10 @@ object RemoveMmsBottomInputBoxMenu : YukiBaseHooker() {
     override fun onHook() {
         //Source MenuInfoBaseBean
         "com.opos.smart.mms.interfaces.netmsg.menu.MenuInfoBaseBean".toClass().resolve().apply {
-            firstMethod {
+            firstMethodOrNull {
                 name = "getMenus"
                 returnType = List::class
-            }.intercept { ArrayList<Any>() }
+            }?.intercept { ArrayList<Any>() }
         }
     }
 }

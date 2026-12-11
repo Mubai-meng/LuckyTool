@@ -35,7 +35,7 @@ class RemoveMarketUpdateDownloadPageAppRecommend(val dexKitBridge: DexKitBridge)
         }.apply {
             checkDataList("RemoveMarketUpdateDownloadPageAppRecommend")
             single().name.toClass().resolve().apply {
-                firstMethod { name = "processData" }.hook {
+                firstMethodOrNull { name = "processData" }?.hook {
                     after {
                         result<ArrayList<Any>>()?.clear()
                     }
@@ -110,10 +110,10 @@ class RemoveMarketUpdateDownloadPageAppRecommend(val dexKitBridge: DexKitBridge)
                     }
                 }.apply {
                     checkDataList("RemoveMarketUpdatePageAppRecommend addDataAndNotifyChanged")
-                    it.resolve().firstMethod {
+                    it.resolve().firstMethodOrNull {
                         name = single().name
                         parameters(List::class)
-                    }.hook {
+                    }?.hook {
                         before {
                             firstArg().get<java.util.ArrayList<Any>>()?.clear()
                         }
@@ -130,10 +130,10 @@ class RemoveMarketUpdateDownloadPageAppRecommend(val dexKitBridge: DexKitBridge)
                     }
                 }.apply {
                     checkDataList("RemoveMarketUpdatePageAppRecommend AutoScrollWhenUpdateAll")
-                    it.resolve().firstMethod {
+                    it.resolve().firstMethodOrNull {
                         name = single().name
                         parameters(Boolean::class)
-                    }.intercept { null }
+                    }?.intercept { null }
                 }
             }
         }

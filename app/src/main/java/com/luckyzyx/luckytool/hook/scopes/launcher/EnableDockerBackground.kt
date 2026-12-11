@@ -25,7 +25,7 @@ object EnableDockerBackground : YukiBaseHooker() {
         val screenUtils = SCREEN_UTILS.toClassOrNull()?.resolve()
         if (screenUtils != null) {
             if (background) {
-                screenUtils.firstMethod { name = "isSupportDockerExpandScreen" }.intercept { true }
+                screenUtils.firstMethodOrNull { name = "isSupportDockerExpandScreen" }?.intercept { true }
             }
             return
         }
@@ -33,30 +33,30 @@ object EnableDockerBackground : YukiBaseHooker() {
         // 新版把判定移出桌面，官方生成入口对直板机不可达；这里不再手动拼 drawable，
         // 只在宿主绘制前发现缺背景时调用官方 setDockerBackground 补建
         val hotseat = HOTSEAT.toClass().resolve()
-        val drawableField = hotseat.firstField { name = "mDockerBackgroundDrawable" }
+        val drawableField = hotseat.firstFieldOrNull { name = "mDockerBackgroundDrawable" }
         // 装 dock 图标的容器声明在父类 CellLayout 上
-        val containerField = hotseat.firstField { name = "mShortcutsAndWidgets"; superclass() }
-        val setBackground = hotseat.firstMethod { name = "setDockerBackground"; emptyParameters() }
+        val containerField = hotseat.firstFieldOrNull { name = "mShortcutsAndWidgets"; superclass() }
+        val setBackground = hotseat.firstMethodOrNull { name = "setDockerBackground"; emptyParameters() }
 
         // KavaRef 的成员引用同一时间只能绑定一个实例，热路径上每次都要取副本
-        val drawableOf = { any: Any -> drawableField.copy().of(any).get<Drawable>() }
-        val containerOf = { any: Any -> containerField.copy().of(any).get<ViewGroup>() }
+        val drawableOf = { any: Any -> drawableField?.copy()?.of(any)?.get<Drawable>() }
+        val containerOf = { any: Any -> containerField?.copy()?.of(any)?.get<ViewGroup>() }
         val clear = { any: Any ->
             drawableOf(any)?.callback = null
-            drawableField.copy().of(any).set(null)
+            drawableField?.copy()?.of(any)?.set(null)
             containerOf(any)?.background = null
         }
 
         // 宿主切换折叠状态时会跑这个入口，判定关掉时把背景清空；这里接管它，
         // 让它按 dock 上有没有图标补建或清空，补建同样走官方方法
         runCatching {
-            hotseat.firstMethod { name = "updateDockerBgIfNecessary"; emptyParameters() }.intercept {
+            hotseat.firstMethodOrNull { name = "updateDockerBgIfNecessary"; emptyParameters() }?.intercept {
                 val container = containerOf(instance)
                 if (container != null) {
                     if (container.childCount == 0) {
                         clear(instance)
                     } else if (drawableOf(instance) == null) {
-                        setBackground.copy().of(instance).invoke()
+                        setBackground?.copy()?.of(instance)?.invoke()
                     }
                 }
                 null
@@ -66,7 +66,7 @@ object EnableDockerBackground : YukiBaseHooker() {
         // 官方入口对直板机不可达，onDraw 检测到还没有背景时调官方方法补建。
         // onDraw 是逐帧路径：反射读字段、清背景都会在滑动/翻页时每帧跑一遍，
         // 所以这里先用一个逐实例状态拦住重复动作，只在「无背景」与「背景已建」之间切换时碰反射。
-        hotseat.firstMethod { name = "onDraw"; parameterCount = 1 }.hook {
+        hotseat.firstMethodOrNull { name = "onDraw"; parameterCount = 1 }?.hook {
             before {
                 val state = hotseatStates[instance] ?: HOTSEAT_UNKNOWN
                 if (state == HOTSEAT_HAS_BACKGROUND) {
@@ -84,7 +84,7 @@ object EnableDockerBackground : YukiBaseHooker() {
                     return@before
                 }
                 val built = runCatching {
-                    setBackground.copy().of(instance).invoke()
+                    setBackground?.copy()?.of(instance)?.invoke()
                     true
                 }.onFailure { YLog.error("生成 dock 背景失败", it) }.getOrDefault(false)
                 if (built) hotseatStates[instance] = HOTSEAT_HAS_BACKGROUND

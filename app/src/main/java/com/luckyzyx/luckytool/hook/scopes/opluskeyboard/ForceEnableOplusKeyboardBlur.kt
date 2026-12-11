@@ -63,7 +63,7 @@ class ForceEnableOplusKeyboardBlur(val dexKitBridge: DexKitBridge) : YukiBaseHoo
             }
         }.checkDataList("ForceEnableOplusKeyboardBlur MaterialBlurSetting").single()
         materialBlurSetting.className.toClass().resolve().apply {
-            firstMethod { name = materialBlurSetting.methodName }.intercept { true }
+            firstMethodOrNull { name = materialBlurSetting.methodName }?.intercept { true }
         }
 
         //Source b
@@ -98,14 +98,14 @@ class ForceEnableOplusKeyboardBlur(val dexKitBridge: DexKitBridge) : YukiBaseHoo
         }
 
         blurClass.name.toClass().resolve().apply {
-            val fieldResolver = firstField { name = viewRootManagerField.fieldName }
-            val setBlurRadius = VIEW_ROOT_MANAGER.toClass().resolve().firstMethod { name = "setBlurRadius" }
-            firstMethod { name = renderMethod.methodName }.intercept {
+            val fieldResolver = firstFieldOrNull { name = viewRootManagerField.fieldName }
+            val setBlurRadius = VIEW_ROOT_MANAGER.toClass().resolve().firstMethodOrNull { name = "setBlurRadius" }
+            firstMethodOrNull { name = renderMethod.methodName }?.intercept {
                 proceed().also {
                     runCatching {
-                        val viewRootManager = fieldResolver.copy().of(instance).get<Any?>()
+                        val viewRootManager = fieldResolver?.copy()?.of(instance)?.get<Any?>()
                         if (viewRootManager != null) {
-                            setBlurRadius.copy().of(viewRootManager).invoke<Unit>(
+                            setBlurRadius?.copy()?.of(viewRootManager)?.invoke<Unit>(
                                 preferences(ModulePrefs).getInt(BLUR_RADIUS_KEY, DEFAULT_BLUR_RADIUS)
                             )
                         }

@@ -12,10 +12,10 @@ object RemovePasswordTimeoutVerification : YukiBaseHooker() {
 
         //Source LockSettingsStrongAuth -> StrongAuthTimeoutAlarmListener
         "com.android.server.locksettings.LockSettingsStrongAuth".toClass().resolve().apply {
-            firstMethod {
+            firstMethodOrNull {
                 name = "rescheduleStrongAuthTimeoutAlarm"
                 parameterCount = 2
-            }.intercept { if (isEnable) null else proceed() }
+            }?.intercept { if (isEnable) null else proceed() }
         }
     }
 }

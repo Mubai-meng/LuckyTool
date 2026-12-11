@@ -27,21 +27,21 @@ object LongPressAppIconOpenAppDetails : YukiBaseHooker() {
             // 标题没变化时宿主内部会提前返回，但 after 仍然执行，
             // 长按监听可以在这里按当前 Task 重新绑定
             taskHeader.resolve().apply {
-                firstMethod { name = "setTitle"; parameterCount = 1 }.hook {
+                firstMethodOrNull { name = "setTitle"; parameterCount = 1 }?.hook {
                     after {
                         val task = firstArg().get() ?: return@after
-                        val iconView = firstMethod { name = "getTaskIcon" }.of(instance)
-                            .invoke<View>() ?: return@after
-                        val titleView = firstMethod { name = "getTitleTv" }.of(instance)
-                            .invoke<TextView>() ?: return@after
-                        val key = task.asResolver().firstField { name = "key" }.get()
+                        val iconView = firstMethodOrNull { name = "getTaskIcon" }?.of(instance)
+                            ?.invoke<View>() ?: return@after
+                        val titleView = firstMethodOrNull { name = "getTitleTv" }?.of(instance)
+                            ?.invoke<TextView>() ?: return@after
+                        val key = task.asResolver().firstFieldOrNull { name = "key" }?.get()
                             ?: return@after
-                        val intent = key.asResolver().firstField { type = Intent::class }
-                            .get<Intent>() ?: return@after
+                        val intent = key.asResolver().firstFieldOrNull { type = Intent::class }
+                            ?.get<Intent>() ?: return@after
                         val packName = intent.component?.packageName ?: intent.`package`
                         val userId = task.asResolver().firstMethodOrNull { name = "getUserId" }
                             ?.invoke<Int>()
-                            ?: key.asResolver().firstField { name = "userId" }.get<Int>()
+                            ?: key.asResolver().firstFieldOrNull { name = "userId" }?.get<Int>()
                         iconView.setLongClick(packName, userId)
                         titleView.setLongClick(packName, userId)
                     }
@@ -50,28 +50,28 @@ object LongPressAppIconOpenAppDetails : YukiBaseHooker() {
         } else {
             //Source OplusTaskViewImpl
             "com.android.quickstep.views.OplusTaskViewImpl".toClass().resolve().apply {
-                firstMethod {
+                firstMethodOrNull {
                     name = "setIcon"
                     parameterCount { it in 1..2 }
-                }.hook {
+                }?.hook {
                     after {
-                        val headerView = firstMethod { name = "getHeaderView" }.of(instance)
-                            .invoke() ?: return@after
-                        val iconView = headerView.asResolver().firstMethod { name = "getTaskIcon" }
-                            .invoke<View>() ?: return@after
-                        val titleView = headerView.asResolver().firstField {
+                        val headerView = firstMethodOrNull { name = "getHeaderView" }?.of(instance)
+                            ?.invoke() ?: return@after
+                        val iconView = headerView.asResolver().firstMethodOrNull { name = "getTaskIcon" }
+                            ?.invoke<View>() ?: return@after
+                        val titleView = headerView.asResolver().firstFieldOrNull {
                             name = if (SDK >= A13) "titleTv" else "mTitleView"
-                        }.get<TextView>() ?: return@after
-                        val task = firstMethod { name = "getTask"; superclass() }
-                            .of(instance).invoke() ?: return@after
-                        val key = task.asResolver().firstField { name = "key" }.get()
+                        }?.get<TextView>() ?: return@after
+                        val task = firstMethodOrNull { name = "getTask"; superclass() }
+                            ?.of(instance)?.invoke() ?: return@after
+                        val key = task.asResolver().firstFieldOrNull { name = "key" }?.get()
                             ?: return@after
-                        val intent = key.asResolver().firstField { type = Intent::class }
-                            .get<Intent>() ?: return@after
+                        val intent = key.asResolver().firstFieldOrNull { type = Intent::class }
+                            ?.get<Intent>() ?: return@after
                         val packName = intent.component?.packageName ?: intent.`package`
                         val userId = task.asResolver().firstMethodOrNull { name = "getUserId" }
                             ?.invoke<Int>()
-                            ?: key.asResolver().firstField { name = "userId" }.get<Int>()
+                            ?: key.asResolver().firstFieldOrNull { name = "userId" }?.get<Int>()
                         iconView.setLongClick(packName, userId)
                         titleView.setLongClick(packName, userId)
                     }
@@ -81,20 +81,20 @@ object LongPressAppIconOpenAppDetails : YukiBaseHooker() {
 
         //Source DockIconView
         "com.oplus.quickstep.dock.DockIconView".toClass().resolve().apply {
-            firstMethod {
+            firstMethodOrNull {
                 name = "setIcon"
                 parameterCount = 1
-            }.hook {
+            }?.hook {
                 after {
                     val task =
-                        firstMethod { name = "getTask" }.of(instance).invoke() ?: return@after
-                    val key = task.asResolver().firstField { name = "key" }.get() ?: return@after
-                    val intent = key.asResolver().firstField { type = Intent::class }.get<Intent>()
+                        firstMethodOrNull { name = "getTask" }?.of(instance)?.invoke() ?: return@after
+                    val key = task.asResolver().firstFieldOrNull { name = "key" }?.get() ?: return@after
+                    val intent = key.asResolver().firstFieldOrNull { type = Intent::class }?.get<Intent>()
                         ?: return@after
                     val packName = intent.component?.packageName ?: intent.`package`
                     val userId =
                         task.asResolver().firstMethodOrNull { name = "getUserId" }?.invoke<Int>()
-                            ?: key.asResolver().firstField { name = "userId" }.get<Int>()
+                            ?: key.asResolver().firstFieldOrNull { name = "userId" }?.get<Int>()
                     instance<View>().setLongClick(packName, userId)
                 }
             }

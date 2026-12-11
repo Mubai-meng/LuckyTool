@@ -15,13 +15,13 @@ object AllowLongPressNotificationModifiable : YukiBaseHooker() {
             "com.oplusos.systemui.notification.settingspanel.controller.NotificationController", //C13.1
             "com.oplus.systemui.statusbar.notification.settingspanel.controller.NotificationController" //C14
         ).toClassOrNull()?.resolve()?.apply {
-            firstMethod {
+            firstMethodOrNull {
                 name { it.startsWith("resolve") && it.contains("Mode") }
                 parameterCount = 1
-            }.hook {
+            }?.hook {
                 before {
                     firstFieldOrNull { name = "isAppModifiable" }?.of(instance)?.set(true) ?: run {
-                        firstArg().get()?.asResolver()?.firstField { name = "isAppModifiable" }
+                        firstArg().get()?.asResolver()?.firstFieldOrNull { name = "isAppModifiable" }
                             ?.set(true)
                     }
                 }

@@ -49,18 +49,18 @@ class RemoveMarketMinePageAppRecommend(val dexKitBridge: DexKitBridge) : YukiBas
         }.apply {
             checkDataList("MineFragment")
             single().name.toClass().resolve().apply {
-                firstMethod {
+                firstMethodOrNull {
                     parameters(viewLayerWrapDto, Boolean::class)
                     returnType(Void.TYPE)
-                }.hook {
+                }?.hook {
                     before {
                         val dto = firstArg().get() ?: return@before
-                        val cards = dto.asResolver().firstMethod {
+                        val cards = dto.asResolver().firstMethodOrNull {
                             name = "getCards"
-                        }.invoke<List<Any>>()?.toMutableList()?.apply {
+                        }?.invoke<List<Any>>()?.toMutableList()?.apply {
                             removeIf { indexOf(it) != 0 }
                         } ?: return@before
-                        dto.asResolver().firstMethod { name = "setCards" }.invoke(ArrayList(cards))
+                        dto.asResolver().firstMethodOrNull { name = "setCards" }?.invoke(ArrayList(cards))
                     }
                 }
             }

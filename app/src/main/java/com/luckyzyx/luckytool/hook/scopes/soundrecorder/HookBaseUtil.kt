@@ -9,7 +9,7 @@ object HookBaseUtil : YukiBaseHooker() {
     override fun onHook() {
         //Source BaseUtil
         "com.soundrecorder.base.utils.BaseUtil".toClass().resolve().apply {
-            firstMethod { name = "isRealme" }.intercept { true }
+            firstMethodOrNull { name = "isRealme" }?.intercept { true }
         }
     }
 }

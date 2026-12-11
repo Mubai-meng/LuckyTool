@@ -72,7 +72,7 @@ class DarkModeList(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
             val clazz = single().name.toClass()
             val appEntity = clazz.classes[0]?.name?.toClassOrNull() ?: return
             clazz.resolve().apply {
-                firstMethod { parameters(Context::class, Map::class) }.hook {
+                firstMethodOrNull { parameters(Context::class, Map::class) }?.hook {
                     after {
                         if (!isEnable) return@after
                         val dataMap = ArrayMap<String, Any>()
@@ -82,7 +82,7 @@ class DarkModeList(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
                             else dataMap[it.packName] =
                                 appEntity.createInstance(0L, 0, it.curType, 0, isPublic = false)
                         }
-                        firstField { type = Map::class }.set(dataMap.toMap())
+                        firstFieldOrNull { type = Map::class }?.set(dataMap.toMap())
                     }
                 }
             }

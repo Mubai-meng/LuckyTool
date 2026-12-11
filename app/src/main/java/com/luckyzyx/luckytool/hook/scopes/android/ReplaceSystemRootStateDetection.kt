@@ -17,17 +17,17 @@ object ReplaceSystemRootStateDetection : YukiBaseHooker() {
 
         //Source HeimdallService
         if (osCode > 26) "com.android.server.oplus.heimdall.HeimdallService".toClass().resolve().apply {
-            firstMethod { name = "isRootEnable" }.intercept { false }
+            firstMethodOrNull { name = "isRootEnable" }?.intercept { false }
         }
 
         //Source RootService
         "com.android.server.oplus.heimdall.service.RootService".toClass().resolve().apply {
-            firstMethod { name = "isRoot" }.intercept { false }
+            firstMethodOrNull { name = "isRoot" }?.intercept { false }
         }
 
         //Source HeimdallService
         "com.android.server.oplus.heimdall.root.RootDetector".toClass().resolve().apply {
-            firstMethod { name = "checkDeviceRootStatus" }.intercept { null }
+            firstMethodOrNull { name = "checkDeviceRootStatus" }?.intercept { null }
         }
     }
 }

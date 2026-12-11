@@ -10,10 +10,10 @@ object DisableAccessibilityDialog : YukiBaseHooker() {
         //Source SpecialPermRiskConfirmHelper
         "com.oplus.settings.applications.specialaccess.SpecialPermRiskConfirmHelper".toClass()
             .resolve().apply {
-                firstMethod {
+                firstMethodOrNull {
                     name = "show"
                     returnType = Boolean::class
-                }.intercept {
+                }?.intercept {
                     val runnale = lastArg() as? Runnable
                     runnale?.run()
                     true

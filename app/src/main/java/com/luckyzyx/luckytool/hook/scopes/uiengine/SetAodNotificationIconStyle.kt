@@ -16,9 +16,9 @@ object SetAodNotificationIconStyle : YukiBaseHooker() {
 
         //Source ProductFlavorOption
         "com.oplus.egview.util.ProductFlavorOption".toClass().resolve().apply {
-            firstMethod {
+            firstMethodOrNull {
                 name = if (SDK >= A14) "isFlavorTwoDeviceExp" else "isFlavorTwoDevice"
-            }.intercept {
+            }?.intercept {
                 when (mode) {
                     "1" -> true
                     "2" -> false

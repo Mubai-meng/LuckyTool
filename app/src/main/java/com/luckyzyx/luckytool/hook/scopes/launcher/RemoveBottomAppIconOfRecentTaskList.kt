@@ -33,17 +33,17 @@ object RemoveBottomAppIconOfRecentTaskList : YukiBaseHooker() {
 
         //Source DockViewController C14+
         "com.oplus.quickstep.dock.DockViewController".toClassOrNull()?.resolve()?.apply {
-            firstMethod { name = "onRecentsViewOrientationChange" }.hook {
+            firstMethodOrNull { name = "onRecentsViewOrientationChange" }?.hook {
                 before {
                     firstArg().set(false)
                 }
             }
-            firstMethod { name = "updateOnTaskDisplayModeChange" }.hook {
+            firstMethodOrNull { name = "updateOnTaskDisplayModeChange" }?.hook {
                 before {
                     firstArg().set(true)
                 }
             }
-            firstMethod { name = "updateOnLauncherMultiWindowChange" }.hook {
+            firstMethodOrNull { name = "updateOnLauncherMultiWindowChange" }?.hook {
                 before {
                     firstArg().set(true)
                 }

@@ -17,7 +17,7 @@ object EnableKeepNotificationWhenAppStop : YukiBaseHooker() {
         //Source OplusNotificationCommonPolicy -> shouldKeepNotifcationWhenForceStop
         "com.android.server.notification.OplusNotificationManagerServiceExtImpl".toClass().resolve()
             .apply {
-                firstMethod { name = "shouldKeepNotifcationWhenForceStop" }.hook {
+                firstMethodOrNull { name = "shouldKeepNotifcationWhenForceStop" }?.hook {
                     before {
                         if (!isEnable) return@before
                         val reason = lastArg().get<Int>() ?: 0

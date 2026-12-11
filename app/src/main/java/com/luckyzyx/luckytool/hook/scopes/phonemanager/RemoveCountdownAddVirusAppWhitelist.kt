@@ -34,10 +34,10 @@ class RemoveCountdownAddVirusAppWhitelist(val dexKitBridge: DexKitBridge) : Yuki
 
             onShowListener.forEach { data ->
                 data.name.toClass().resolve().apply {
-                    firstMethod {
+                    firstMethodOrNull {
                         name = "onShow"
                         parameterCount = 1
-                    }.intercept {
+                    }?.intercept {
                         //拦掉监听器：按钮不会置灰，倒计时也不会开始，随时可以再点
                         null
                     }
@@ -73,10 +73,10 @@ class RemoveCountdownAddVirusAppWhitelist(val dexKitBridge: DexKitBridge) : Yuki
                 checkDataList("CountDownTimer start", onlyOne = false)
 
                 forEachIndexed { _: Int, methodData: org.luckypray.dexkit.result.MethodData ->
-                    resolver.firstMethod {
+                    resolver.firstMethodOrNull {
                         name = methodData.methodName
                         parameterCount { it in 1..3 }
-                    }.intercept { null }
+                    }?.intercept { null }
                 }
             }
         }

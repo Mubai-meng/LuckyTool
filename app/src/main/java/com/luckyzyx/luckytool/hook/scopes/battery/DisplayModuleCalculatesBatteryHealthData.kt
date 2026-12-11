@@ -32,7 +32,7 @@ object DisplayModuleCalculatesBatteryHealthData : YukiBaseHooker() {
 
         //Source BatteryHealthDataPreference
         "com.oplus.powermanager.fuelgaue.BatteryHealthDataPreference".toClass().resolve().apply {
-            firstMethod { parameters(View::class) }.hook {
+            firstMethodOrNull { parameters(View::class) }?.hook {
                 after {
                     val view = firstArg().get<View>() ?: return@after
                     val context = view.context
@@ -42,7 +42,7 @@ object DisplayModuleCalculatesBatteryHealthData : YukiBaseHooker() {
                             "id", this@DisplayModuleCalculatesBatteryHealthData.packageName
                         )
                     ) ?: return@after
-                    val dataView = firstField { type = TextView::class }.of(instance).get<TextView>()
+                    val dataView = firstFieldOrNull { type = TextView::class }?.of(instance)?.get<TextView>()
                         ?: return@after
                     if (customCalcData.filterNumber.isNotEmpty()) {
                         dataView.text = "${customCalcData.filterNumber}%"

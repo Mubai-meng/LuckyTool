@@ -50,10 +50,10 @@ object EnableControlCenterProgressPercentDisplay : YukiBaseHooker() {
                 }
             }
 
-            firstMethod {
+            firstMethodOrNull {
                 name = "onDraw"
                 parameters(Canvas::class)
-            }.hook {
+            }?.hook {
                 after {
                     val view = instance<View>()
                     val canvas = firstArg().get<Canvas>() ?: return@after

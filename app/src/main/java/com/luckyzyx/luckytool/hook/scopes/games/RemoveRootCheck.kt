@@ -31,10 +31,10 @@ class RemoveRootCheck(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
         }.apply {
             checkDataList("RemoveRootCheck")
             single().name.toClass().resolve().apply {
-                firstMethod {
+                firstMethodOrNull {
                     emptyParameters()
                     returnType = Bundle::class
-                }.hook {
+                }?.hook {
                     after {
                         result<Bundle>()?.putInt("isSafe", 0)
                     }

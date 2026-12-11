@@ -47,10 +47,10 @@ class RemoveMarketSplashPageAppRecommend(val dexKitBridge: DexKitBridge) : YukiB
             }.apply {
                 checkDataList("RemoveMarketSplashPageAppRecommend")
                 single().name.toClass().resolve().apply {
-                    firstMethod {
+                    firstMethodOrNull {
                         parameters(classOf<Boolean>())
                         returnType(splashDto)
-                    }.intercept { null }
+                    }?.intercept { null }
                 }
             }
         }
@@ -86,10 +86,10 @@ class RemoveMarketSplashPageAppRecommend(val dexKitBridge: DexKitBridge) : YukiB
             }.apply {
                 checkDataList("RemoveMarketSplashPageAppRecommend")
                 single().name.toClass().resolve().apply {
-                    firstMethod {
+                    firstMethodOrNull {
                         parameters(classOf<Boolean>())
                         returnType(splashDto)
-                    }.intercept { null }
+                    }?.intercept { null }
                 }
             }
         }

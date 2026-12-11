@@ -22,7 +22,7 @@ class UnlockTaskLocks(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
             ).toClass().resolve().apply {
                 firstConstructor { parameters(Context::class) }.hook {
                     after {
-                        firstField { name = "mLockAppLimit" }.of(instance).set(999)
+                        firstFieldOrNull { name = "mLockAppLimit" }?.of(instance)?.set(999)
                     }
                 }
             }
@@ -50,16 +50,16 @@ class UnlockTaskLocks(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
                 checkDataList("UnlockTaskLocks noDefaultLockAppLimit")
 
                 single().className.toClass().resolve().apply {
-                    firstMethod { name = "initData"; emptyParameters() }.hook {
+                    firstMethodOrNull { name = "initData"; emptyParameters() }?.hook {
                         after {
-                            firstField { name = single().fieldName }.of(instance).set(999)
+                            firstFieldOrNull { name = single().fieldName }?.of(instance)?.set(999)
                         }
                     }
-                    firstMethod {
+                    firstMethodOrNull {
                         name = "updateNoDefaultLockAppLimit"; parameters(Int::class)
-                    }.hook {
+                    }?.hook {
                         after {
-                            firstField { name = single().fieldName }.of(instance).set(999)
+                            firstFieldOrNull { name = single().fieldName }?.of(instance)?.set(999)
                         }
                     }
                 }

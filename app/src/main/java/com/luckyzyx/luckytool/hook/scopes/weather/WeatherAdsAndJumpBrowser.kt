@@ -69,8 +69,8 @@ class WeatherAdsAndJumpBrowser(
             clazz: Class<*>, context: Context, url: String, statisticsTag: String
         ) {
             //Source BrowserCommonUtils -> startWeatherWebActivity
-            clazz.resolve().firstMethod { parameterCount = 5 }
-                .invoke(context, url, true, statisticsTag, true)
+            clazz.resolve().firstMethodOrNull { parameterCount = 5 }
+                ?.invoke(context, url, true, statisticsTag, true)
         }
 
         fun formatWeatherUrl(url: String): String {
@@ -108,13 +108,13 @@ class WeatherAdsAndJumpBrowser(
 
             //Source OPPOFeedAdManager switchesPopularRecommended
             "com.oplus.weather.ad.OPPOFeedAdManager".toClassOrNull()?.resolve()?.apply {
-                firstMethod { name = "hasOpenPopularRecommended" }.intercept { if (removeAds) false else proceed() }
-                firstMethod { name = "hasOpenAdSdkShowBannerFromNetwork" }.intercept { if (removeAds) false else proceed() }
+                firstMethodOrNull { name = "hasOpenPopularRecommended" }?.intercept { if (removeAds) false else proceed() }
+                firstMethodOrNull { name = "hasOpenAdSdkShowBannerFromNetwork" }?.intercept { if (removeAds) false else proceed() }
             }
 
             //Source AppFeatureUtils
             "com.oplus.weather.utils.AppFeatureUtils".toClassOrNull()?.resolve()?.apply {
-                firstMethod { name = "isSupportOplusAd" }.intercept { if (removeAds) false else proceed() }
+                firstMethodOrNull { name = "isSupportOplusAd" }?.intercept { if (removeAds) false else proceed() }
             }
 
             //Source LocalUtils
@@ -126,7 +126,7 @@ class WeatherAdsAndJumpBrowser(
                     hookBefore(removeAds, disableJump)
                 }
                 firstMethodOrNull { name = "isBrowserSupportJump" }?.intercept { false }
-                firstMethod { name = "getH5StringBuffer" }.hook {
+                firstMethodOrNull { name = "getH5StringBuffer" }?.hook {
                     after {
                         val stringBuffer = result<StringBuffer>() ?: return@after
                         val url = formatWeatherUrl(stringBuffer.toString())
@@ -137,26 +137,26 @@ class WeatherAdsAndJumpBrowser(
 
             //Source NoticeItem C14
             "com.oplus.weather.main.view.itemview.NoticeItem".toClassOrNull()?.resolve()?.apply {
-                firstMethod { name = "showRainfallPanel" }.hook {
+                firstMethodOrNull { name = "showRainfallPanel" }?.hook {
                     before {
                         if (!disableJump) return@before
                         val wrapper =
-                            firstField { type = weatherWrapper }.of(instance).get() ?: return@before
-                        wrapper.asResolver().firstMethod { name = "setRainFallAdLink" }.invoke("")
+                            firstFieldOrNull { type = weatherWrapper }?.of(instance)?.get() ?: return@before
+                        wrapper.asResolver().firstMethodOrNull { name = "setRainFallAdLink" }?.invoke("")
                     }
                 }
-                firstMethod { name = "showWarnWeatherPanel" }.hook {
+                firstMethodOrNull { name = "showWarnWeatherPanel" }?.hook {
                     before {
                         if (!disableJump) return@before
                         val warnInfo = lastArg().get() ?: return@before
-                        warnInfo.asResolver().firstField { name = "addLink" }.set("")
+                        warnInfo.asResolver().firstFieldOrNull { name = "addLink" }?.set("")
                     }
                 }
             }
 
             //Source SecondaryPageUtil
             "com.oplus.weather.utils.SecondaryPageUtil".toClassOrNull()?.resolve()?.apply {
-                firstMethod { name = "newLink" }.hook {
+                firstMethodOrNull { name = "newLink" }?.hook {
                     after {
                         if (removeAds) result = formatWeatherUrl(
                             result<String>() ?: return@after
@@ -177,7 +177,7 @@ class WeatherAdsAndJumpBrowser(
 
             //Source RainReminder -> Channel com.oplus.weather.service.rain
             "com.oplus.weather.service.service.RainReminder".toClass().resolve().apply {
-                firstMethod { name = "createIntentOpenWeatherMainActivity" }.hook {
+                firstMethodOrNull { name = "createIntentOpenWeatherMainActivity" }?.hook {
                     before {
                         if (disableJump) lastArg().set("")
                     }
@@ -185,7 +185,7 @@ class WeatherAdsAndJumpBrowser(
             }
             //Source WarnReminder -> Channel oppo.oplus.weather.warnWeather
             "com.oplus.weather.service.service.WarnReminder".toClass().resolve().apply {
-                firstMethod { name = "getWarnWeatherIntent" }.hook {
+                firstMethodOrNull { name = "getWarnWeatherIntent" }?.hook {
                     before {
                         if (disableJump) lastArg().set("")
                     }
@@ -193,10 +193,10 @@ class WeatherAdsAndJumpBrowser(
             }
             //Source MorningReminder -> Channel oppo.oplus.weather.morningWeather C13.1
             "com.oplus.weather.morning.MorningReminder".toClassOrNull()?.resolve()?.apply {
-                firstMethod {
+                firstMethodOrNull {
                     parameters(weatherWrapper, Context::class)
                     returnType(PendingIntent::class)
-                }.hook {
+                }?.hook {
                     before {
                         if (disableJump) result = null
                     }

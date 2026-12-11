@@ -34,11 +34,11 @@ class CustomCameraOpenGalleryByDefault(val dexKitBridge: DexKitBridge) : YukiBas
             }.apply {
                 checkDataList("CustomCameraOpenGalleryByDefault Method")
                 single().className.toClass().resolve().apply {
-                    firstMethod {
+                    firstMethodOrNull {
                         name = single().methodName
                         emptyParameters()
                         returnType = String::class
-                    }.hook {
+                    }?.hook {
                         before {
                             if (gallery.isNotBlank()) result = gallery
                         }

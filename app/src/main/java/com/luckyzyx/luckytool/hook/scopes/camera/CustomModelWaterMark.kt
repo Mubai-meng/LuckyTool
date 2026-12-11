@@ -34,22 +34,22 @@ class CustomModelWaterMark(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
             }.apply {
                 checkDataList("CustomModelWaterMark Shot")
                 single().className.toClass().resolve().apply {
-                    firstMethod {
+                    firstMethodOrNull {
                         name(single().methodName)
                         parameters(Context::class, Float::class, VagueType, VagueType)
                         returnType(single().returnTypeName)
-                    }.hook {
+                    }?.hook {
                         after {
                             val hashMap = result<HashMap<String, Any>>() ?: return@after
                             hashMap["key_watermark_part_a_line"]?.apply {
-                                firstField { type = ArrayList::class }.of(this)
-                                    .get<ArrayList<String>>()?.apply {
+                                firstFieldOrNull { type = ArrayList::class }?.of(this)
+                                    ?.get<ArrayList<String>>()?.apply {
                                         replaceAll { if (it.contains("Shot on OnePlus")) waterMark else it }
                                     }
                             }
                             hashMap["key_watermark_part_b_line"]?.apply {
-                                firstField { type = ArrayList::class }.of(this)
-                                    .get<ArrayList<String>>()?.apply {
+                                firstFieldOrNull { type = ArrayList::class }?.of(this)
+                                    ?.get<ArrayList<String>>()?.apply {
                                         replaceAll { if (it.contains("Shot on OnePlus")) waterMark else it }
                                     }
                             }
@@ -80,11 +80,11 @@ class CustomModelWaterMark(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
                 checkDataList("CustomModelWaterMark MarketName", false)
                 forEach {
                     it.className.toClass().resolve().apply {
-                        firstMethod {
+                        firstMethodOrNull {
                             name = it.methodName
                             emptyParameters()
                             returnType = String::class
-                        }.intercept { waterMark }
+                        }?.intercept { waterMark }
                     }
                 }
             }

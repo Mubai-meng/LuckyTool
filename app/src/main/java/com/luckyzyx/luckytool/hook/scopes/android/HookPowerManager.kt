@@ -15,19 +15,19 @@ object HookPowerManager : YukiBaseHooker() {
 
         //Source PowerManager
         "android.os.PowerManager".toClass().resolve().apply {
-            firstMethod {
+            firstMethodOrNull {
                 name = "addThermalStatusListener"
                 parameterCount = 1
-            }.hook {
+            }?.hook {
                 after {
                     val listener = firstArg().get() ?: return@after
-                    firstMethod {
+                    firstMethodOrNull {
                         name = "removeThermalStatusListener"
                         parameterCount = 1
-                    }.of(instance).invoke(listener)
+                    }?.of(instance)?.invoke(listener)
                 }
             }
-            firstMethod { name = "getCurrentThermalStatus" }.intercept { 0 }
+            firstMethodOrNull { name = "getCurrentThermalStatus" }?.intercept { 0 }
         }
     }
 }

@@ -11,10 +11,10 @@ object DisableAudioFocus : YukiBaseHooker() {
     override fun onHook() {
         //Source MediaFocusControl
         "com.android.server.audio.MediaFocusControl".toClass().resolve().apply {
-            firstMethod {
+            firstMethodOrNull {
                 name = "requestAudioFocus"
                 returnType = Int::class
-            }.hook {
+            }?.hook {
                 before {
                     val audioAttributes = firstArg().get<AudioAttributes>() ?: return@before
                     if (audioAttributes.usage != AudioAttributes.USAGE_VOICE_COMMUNICATION) {

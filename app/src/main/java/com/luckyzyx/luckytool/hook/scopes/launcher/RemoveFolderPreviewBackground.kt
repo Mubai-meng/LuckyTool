@@ -21,9 +21,9 @@ object RemoveFolderPreviewBackground : YukiBaseHooker() {
         override fun onHook() {
             //Source OplusPreviewBackground
             "com.android.launcher3.folder.OplusPreviewBackground".toClass().resolve().apply {
-                firstMethod { name = "setBackground" }.hook {
+                firstMethodOrNull { name = "setBackground" }?.hook {
                     before {
-                        firstField { name = "mBgDrawable" }.of(instance).set(null)
+                        firstFieldOrNull { name = "mBgDrawable" }?.of(instance)?.set(null)
                     }
                 }
             }
@@ -36,15 +36,15 @@ object RemoveFolderPreviewBackground : YukiBaseHooker() {
             "com.android.launcher3.folder.OplusPreviewBackground".toClass().resolve().apply {
                 method { name = "setup" }.hookAll {
                     after {
-                        firstField { name = "mBgDrawable" }.of(instance).set(null)
+                        firstFieldOrNull { name = "mBgDrawable" }?.of(instance)?.set(null)
                     }
                 }
-                firstMethod { name = "drawBackground" }.intercept { null }
+                firstMethodOrNull { name = "drawBackground" }?.intercept { null }
             }
             if (SDK < A13) return
             //Source OplusFolderAnimationManager
             "com.android.launcher3.folder.OplusFolderAnimationManager".toClass().resolve().apply {
-                firstMethod { name = "getFolderBackgroundAnimator" }.intercept { null }
+                firstMethodOrNull { name = "getFolderBackgroundAnimator" }?.intercept { null }
             }
         }
     }

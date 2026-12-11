@@ -41,10 +41,10 @@ class HookLauncherFeature(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
                         name = "isSupportAutoFocusToNextPageInOverviewState"
                         parameterCount = 1
                     }?.intercept { false }
-                    firstMethod {
+                    firstMethodOrNull {
                         name = "isSupportAutoFocusToNextPageInOverviewState"
                         emptyParameters()
-                    }.intercept { false }
+                    }?.intercept { false }
                 }
             } else {
                 // 17.0.1 起该类被混淆进默认包、判定方法也改名成单字母（探针：反编译后是 wy.d1），
@@ -128,7 +128,7 @@ class HookLauncherFeature(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
             val featureOption = "com.android.common.config.FeatureOption".toClassOrNull()?.resolve()
             if (featureOption != null) {
                 featureOption.apply {
-                    firstMethod { name = "initFeature" }.hook {
+                    firstMethodOrNull { name = "initFeature" }?.hook {
                         after {
                             if (appUpdateDot) {
                                 firstFieldOrNull { name = "isSupportAppUpdateDotSwitch" }?.set(true)

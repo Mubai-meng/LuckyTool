@@ -41,11 +41,11 @@ class HookQuickSearchBoxMMKV(val dexKitBridge: DexKitBridge) : YukiBaseHooker() 
                 }.apply {
                     checkDataList("HookMMKV find getString")
                     single().className.toClass().resolve().apply {
-                        firstMethod {
+                        firstMethodOrNull {
                             name = single().methodName
                             parameters(String::class, String::class)
                             returnType = String::class
-                        }.hook {
+                        }?.hook {
                             before {
                                 val key = firstArg().get<String>()
                                 if (key.isNullOrBlank()) return@before
@@ -68,11 +68,11 @@ class HookQuickSearchBoxMMKV(val dexKitBridge: DexKitBridge) : YukiBaseHooker() 
                 }.apply {
                     checkDataList("HookMMKV find getBoolean")
                     single().className.toClass().resolve().apply {
-                        firstMethod {
+                        firstMethodOrNull {
                             name = single().methodName
                             parameters(String::class, Boolean::class)
                             returnType = Boolean::class
-                        }.hook {
+                        }?.hook {
                             before {
                                 val key = firstArg().get<String>()
                                 if (key.isNullOrBlank()) return@before

@@ -16,13 +16,13 @@ object AutoJumpAccessibilitySettings : YukiBaseHooker() {
     override fun onHook() {
         //Source SettingsActivity
         "com.android.settings.SettingsActivity".toClass().resolve().apply {
-            firstMethod { name = "onCreate" }.hook {
+            firstMethodOrNull { name = "onCreate" }?.hook {
                 before {
                     val activity = instance<Activity>()
                     val uri = activity.referrer
                     val packName = uri?.host ?: return@before
 
-                    val intent = firstMethod { name = "getIntent" }.of(instance).invoke<Intent>()
+                    val intent = firstMethodOrNull { name = "getIntent" }?.of(instance)?.invoke<Intent>()
                         ?: return@before
                     if (intent.action != Settings.ACTION_ACCESSIBILITY_SETTINGS) return@before
 
@@ -31,8 +31,8 @@ object AutoJumpAccessibilitySettings : YukiBaseHooker() {
                     val helperInstance = helper.createInstance(activity, null)
 
                     val allInfos = helperInstance.asResolver()
-                        .firstMethod { name = "loadAccessibilityInfos" }
-                        .invoke<java.util.HashMap<String, Bundle>>() ?: return@before
+                        .firstMethodOrNull { name = "loadAccessibilityInfos" }
+                        ?.invoke<java.util.HashMap<String, Bundle>>() ?: return@before
 
                     val bundle = allInfos.filterKeys { it.startsWith(packName) }.let {
                         it[it.keys.first()]

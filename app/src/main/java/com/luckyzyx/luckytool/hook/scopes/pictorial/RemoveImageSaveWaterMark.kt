@@ -42,11 +42,11 @@ class RemoveImageSaveWaterMark(val dexKitBridge: DexKitBridge) : YukiBaseHooker(
                         VagueType, VagueType
                     )
                     returnType = Bitmap::class
-                } ?: firstMethod {
+                } ?: firstMethodOrNull {
                     parameters(Boolean::class, VagueType, Bitmap::class, Boolean::class)
                     returnType = Bitmap::class
                 }
-                getWaterMaskBitmap.hook {
+                getWaterMaskBitmap?.hook {
                     after {
                         //用原图替换返回值，跳过水印合成
                         result = arg(2).get<Bitmap>() ?: return@after

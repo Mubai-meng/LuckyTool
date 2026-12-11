@@ -45,8 +45,8 @@ object HookKsWeb : YukiBaseHooker() {
                         returnType = Boolean::class
                     }.hookAll {
                         before {
-                            firstField { type = Boolean::class }.of(instance).set(true)
-                            firstField { type = Int::class }.of(instance).set(2)
+                            firstFieldOrNull { type = Boolean::class }?.of(instance)?.set(true)
+                            firstFieldOrNull { type = Int::class }?.of(instance)?.set(2)
                         }
                     }
                 }

@@ -35,14 +35,14 @@ class RemoveStartupAnimation(val dexKitBridge: DexKitBridge) : YukiBaseHooker() 
             //initialize 返回 false 兜住绕过候选集直接初始化的路径，在弹窗代码执行之前就结束，特性报初始化失败（它没有子特性）
             //两处返回值都必须给 Boolean：调用方按 Boolean 拆箱，返回 null 会在解包处抛异常
             single().name.toClass().resolve().apply {
-                firstMethod {
+                firstMethodOrNull {
                     name = IS_SUPPORTED
                     parameterCount = 2
-                }.intercept { false }
-                firstMethod {
+                }?.intercept { false }
+                firstMethodOrNull {
                     name = INITIALIZE
                     parameterCount = 2
-                }.intercept { false }
+                }?.intercept { false }
             }
         }
     }

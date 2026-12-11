@@ -17,7 +17,7 @@ object DoubleClickLockScreen : YukiBaseHooker() {
 
         //Source PhoneStatusBarView
         "com.android.systemui.statusbar.phone.PhoneStatusBarView".toClass().resolve().apply {
-            firstMethod { name = "onFinishInflate" }.hook {
+            firstMethodOrNull { name = "onFinishInflate" }?.hook {
                 before {
                     val statusbar = instance<ViewGroup>()
                     statusbar.setOnTouchListener { v, event ->

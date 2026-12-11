@@ -203,14 +203,14 @@ object HookCameraConfig : YukiBaseHooker() {
             //Source CameraAdapterUtils
             "com.oplus.ocs.camera.appinterface.adapter.CameraAdapterUtils".toClassOrNull()
                 ?.resolve()?.apply {
-                    firstMethod { name = "getVendorTagConfig";parameterCount = 1 }.hook {
+                    firstMethodOrNull { name = "getVendorTagConfig";parameterCount = 1 }?.hook {
                         hookVendorTag(tags)
                     }
                 }
             //Source ApsUtils
             "com.oplus.ocs.camera.consumer.apsAdapter.adapter.ApsUtils".toClassOrNull()?.resolve()
                 ?.apply {
-                    firstMethod { name = "getVendorTagConfig";parameterCount = 1 }.hook {
+                    firstMethodOrNull { name = "getVendorTagConfig";parameterCount = 1 }?.hook {
                         hookVendorTag(tags)
                     }
                 }

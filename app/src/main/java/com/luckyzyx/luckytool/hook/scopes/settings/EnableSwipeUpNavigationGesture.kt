@@ -10,11 +10,11 @@ object EnableSwipeUpNavigationGesture : YukiBaseHooker() {
     override fun onHook() {
         //Source NavBarSettingsValueUtil
         "com.oplus.settings.feature.navbar.NavBarSettingsValueUtil".toClass().resolve().apply {
-            firstMethod {
+            firstMethodOrNull {
                 name = "getGestureUpModeAvailable"
                 parameters(Context::class)
                 returnType = Int::class
-            }.intercept { 0 }
+            }?.intercept { 0 }
         }
     }
 }

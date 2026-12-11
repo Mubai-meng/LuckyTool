@@ -36,11 +36,11 @@ object DisableAppArchiving : YukiBaseHooker() {
 
         //Source PackageArchiver
         "com.android.server.pm.PackageArchiver".toClass().resolve().apply {
-            firstMethod { name = "isAppOptedOutOfArchiving" }.intercept {
+            firstMethodOrNull { name = "isAppOptedOutOfArchiving" }?.intercept {
                 if (!isEnable) return@intercept proceed()
                 val packageName = arg<String>(0) ?: return@intercept proceed()
                 val uid = arg<Int>(1) ?: return@intercept proceed()
-                val context = firstField { type = Context::class }.of(instance).get<Context>()
+                val context = firstFieldOrNull { type = Context::class }?.of(instance)?.get<Context>()
                     ?: return@intercept proceed()
                 val appOps =
                     context.getSystemService(classOf<AppOpsManager>()) ?: return@intercept proceed()

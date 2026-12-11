@@ -42,7 +42,7 @@ class UnlockStartupLimitOld(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
                     returnType = Void.TYPE
                 }.hookAll {
                     after {
-                        firstField { type = Int::class }.set(999)
+                        firstFieldOrNull { type = Int::class }?.set(999)
                     }
                 }
             }

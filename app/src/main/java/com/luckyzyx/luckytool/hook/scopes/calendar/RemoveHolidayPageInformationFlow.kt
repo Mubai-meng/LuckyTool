@@ -10,7 +10,7 @@ object RemoveHolidayPageInformationFlow : YukiBaseHooker() {
         //Source SpecialHolidayWebViewDetailViewModel > V13.9.16
         "com.coloros.calendar.app.specialholiday.SpecialHolidayWebViewDetailViewModel".toClassOrNull()
             ?.resolve()?.apply {
-                firstMethod { name = "buildHolidayH5UrlInner" }.hook {
+                firstMethodOrNull { name = "buildHolidayH5UrlInner" }?.hook {
                     after {
                         val res = result<String>() ?: return@after
                         result = formatCalendarUrl(res)

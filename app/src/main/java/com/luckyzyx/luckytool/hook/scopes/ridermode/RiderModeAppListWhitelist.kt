@@ -42,11 +42,11 @@ class RiderModeAppListWhitelist(val dexKitBridge: DexKitBridge) : YukiBaseHooker
             }.apply {
                 checkDataList("RiderModeAppListWhitelist SupportAppHelper")
                 single().className.toClass().resolve().apply {
-                    firstMethod {
+                    firstMethodOrNull {
                         name = single().methodName
                         parameters(Context::class)
                         returnType = ArrayClass(classOf<String>())
-                    }.intercept {
+                    }?.intercept {
                         val context = firstArg<Context>() ?: return@intercept proceed()
                         buildSupportApps(context)
                     }
@@ -75,11 +75,11 @@ class RiderModeAppListWhitelist(val dexKitBridge: DexKitBridge) : YukiBaseHooker
             }.apply {
                 checkDataList("RiderModeAppListWhitelist AppOpenModeUtils.parseAppConfigList")
                 single().className.toClass().resolve().apply {
-                    firstMethod {
+                    firstMethodOrNull {
                         name = single().methodName
                         parameters(Map::class)
                         returnType = List::class
-                    }.intercept {
+                    }?.intercept {
                         val configMap = firstArg<Map<*, *>>() ?: return@intercept proceed()
                         val merged = LinkedHashMap<String, Any?>()
                         configMap.forEach { (key, value) -> merged[key as String] = value }

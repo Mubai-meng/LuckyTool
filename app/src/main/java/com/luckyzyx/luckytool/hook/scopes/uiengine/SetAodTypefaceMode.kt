@@ -23,21 +23,21 @@ object SetAodTypefaceMode : YukiBaseHooker() {
                         "2" -> Typeface.DEFAULT_BOLD
                         else -> return@after
                     }
-                    firstMethod {
+                    firstMethodOrNull {
                         name = "setTypeface"
                         parameters(Typeface::class)
                         superclass()
-                    }.of(instance).invoke(typeface)
+                    }?.of(instance)?.invoke(typeface)
                 }
             }
         }
 
         //Source TimeView
         "com.oplus.egview.widget.TimeView".toClass().resolve().apply {
-            firstMethod {
+            firstMethodOrNull {
                 name = "setTextWidget"
                 parameters(String::class)
-            }.hook {
+            }?.hook {
                 after {
                     if (applyClock.not()) return@after
                     val typeface = when (typefaceMode) {
@@ -45,8 +45,8 @@ object SetAodTypefaceMode : YukiBaseHooker() {
                         "2" -> Typeface.DEFAULT_BOLD
                         else -> return@after
                     }
-                    val mTextPaint = firstField { name = "mTextPaint";superclass() }.of(instance)
-                        .get<TextPaint>() ?: return@after
+                    val mTextPaint = firstFieldOrNull { name = "mTextPaint";superclass() }?.of(instance)
+                        ?.get<TextPaint>() ?: return@after
                     mTextPaint.typeface = typeface
                     instance<View>().requestLayout()
                 }

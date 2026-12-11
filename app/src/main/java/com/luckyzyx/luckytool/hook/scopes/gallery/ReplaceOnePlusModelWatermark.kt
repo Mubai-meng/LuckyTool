@@ -17,7 +17,7 @@ class ReplaceOnePlusModelWatermark(val dexKitBridge: DexKitBridge) : YukiBaseHoo
         //Source WatermarkContent
         "com.oplus.tbluniformeditor.plugins.watermark.data.WatermarkContent".toClass().resolve()
             .apply {
-                firstMethod { name = "getMake" }.intercept { "" }
+                firstMethodOrNull { name = "getMake" }?.intercept { "" }
             }
 
         //Source MarketNameInfo -> com.oplus.camera -> ro.vendor.oplus.market.name / ro.vendor.oplus.market.enname

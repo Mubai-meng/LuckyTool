@@ -51,11 +51,11 @@ class EnableOpexLocalInstall(val dexKitBridge: DexKitBridge) : YukiBaseHooker() 
 
         //Source EntryActivity
         "com.oplus.otaui.activity.EntryActivity".toClass().resolve().apply {
-            firstMethod {
+            firstMethodOrNull {
                 name = "onCreateOptionsMenu"
                 parameters(Menu::class)
                 returnType = Boolean::class
-            }.hook {
+            }?.hook {
                 after {
                     val activity = instance<Activity>()
                     val menu = firstArg().get<Menu>() ?: return@after
@@ -70,11 +70,11 @@ class EnableOpexLocalInstall(val dexKitBridge: DexKitBridge) : YukiBaseHooker() 
 
                 }
             }
-            firstMethod {
+            firstMethodOrNull {
                 name = "onActivityResult"
                 parameters(Int::class, Int::class, Intent::class)
                 returnType = Void.TYPE
-            }.hook {
+            }?.hook {
                 before {
                     val activity = instance<Activity>()
                     val requestCode = firstArg().get<Int>() ?: 0
@@ -123,10 +123,10 @@ class EnableOpexLocalInstall(val dexKitBridge: DexKitBridge) : YukiBaseHooker() 
                             it.name.startsWith("ovl_update")
                         } ?: arrayOf()
 
-                        val info = opexPackageHelper.resolve().firstMethod {
+                        val info = opexPackageHelper.resolve().firstMethodOrNull {
                             parameters(String::class)
                             returnType = packageListInfo
-                        }.invoke(opexDir.path)
+                        }?.invoke(opexDir.path)
                         if (info == null) {
                             activity.showToast("resolve OpexPackageHelper failed")
                             return@before
@@ -134,17 +134,17 @@ class EnableOpexLocalInstall(val dexKitBridge: DexKitBridge) : YukiBaseHooker() 
 
                         fileList.forEachIndexed { index, file ->
                             val fileName = file.nameWithoutExtension.substringAfterLast("/")
-                            val copy = opexPackageHelper.resolve().firstMethod {
+                            val copy = opexPackageHelper.resolve().firstMethodOrNull {
                                 parameterCount { it in 3..4 }
                                 parameters {
                                     it[0] == classOf<Context>() && it[1].name == packageListInfo && it[2] == classOf<Int>()
                                 }
                                 returnType = opexCopyResultCode
                             }
-                            val code = if (copy.self.parameterCount == 3) {
-                                copy.invoke(activity, info, index)
+                            val code = if (copy?.self?.parameterCount == 3) {
+                                copy?.invoke(activity, info, index)
                             } else {
-                                copy.invoke(activity, info, index, false)
+                                copy?.invoke(activity, info, index, false)
                             }
                             YLog.debug("$fileName -> $code")
                             val codeText = code?.toString() ?: "null"

@@ -10,28 +10,28 @@ object RemoveBackGestureConfirmationLimit : YukiBaseHooker() {
         //Source SideGestureDetector
         "com.oplus.systemui.navigationbar.gesture.sidegesture.SideGestureDetector".toClass()
             .resolve().apply {
-            firstMethod {
+            firstMethodOrNull {
                 name = "shouldRespondToGesture"
                 emptyParameters()
                 returnType = Boolean::class
-            }.hook {
+            }?.hook {
                 before {
-                    firstField {
+                    firstFieldOrNull {
                         name = "mIsExitMisTouchPreventionFlag"
                         type = Boolean::class
-                    }.of(instance).set(true)
+                    }?.of(instance)?.set(true)
                 }
             }
-            firstMethod {
+            firstMethodOrNull {
                 name = "shouldInjectToGestureMode"
                 emptyParameters()
                 returnType = Boolean::class
-            }.hook {
+            }?.hook {
                 before {
-                    firstField {
+                    firstFieldOrNull {
                         name = "mIsFirstGestureInGameMode"
                         type = Boolean::class
-                    }.of(instance).set(false)
+                    }?.of(instance)?.set(false)
                 }
             }
         }

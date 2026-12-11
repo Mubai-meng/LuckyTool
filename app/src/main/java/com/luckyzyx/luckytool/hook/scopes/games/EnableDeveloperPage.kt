@@ -10,10 +10,10 @@ object EnableDeveloperPage : YukiBaseHooker() {
     override fun onHook() {
         //Source GameDevelopOptionsActivity
         "business.compact.activity.GameDevelopOptionsActivity".toClassOrNull()?.resolve()?.apply {
-            firstMethod {
+            firstMethodOrNull {
                 name = "onCreate"
                 parameterCount = 1
-            }.hook {
+            }?.hook {
                 before {
                     instance<Activity>().intent.apply {
                         putExtra("gameDevelopOptions", "GameDevelopOptionsActivity")

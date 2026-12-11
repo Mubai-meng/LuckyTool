@@ -11,18 +11,18 @@ object RemoveDockerMaxNumberLimit : YukiBaseHooker() {
     override fun onHook() {
         //Source ExpandConfig
         "com.android.launcher3.hotseat.expand.ExpandConfig".toClass().resolve().apply {
-            firstMethod {
+            firstMethodOrNull {
                 name = "getHotseatNormalItemsMaxCountBy"
                 parameters(Boolean::class, Boolean::class)
                 returnType = Int::class
-            }.hook {
+            }?.hook {
                 after {
                     LauncherAppStateUtils(hostClassLoader!!).apply {
                         val state = getInstanceNoCreate() ?: return@after
                         val idp = getInvariantDeviceProfile(state) ?: return@after
-                        val col = idp.asResolver().firstMethod {
+                        val col = idp.asResolver().firstMethodOrNull {
                             name = "getNumColumns"; superclass()
-                        }.invoke<Int>() ?: return@after
+                        }?.invoke<Int>() ?: return@after
                         val res = result<Int>() ?: return@after
                         if (col > res) result = col
                     }

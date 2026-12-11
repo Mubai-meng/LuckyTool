@@ -40,28 +40,28 @@ class EnableWifiDetailsDisplayGateway(val dexKitBridge: DexKitBridge) : YukiBase
             }.apply {
                 checkDataList("updateIpInfo")
                 single().className.toClass().resolve().apply {
-                    firstMethod {
+                    firstMethodOrNull {
                         name = single().methodName
                         emptyParameters()
-                    }.hook {
+                    }?.hook {
                         after {
-                            val context = firstField { type = Context::class }.of(instance)
-                                .get<Context>() ?: return@after
-                            val preferenceScreen = firstField {
+                            val context = firstFieldOrNull { type = Context::class }?.of(instance)
+                                ?.get<Context>() ?: return@after
+                            val preferenceScreen = firstFieldOrNull {
                                 type = "androidx.preference.PreferenceScreen"
                                 superclass()
-                            }.of(instance).get() ?: return@after
+                            }?.of(instance)?.get() ?: return@after
 
                             val connectivityManager =
                                 context.getSystemService(classOf<ConnectivityManager>())
                             val wifiManager =
                                 context.applicationContext.getSystemService(classOf<WifiManager>())
 
-                            val getCurrentNetwork = wifiManager.asResolver().firstMethod {
+                            val getCurrentNetwork = wifiManager.asResolver().firstMethodOrNull {
                                 name = "getCurrentNetwork"
                                 emptyParameters()
                                 returnType = classOf<Network>()
-                            }.invoke<Network>() ?: return@after
+                            }?.invoke<Network>() ?: return@after
 
                             @SuppressLint("MissingPermission")
                             val linkProperties = connectivityManager

@@ -31,9 +31,9 @@ class RemoveAdsFromDownloadDialog(val dexKitBridge: DexKitBridge) : YukiBaseHook
             }.apply {
                 checkDataList("RemoveAdsFromDownloadDialog")
                 single().className.toClass().resolve().apply {
-                    firstMethod {
+                    firstMethodOrNull {
                         name = single().methodName
-                    }.intercept { null }
+                    }?.intercept { null }
                 }
             }
         }

@@ -9,8 +9,8 @@ object RemoveAodMusicWhitelist : YukiBaseHooker() {
     override fun onHook() {
         //Source AodMediaDataListener
         "com.oplusos.systemui.aod.mediapanel.AodMediaDataListener\$Companion".toClass().resolve().apply {
-            firstMethod { name = "isAodMediaSupport" }.intercept { true }
-            firstMethod { name = "isAodMediaSupportWithoutFeature" }.intercept { true }
+            firstMethodOrNull { name = "isAodMediaSupport" }?.intercept { true }
+            firstMethodOrNull { name = "isAodMediaSupportWithoutFeature" }?.intercept { true }
         }
     }
 }

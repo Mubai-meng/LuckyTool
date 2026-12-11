@@ -11,10 +11,10 @@ object KeepSeenLockScreenNotifications : YukiBaseHooker() {
         //Source OplusNotificationDebug
         //锁屏只显示上次锁屏前 10 秒之后发布的通知; 调试开关 getSkipCheckPostedBeforeLock 为 true 时跳过该检查
         "com.oplus.systemui.notification.debug.OplusNotificationDebug".toClass().resolve().apply {
-            firstMethod {
+            firstMethodOrNull {
                 name = "getSkipCheckPostedBeforeLock"
                 emptyParameters()
-            }.intercept {
+            }?.intercept {
                 true
             }
         }

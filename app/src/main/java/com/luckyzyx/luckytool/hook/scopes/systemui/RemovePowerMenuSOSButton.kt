@@ -10,7 +10,7 @@ object RemovePowerMenuSOSButton : YukiBaseHooker() {
     override fun onHook() {
         //Source GlobalActionsUtils
         VariousClass(
-            "com.oplusos.systemui.controls.GlobalActionsUtils", //C13
+            "com.oplusos.systemui.common.util.GlobalActionsUtils", //C13
             "com.oplusos.systemui.common.util.GlobalActionsUtils" //C14 C15
         ).toClass().resolve().apply {
             firstMethodOrNull { name = "isShowSosButton" }?.intercept { false }
@@ -18,10 +18,10 @@ object RemovePowerMenuSOSButton : YukiBaseHooker() {
 
         //Source OplusShutdownView
         VariousClass(
-            "com.oplusos.systemui.controls.OplusShutdownView", //C13
+            "com.oplus.systemui.shutdown.OplusShutdownView", //C13
             "com.oplus.systemui.shutdown.OplusShutdownView"
         ).toClass().resolve().apply {
-            firstMethod { name = "isShowEmergency" }.intercept { false }
+            firstMethodOrNull { name = "isShowEmergency" }?.intercept { false }
         }
     }
 }

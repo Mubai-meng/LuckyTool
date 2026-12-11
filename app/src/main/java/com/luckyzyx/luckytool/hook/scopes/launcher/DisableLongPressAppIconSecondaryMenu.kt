@@ -10,15 +10,15 @@ object DisableLongPressAppIconSecondaryMenu : YukiBaseHooker() {
     override fun onHook() {
         //Source OplusPopupContainerWithArrow -> PopupDataProvider
         "com.android.launcher3.popup.PopupDataProvider".toClass().resolve().apply {
-            firstMethod {
+            firstMethodOrNull {
                 name = "getNotificationKeysForItem"
                 returnType = List::class
-            }.hook {
+            }?.hook {
                 before {
                     val itemInfo = firstArg().get() ?: return@before
-                    itemInfo.asResolver().firstField {
+                    itemInfo.asResolver().firstFieldOrNull {
                         name = "mAddShortcutCount"; superclass()
-                    }.set(0)
+                    }?.set(0)
                 }
             }
         }

@@ -34,7 +34,7 @@ class ForceEnableDockerBackgroundBlur(private val dexKitBridge: DexKitBridge) : 
         // 在宿主生成背景的调用栈内把模糊分支条件强制为 true
         val forcing = ThreadLocal<Boolean>()
         HOTSEAT.toClass().resolve()
-            .firstMethod { name = "setDockerBackground"; emptyParameters() }.hook {
+            .firstMethodOrNull { name = "setDockerBackground"; emptyParameters() }?.hook {
                 before { forcing.set(true) }
                 after { forcing.remove() }
             }
@@ -42,10 +42,10 @@ class ForceEnableDockerBackgroundBlur(private val dexKitBridge: DexKitBridge) : 
         val screenUtils = SCREEN_UTILS.toClassOrNull()?.resolve()
         if (screenUtils != null) {
             BLUR_PROPERTIES.toClass().resolve()
-                .firstMethod { name = "isSupportNewBlur" }.hook {
+                .firstMethodOrNull { name = "isSupportNewBlur" }?.hook {
                     before { if (forcing.get() == true) result = true }
                 }
-            screenUtils.firstMethod { name = "hasLargeDisplayFeatures"; emptyParameters() }.hook {
+            screenUtils.firstMethodOrNull { name = "hasLargeDisplayFeatures"; emptyParameters() }?.hook {
                 before { if (forcing.get() == true) result = true }
             }
             return
@@ -54,7 +54,7 @@ class ForceEnableDockerBackgroundBlur(private val dexKitBridge: DexKitBridge) : 
         // C17：闸门一是 OplusBlurProperties$Companion 的静态 isSupportNewBlur(Context)，
         // 闸门二是混淆后 ScreenUtils 的无参 boolean 方法（setDockerBackground 里的 ho9.d()）
         BLUR_PROPERTIES_COMPANION.toClass().resolve()
-            .firstMethod { name = "isSupportNewBlur" }.hook {
+            .firstMethodOrNull { name = "isSupportNewBlur" }?.hook {
                 before { if (forcing.get() == true) result = true }
             }
         // C17 的 large display 判定在混淆后的 ScreenUtils 里；类名与方法名都被混淆，

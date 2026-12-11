@@ -14,10 +14,10 @@ object HookSettingsPreferenceFragment : YukiBaseHooker() {
 
         //Source SettingsPreferenceFragment
         "com.android.settings.SettingsPreferenceFragment".toClass().resolve().apply {
-            firstMethod {
+            firstMethodOrNull {
                 name = "removePreference"
                 parameters(String::class)
-            }.hook {
+            }?.hook {
                 before {
                     when (firstArg().get<String>() ?: "") {
                         "voice_mode_category" -> if (specificMediaVolume) result = true

@@ -23,7 +23,7 @@ object FixInstallButtonDisplayException : YukiBaseHooker() {
                 setCts.of(instance).invoke(true)
                 randomField.of(instance).set(random)
             }
-            firstMethod { name = "getAccessibilityViewId" }.hook {
+            firstMethodOrNull { name = "getAccessibilityViewId" }?.hook {
                 before { reset(instance) }
             }
             firstMethodOrNull { name = "getText" }?.hook {
@@ -39,7 +39,7 @@ object FixInstallButtonDisplayException : YukiBaseHooker() {
                 setCts.of(instance).invoke(true)
                 randomField.of(instance).set(random)
             }
-            firstMethod { name = "getAccessibilityViewId" }.hook {
+            firstMethodOrNull { name = "getAccessibilityViewId" }?.hook {
                 before { reset(instance) }
             }
             firstMethodOrNull { name = "getText" }?.hook {

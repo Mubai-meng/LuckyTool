@@ -39,7 +39,7 @@ object MobileDataIconRelated : YukiBaseHooker() {
             "com.oplus.systemui.statusbar.pipeline.mobile.ui.viewmodel.OplusMobileIconViewModel".toClass()
                 .resolve().apply {
                     if (removeInout) {
-                        firstMethod { name = "getMobileActivityResId" }.hook {
+                        firstMethodOrNull { name = "getMobileActivityResId" }?.hook {
                             before {
                                 result = FlowUtils(hostClassLoader!!).let {
                                     val mutableStateFlow = it.MutableStateFlow(0) ?: return@before
@@ -49,7 +49,7 @@ object MobileDataIconRelated : YukiBaseHooker() {
                         }
                     }
                     if (removeType) {
-                        firstMethod { name = "getNetworkTypeIcon" }.hook {
+                        firstMethodOrNull { name = "getNetworkTypeIcon" }?.hook {
                             before {
                                 result = FlowUtils(hostClassLoader!!).let {
                                     val mutableStateFlow =
@@ -60,10 +60,10 @@ object MobileDataIconRelated : YukiBaseHooker() {
                         }
                     }
                     if (hideNonNetwork) {
-                        firstMethod {
+                        firstMethodOrNull {
                             name = "isVisible"
                             returnType = "kotlinx.coroutines.flow.StateFlow"
-                        }.hook {
+                        }?.hook {
                             after {
                                 if (result == null) return@after
 
@@ -72,7 +72,7 @@ object MobileDataIconRelated : YukiBaseHooker() {
                                 if (!originalValue) return@after
 
                                 val subId =
-                                    firstField { name = "subscriptionId" }.of(instance).get<Int>()
+                                    firstFieldOrNull { name = "subscriptionId" }?.of(instance)?.get<Int>()
                                 val localSubId = SubscriptionManager.getDefaultDataSubscriptionId()
                                 result = FlowUtils(hostClassLoader!!).let {
                                     val mutableStateFlow = it.MutableStateFlow(subId == localSubId)
@@ -88,10 +88,10 @@ object MobileDataIconRelated : YukiBaseHooker() {
             "com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.MobileIconViewModel".toClass()
                 .resolve().apply {
                     if (hideNonNetwork) {
-                        firstMethod {
+                        firstMethodOrNull {
                             name = "isVisible"
                             returnType = "kotlinx.coroutines.flow.StateFlow"
-                        }.hook {
+                        }?.hook {
                             after {
                                 if (result == null) return@after
 
@@ -100,7 +100,7 @@ object MobileDataIconRelated : YukiBaseHooker() {
                                 if (!originalValue) return@after
 
                                 val subId =
-                                    firstField { name = "subscriptionId" }.of(instance).get<Int>()
+                                    firstFieldOrNull { name = "subscriptionId" }?.of(instance)?.get<Int>()
                                 val localSubId = SubscriptionManager.getDefaultDataSubscriptionId()
                                 result = FlowUtils(hostClassLoader!!).let {
                                     val mutableStateFlow = it.MutableStateFlow(subId == localSubId)
@@ -116,10 +116,10 @@ object MobileDataIconRelated : YukiBaseHooker() {
             "com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.LocationBasedMobileViewModel".toClass()
                 .resolve().apply {
                     if (hideNonNetwork) {
-                        firstMethod {
+                        firstMethodOrNull {
                             name = "isVisible"
                             returnType = "kotlinx.coroutines.flow.StateFlow"
-                        }.hook {
+                        }?.hook {
                             after {
                                 if (result == null) return@after
 
@@ -128,7 +128,7 @@ object MobileDataIconRelated : YukiBaseHooker() {
                                 if (!originalValue) return@after
 
                                 val subId =
-                                    firstField { name = "subscriptionId" }.of(instance).get<Int>()
+                                    firstFieldOrNull { name = "subscriptionId" }?.of(instance)?.get<Int>()
                                 val localSubId = SubscriptionManager.getDefaultDataSubscriptionId()
                                 result = FlowUtils(hostClassLoader!!).let {
                                     val mutableStateFlow = it.MutableStateFlow(subId == localSubId)
@@ -147,10 +147,10 @@ object MobileDataIconRelated : YukiBaseHooker() {
             (signalPolicy.resolve().optional().firstMethodOrNull {
                 name = "updateSlotIconVisibility"
                 parameterCount { it in 3..4 }
-            } ?: signalPolicy.resolve().firstMethod {
+            } ?: signalPolicy.resolve().firstMethodOrNull {
                 name { it.contains("updateSlotIconVisibility") }
                 parameterCount { it in 3..4 }
-            }).hook {
+            })?.hook {
                 before {
                     if (!hideNoSS) return@before
                     val keys = args.filterIsInstance<String>()
@@ -177,46 +177,46 @@ object MobileDataIconRelated : YukiBaseHooker() {
                 "com.oplusos.systemui.statusbar.OplusStatusBarMobileView", //C12.1
                 "com.oplus.systemui.statusbar.phone.signal.OplusStatusBarMobileViewExImpl" //C13
             ).toClass().resolve().apply {
-                firstMethod { name = "initViewState" }.hook {
+                firstMethodOrNull { name = "initViewState" }?.hook {
                     after {
                         if (hideNonNetwork) {
                             val state = firstArg().get()
                             val subId =
-                                state?.asResolver()?.firstField { name = "subId" }?.get<Int>()
+                                state?.asResolver()?.firstFieldOrNull { name = "subId" }?.get<Int>()
                             val subId2 = SubscriptionManager.getDefaultDataSubscriptionId()
-                            firstField { name = "mMobileGroup" }.of(instance)
-                                .get<ViewGroup>()?.isVisible = subId == subId2
+                            firstFieldOrNull { name = "mMobileGroup" }?.of(instance)
+                                ?.get<ViewGroup>()?.isVisible = subId == subId2
                         }
 //                    if (removeIcon) field { name = "mMobileGroup" }.get(instance)
 //                        .cast<ViewGroup>()?.isVisible = false
-                        if (removeInout) firstField { name = "mDataActivity" }.of(instance)
-                            .get<View>()?.isVisible = false
-                        if (removeType) firstField {
+                        if (removeInout) firstFieldOrNull { name = "mDataActivity" }?.of(instance)
+                            ?.get<View>()?.isVisible = false
+                        if (removeType) firstFieldOrNull {
                             name = "mMobileType"
                             if (SDK < A13) superclass()
-                        }.of(instance).get<View>()?.isVisible = false
+                        }?.of(instance)?.get<View>()?.isVisible = false
                     }
                 }
-                firstMethod {
+                firstMethodOrNull {
                     name { it.startsWith("update") && it.endsWith("State") }
-                }.hook {
+                }?.hook {
                     after {
                         if (hideNonNetwork) {
                             val state = firstArg().get()
                             val subId =
-                                state?.asResolver()?.firstField { name = "subId" }?.get<Int>()
+                                state?.asResolver()?.firstFieldOrNull { name = "subId" }?.get<Int>()
                             val subId2 = SubscriptionManager.getDefaultDataSubscriptionId()
-                            firstField { name = "mMobileGroup" }.of(instance)
-                                .get<ViewGroup>()?.isVisible = subId == subId2
+                            firstFieldOrNull { name = "mMobileGroup" }?.of(instance)
+                                ?.get<ViewGroup>()?.isVisible = subId == subId2
                         }
 //                    if (removeIcon) field { name = "mMobileGroup" }.get(instance)
 //                        .cast<ViewGroup>()?.isVisible = false
-                        if (removeInout) firstField { name = "mDataActivity" }.of(instance)
-                            .get<View>()?.isVisible = false
-                        if (removeType) firstField {
+                        if (removeInout) firstFieldOrNull { name = "mDataActivity" }?.of(instance)
+                            ?.get<View>()?.isVisible = false
+                        if (removeType) firstFieldOrNull {
                             name = "mMobileType"
                             if (SDK < A13) superclass()
-                        }.of(instance).get<View>()?.isVisible = false
+                        }?.of(instance)?.get<View>()?.isVisible = false
                     }
                 }
             }
@@ -226,19 +226,19 @@ object MobileDataIconRelated : YukiBaseHooker() {
                 "com.oplusos.systemui.ext.StatusBarSignalPolicyExt", //C12.1
                 "com.oplus.systemui.statusbar.phone.signal.OplusStatusBarSignalPolicyExImpl" //C13
             ).toClass().resolve().apply {
-                firstMethod { name = "setNoSims"; parameterCount = 3 }.hook {
+                firstMethodOrNull { name = "setNoSims"; parameterCount = 3 }?.hook {
                     after {
                         if (!hideNoSS) return@after
                         val iconController = firstMethodOrNull { name = "getIconController" }
-                            ?.of(instance)?.invoke() ?: firstField { name = "iconController" }
-                            .of(instance).get() ?: return@after
+                            ?.of(instance)?.invoke() ?: firstFieldOrNull { name = "iconController" }
+                            ?.of(instance)?.get() ?: return@after
                         val slotNoSim =
-                            firstField { name = "slotNoSim" }.of(instance).get<String>()
+                            firstFieldOrNull { name = "slotNoSim" }?.of(instance)?.get<String>()
                         iconController.asResolver().apply {
-                            firstMethod {
+                            firstMethodOrNull {
                                 name = "setIconVisibility"
                                 firstMethodOrNull { name = "setIconVisibility" } ?: superclass()
-                            }.invoke(slotNoSim, false)
+                            }?.invoke(slotNoSim, false)
                         }
                     }
                 }
@@ -258,51 +258,51 @@ object MobileDataIconRelated : YukiBaseHooker() {
 
             //Source StatusBarMobileView
             "com.android.systemui.statusbar.StatusBarMobileView".toClass().resolve().apply {
-                firstMethod { name = "initViewState" }.hook {
+                firstMethodOrNull { name = "initViewState" }?.hook {
                     after {
                         if (hideNonNetwork) {
-                            val state = firstField { name = "mState" }.of(instance).get()
+                            val state = firstFieldOrNull { name = "mState" }?.of(instance)?.get()
                             val subId =
-                                state?.asResolver()?.firstField { name = "subId" }?.get<Int>()
+                                state?.asResolver()?.firstFieldOrNull { name = "subId" }?.get<Int>()
                             val subId2 = SubscriptionManager.getDefaultDataSubscriptionId()
-                            firstField { name = "mMobileGroup" }.of(instance)
-                                .get<ViewGroup>()?.isVisible = subId == subId2
+                            firstFieldOrNull { name = "mMobileGroup" }?.of(instance)
+                                ?.get<ViewGroup>()?.isVisible = subId == subId2
                         }
 //                    if (removeIcon) field { name = "mMobileGroup" }.get(instance)
 //                        .cast<ViewGroup>()?.isVisible = false
-                        if (removeInout) firstField { name = "mInoutContainer" }.of(instance)
-                            .get<View>()?.isVisible = false
-                        if (removeType) firstField { name = "mMobileType" }.of(instance)
-                            .get<View>()?.isVisible = false
+                        if (removeInout) firstFieldOrNull { name = "mInoutContainer" }?.of(instance)
+                            ?.get<View>()?.isVisible = false
+                        if (removeType) firstFieldOrNull { name = "mMobileType" }?.of(instance)
+                            ?.get<View>()?.isVisible = false
                     }
                 }
-                firstMethod { name = "updateState" }.hook {
+                firstMethodOrNull { name = "updateState" }?.hook {
                     after {
                         if (hideNonNetwork) {
-                            val state = firstField { name = "mState" }.of(instance).get()
+                            val state = firstFieldOrNull { name = "mState" }?.of(instance)?.get()
                             val subId =
-                                state?.asResolver()?.firstField { name = "subId" }?.get<Int>()
+                                state?.asResolver()?.firstFieldOrNull { name = "subId" }?.get<Int>()
                             val subId2 = SubscriptionManager.getDefaultDataSubscriptionId()
-                            firstField { name = "mMobileGroup" }.of(instance)
-                                .get<ViewGroup>()?.isVisible = subId == subId2
+                            firstFieldOrNull { name = "mMobileGroup" }?.of(instance)
+                                ?.get<ViewGroup>()?.isVisible = subId == subId2
                         }
 //                    if (removeIcon) field { name = "mMobileGroup" }.get(instance)
 //                        .cast<ViewGroup>()?.isVisible = false
-                        if (removeInout) firstField { name = "mInoutContainer" }.of(instance)
-                            .get<View>()?.isVisible = false
-                        if (removeType) firstField { name = "mMobileType" }.of(instance)
-                            .get<View>()?.isVisible = false
+                        if (removeInout) firstFieldOrNull { name = "mInoutContainer" }?.of(instance)
+                            ?.get<View>()?.isVisible = false
+                        if (removeType) firstFieldOrNull { name = "mMobileType" }?.of(instance)
+                            ?.get<View>()?.isVisible = false
                     }
                 }
             }
 
             //Source SignalClusterView
             "com.oplusos.systemui.statusbar.widget.SignalClusterView".toClass().resolve().apply {
-                firstMethod { name = "updateNoSimView" }.hook {
+                firstMethodOrNull { name = "updateNoSimView" }?.hook {
                     after {
                         if (!hideNoSS) return@after
-                        val mNoSims = firstField { name = "mNoSims" }.of(instance).get<View>()
-                        firstMethod { name = "animateHide" }.of(instance).invoke(mNoSims, 8)
+                        val mNoSims = firstFieldOrNull { name = "mNoSims" }?.of(instance)?.get<View>()
+                        firstMethodOrNull { name = "animateHide" }?.of(instance)?.invoke(mNoSims, 8)
                     }
                 }
             }

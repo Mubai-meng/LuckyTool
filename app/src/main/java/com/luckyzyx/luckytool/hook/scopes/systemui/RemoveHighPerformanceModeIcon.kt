@@ -13,12 +13,12 @@ object RemoveHighPerformanceModeIcon : YukiBaseHooker() {
             "com.oplusos.systemui.statusbar.phone.PhoneStatusBarPolicyEx",
             "com.oplus.systemui.statusbar.phone.OplusPhoneStatusBarPolicyExImpl" //C14
         ).toClass().resolve().apply {
-            firstMethod {
+            firstMethodOrNull {
                 name = "updateHighPerformanceIcon"
                 emptyParameters()
-            }.hook {
+            }?.hook {
                 before {
-                    firstField { name = "highPerformanceMode" }.of(instance).set(false)
+                    firstFieldOrNull { name = "highPerformanceMode" }?.of(instance)?.set(false)
                 }
             }
         }

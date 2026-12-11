@@ -47,7 +47,7 @@ class ForceDisplaySIMSomeSwitch(val dexKitBridge: DexKitBridge) : YukiBaseHooker
             }.apply {
                 checkDataList("ForceDisplaySomeSwitch changeVolteSwitchConfig")
                 single().className.toClass().resolve().apply {
-                    firstMethod {
+                    firstMethodOrNull {
                         name = single().methodName
                         parameters {
                             it[0] == classOf<Int>()
@@ -55,7 +55,7 @@ class ForceDisplaySIMSomeSwitch(val dexKitBridge: DexKitBridge) : YukiBaseHooker
                                     && it.contains(classOf<String>())
                         }
                         parameterCount = 3
-                    }.hook {
+                    }?.hook {
                         before {
                             if (!volteCall) return@before
                             val type = firstArg().get<Int>() ?: 0
@@ -81,7 +81,7 @@ class ForceDisplaySIMSomeSwitch(val dexKitBridge: DexKitBridge) : YukiBaseHooker
             }.apply {
                 checkDataList("ForceDisplaySomeSwitch changeNetworkModeConfig")
                 single().className.toClass().resolve().apply {
-                    firstMethod {
+                    firstMethodOrNull {
                         name = single().methodName
                         parameters {
                             it[0] == classOf<Int>()
@@ -89,7 +89,7 @@ class ForceDisplaySIMSomeSwitch(val dexKitBridge: DexKitBridge) : YukiBaseHooker
                                     && it.contains(classOf<String>())
                         }
                         parameterCount = 3
-                    }.hook {
+                    }?.hook {
                         before {
                             if (!preferredNetwork) return@before
                             val type = firstArg().get<Int>() ?: 0

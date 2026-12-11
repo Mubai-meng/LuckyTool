@@ -13,7 +13,7 @@ object ForceEnable32BitSupport : YukiBaseHooker() {
 
         //Source OplusPackageManagerHelper
         "com.android.server.pm.OplusPackageManagerHelper".toClass().resolve().apply {
-            firstMethod { name = "allowInstall32BitApp" }.intercept { true }
+            firstMethodOrNull { name = "allowInstall32BitApp" }?.intercept { true }
         }
     }
 }

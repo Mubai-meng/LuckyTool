@@ -73,13 +73,13 @@ class RemoveAdsAtDownloadPageBottom(val dexKitBridge: DexKitBridge) : YukiBaseHo
             }.apply {
                 checkDataList("RemoveAdsAtDownloadPageBottom")
                 single().className.toClass().resolve().apply {
-                    firstMethod {
+                    firstMethodOrNull {
                         name = single().methodName
                         emptyParameters()
                         returnType(Void.TYPE)
-                    }.hook {
+                    }?.hook {
                         before {
-                            firstField { type(LinearLayout::class) }.of(instance).get<View>()
+                            firstFieldOrNull { type(LinearLayout::class) }?.of(instance)?.get<View>()
                                 ?.isVisible = false
                             result = null
                         }

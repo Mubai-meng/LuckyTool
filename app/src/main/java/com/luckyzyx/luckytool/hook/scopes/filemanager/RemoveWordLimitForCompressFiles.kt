@@ -32,11 +32,11 @@ class RemoveWordLimitForCompressFiles(val dexKitBridge: DexKitBridge) : YukiBase
 
                 forEach { data ->
                     data.className.toClass().resolve().apply {
-                        firstMethod {
+                        firstMethodOrNull {
                             name = data.methodName
                             emptyParameters()
                             returnType = Int::class
-                        }.intercept { 9999 }
+                        }?.intercept { 9999 }
                     }
                 }
             }

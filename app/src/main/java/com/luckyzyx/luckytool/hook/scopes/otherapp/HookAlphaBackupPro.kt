@@ -13,7 +13,7 @@ object HookAlphaBackupPro : YukiBaseHooker() {
         if (!isPro) return
         //Source HomeActivity
         "com.ruet_cse_1503050.ragib.appbackup.pro.activities.HomeActivity".toClass().resolve().apply {
-            firstMethod { name = "onCreate" }.hook {
+            firstMethodOrNull { name = "onCreate" }?.hook {
                 before {
                     instance<Activity>().intent.putExtra("licenseState", "valid_licence")
                 }

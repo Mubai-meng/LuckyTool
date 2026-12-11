@@ -13,8 +13,8 @@ object StatusBarIconVerticalCenter : YukiBaseHooker() {
             "com.oplusos.systemui.ext.BasePhoneStatusBarViewExt",
             "com.oplus.systemui.statusbar.phone.PhoneStatusBarViewExImpl"
         ).toClass().resolve().apply {
-            firstMethod { name = "getHoleTop" }.intercept { 0 }
-            firstMethod { name = "getHoleBottom" }.intercept { 0 }
+            firstMethodOrNull { name = "getHoleTop" }?.intercept { 0 }
+            firstMethodOrNull { name = "getHoleBottom" }?.intercept { 0 }
         }
     }
 }

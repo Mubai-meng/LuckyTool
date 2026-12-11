@@ -20,17 +20,17 @@ object DisableHighVolumeWarningNotifications : YukiBaseHooker() {
             "com.oplusos.systemui.notification.power.OplusPowerUI", //C12 C13
             "com.oplus.systemui.statusbar.notification.power.OplusPowerUI" //C14 C15
         ).toClass().resolve().apply {
-            firstMethod { name = "start" }.hook {
+            firstMethodOrNull { name = "start" }?.hook {
                 after {
                     val context = (firstFieldOrNull { type = Context::class }
-                        ?: firstField { type = Context::class;superclass() }).of(instance)
-                        .get<Context>() ?: return@after
+                        ?: firstFieldOrNull { type = Context::class;superclass() })?.of(instance)
+                        ?.get<Context>() ?: return@after
                     val mVolumeReceiver = (firstFieldOrNull { type = volumeReceiver }
-                        ?: firstField {
+                        ?: firstFieldOrNull {
                             name { it.contains("VolumeReceiver", true) }
-                        }).of(instance).get() ?: return@after
-                    mVolumeReceiver.asResolver().firstMethod { name = "unregister";superclass() }
-                        .invoke(context)
+                        })?.of(instance)?.get() ?: return@after
+                    mVolumeReceiver.asResolver().firstMethodOrNull { name = "unregister";superclass() }
+                        ?.invoke(context)
                 }
             }
         }

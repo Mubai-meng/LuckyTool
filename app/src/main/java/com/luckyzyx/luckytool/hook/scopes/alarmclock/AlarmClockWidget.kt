@@ -168,10 +168,10 @@ class AlarmClockWidget(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
         override fun onHook() {
             //Source OnePlusWidget
             OnePlusWidget.toClass().resolve().apply {
-                firstMethod {
+                firstMethodOrNull {
                     parameters(String::class, String::class)
                     returnType = CharSequence::class
-                }.intercept {
+                }?.intercept {
                     if (redMode == "0") return@intercept proceed()
                     val raw = proceed()
                     val text = raw as? CharSequence ?: return@intercept raw

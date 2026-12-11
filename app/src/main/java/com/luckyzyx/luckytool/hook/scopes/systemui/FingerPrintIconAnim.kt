@@ -19,8 +19,8 @@ object FingerPrintIconAnim : YukiBaseHooker() {
     private const val TAG = "FpIcon"
 
     private val fpIconType = VariousClass(
-        "com.oplusos.systemui.keyguard.onscreenfingerprint.OnScreenFingerprintIcon", //C12
-        "com.oplus.systemui.keyguard.finger.onscreenfingerprint.OnScreenFingerprintIcon",  //C13
+        "com.oplus.systemui.biometrics.finger.udfps.OnScreenFingerprintIcon", //C12
+        "com.oplus.systemui.biometrics.finger.udfps.OnScreenFingerprintIcon",  //C13
         "com.oplus.systemui.biometrics.finger.udfps.OnScreenFingerprintIcon" //C14 C15
     )
 
@@ -47,11 +47,11 @@ object FingerPrintIconAnim : YukiBaseHooker() {
         //Source OnScreenFingerprintUiMech
         VariousClass(
             "com.oplusos.systemui.keyguard.onscreenfingerprint.OnScreenFingerprintOpticalAnimCtrl", //C12
-            "com.oplus.systemui.keyguard.finger.onscreenfingerprint.OnScreenFingerprintUiMech", //C13
+            "com.oplus.systemui.biometrics.finger.udfps.OnScreenFingerprintUiMech", //C13
             "com.oplus.systemui.biometrics.finger.udfps.OnScreenFingerprintUiMach", //C14
             "com.oplus.systemui.biometrics.finger.udfps.OnScreenFingerprintUiMech"  //C15
         ).toClass().resolve().apply {
-            firstMethod { name = "loadAnimDrawables" }.intercept {
+            firstMethodOrNull { name = "loadAnimDrawables" }?.intercept {
                 //removeMode 3 整段跳过，宿主不加载动画
                 if (removeMode == "3") return@intercept null
                 val result = proceed()
@@ -101,10 +101,10 @@ object FingerPrintIconAnim : YukiBaseHooker() {
                     }
                 }
             }
-            firstMethod {
+            firstMethodOrNull {
                 name = "updateFpColor"
                 parameters(Int::class)
-            }.hook {
+            }?.hook {
                 after {
                     if (!isReplaceIcon) return@after
                     val mech = instance<Any>()
@@ -136,34 +136,34 @@ object FingerPrintIconAnim : YukiBaseHooker() {
             field { type = animationDrawable.toClass() }.forEach {
                 it.set(null)
             }
-            firstField { name = "fadeInAlphaAnimation" }.set(null)
-            firstField { name = "fadeOutAlphaAnimation" }.set(null)
+            firstFieldOrNull { name = "fadeInAlphaAnimation" }?.set(null)
+            firstFieldOrNull { name = "fadeOutAlphaAnimation" }?.set(null)
         }
     }
 
     private fun Any.setCustomDrawable(iconPath: String?, update: Boolean) {
         asResolver().apply {
-            val context = firstField { type = Context::class }.get<Context>() ?: return
+            val context = firstFieldOrNull { type = Context::class }?.get<Context>() ?: return
             val drawable = if (iconPath.isNullOrBlank()) null
             else CustomIconCache.load(iconPath, context.resources)
             if (drawable == null) {
-                firstField { name { it.contains("fadeInAnimDrawable", true) } }.set(null)
-                firstField { name { it.contains("adeOutAnimDrawable", true) } }.set(null)
+                firstFieldOrNull { name { it.contains("fadeInAnimDrawable", true) } }?.set(null)
+                firstFieldOrNull { name { it.contains("adeOutAnimDrawable", true) } }?.set(null)
             } else {
                 //C16：宿主所有的恢复/静态写点（RunnableC32041 case0/1、case21 fadeIn 链等）
                 //最终都 setImageDrawable(imMobileDrawable/Dark)，把自定义图注入这些原生字段，
                 //让一切恢复链写回的都是自定义图，无需逐点对抗
-                firstField { name = "imMobileDrawable" }.set(drawable)
+                firstFieldOrNull { name = "imMobileDrawable" }?.set(drawable)
                 firstFieldOrNull { name = "imMobileDrawableDark" }?.set(drawable)
                 firstFieldOrNull { name = "imMobileDrawableHY" }?.set(drawable)
             }
-            firstField { type = fpIconType.toClass() }.get<ImageView>()?.setImageDrawable(drawable)
-            if (update) firstMethod { name = "updateFpIconColor"; emptyParameters() }.invoke()
+            firstFieldOrNull { type = fpIconType.toClass() }?.get<ImageView>()?.setImageDrawable(drawable)
+            if (update) firstMethodOrNull { name = "updateFpIconColor"; emptyParameters() }?.invoke()
         }
     }
 
     private fun Any.removePressAnim() {
-        asResolver().firstField { name { it.contains("PressedAnimDrawable", true) } }.set(null)
-        asResolver().firstField { name { it.contains("PressedAnimDrawableTmp", true) } }.set(null)
+        asResolver().firstFieldOrNull { name { it.contains("PressedAnimDrawable", true) } }?.set(null)
+        asResolver().firstFieldOrNull { name { it.contains("PressedAnimDrawableTmp", true) } }?.set(null)
     }
 }

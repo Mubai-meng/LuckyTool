@@ -80,20 +80,20 @@ class RemoveNotificationPinNumberLimit(val dexKitBridge: DexKitBridge) : YukiBas
         listeners.forEach { listener ->
             runCatching {
                 listener.className.toClass().resolve().apply {
-                    firstMethod { name = listener.methodName }.intercept {
+                    firstMethodOrNull { name = listener.methodName }?.intercept {
                         val committed = runCatching {
                             val enabled = arg(1) as? Boolean ?: return@runCatching false
                             val changeListener = instanceOrNull ?: return@runCatching false
                             //监听器只持有选择器和一个控制器，绑的不是置顶控制器就保持原实现
-                            val controller = changeListener.asResolver().firstField { type = Any::class }
-                                .of(changeListener).get<Any>() ?: return@runCatching false
+                            val controller = changeListener.asResolver().firstFieldOrNull { type = Any::class }
+                                ?.of(changeListener)?.get<Any>() ?: return@runCatching false
                             if (controller.javaClass.name !in controllerNames) return@runCatching false
                             //提交方法声明在控制器的基类上
-                            controller.asResolver().firstMethod {
+                            controller.asResolver().firstMethodOrNull {
                                 name = writerName
                                 parameters(Boolean::class)
                                 superclass()
-                            }.of(controller).invoke(enabled)
+                            }?.of(controller)?.invoke(enabled)
                             true
                         }.getOrDefault(false)
                         //状态已提交，跳过数量比较

@@ -2,6 +2,7 @@ package com.luckyzyx.luckytool.hook.scopes.android
 
 import com.highcapable.kavaref.KavaRef.Companion.resolve
 import com.highcapable.yukihookapi.extension.kavaref.hook
+import com.highcapable.yukihookapi.extension.kavaref.toClass
 import com.highcapable.yukihookapi.extension.kavaref.toClassOrNull
 import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
 import com.luckyzyx.luckytool.utils.ModulePrefs
@@ -13,7 +14,7 @@ object HookMediaProjectionManager : YukiBaseHooker() {
 
         //Source MediaProjectionManagerServiceExtImpl
         "android.media.projection.MediaProjectionManagerServiceExtImpl".toClassOrNull()?.resolve()?.apply {
-            firstMethod { name = "isOplusApp";parameterCount = 1 }.hook {
+            firstMethodOrNull { name = "isOplusApp";parameterCount = 1 }?.hook {
                 after {
                     if (!isEnable) return@after
                     val packageName = firstArg().get<String>() ?: ""

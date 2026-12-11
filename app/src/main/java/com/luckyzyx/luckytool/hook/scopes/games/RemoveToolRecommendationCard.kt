@@ -10,10 +10,10 @@ object RemoveToolRecommendationCard : YukiBaseHooker() {
         //Source ToolsRecommendCardLayout
         "business.module.toolsrecommend.ToolsRecommendCardLayout".toClassOrNull()?.resolve()
             ?.apply {
-                firstMethod {
+                firstMethodOrNull {
                     parameters(List::class)
                     returnType = Void.TYPE
-                }.hook {
+                }?.hook {
                     before {
                         firstArg().set(ArrayList<Any>())
                     }

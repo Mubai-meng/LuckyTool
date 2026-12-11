@@ -42,12 +42,12 @@ class DefaultExpandUpdateList(val dexKitBridge: DexKitBridge) : YukiBaseHooker()
                 checkDataList("DefaultExpandUpdateList $clazzName expandFlag")
             }.single()
             setData.className.toClass().resolve().apply {
-                firstMethod {
+                firstMethodOrNull {
                     name = setData.methodName
                     parameters(List::class)
-                }.hook {
+                }?.hook {
                     before {
-                        firstField { name = flag.fieldName }.of(instance).set(true)
+                        firstFieldOrNull { name = flag.fieldName }?.of(instance)?.set(true)
                     }
                 }
             }

@@ -34,10 +34,10 @@ object HookWindowManagerService : YukiBaseHooker() {
 //                    val userId = if (method.parameterCount == 3) lastArg().get<Int>() ?: 0 else null
 //                    YLog.debug("${method.name} is call -> $density | $userId")
 
-                        val service = firstField { type = windowManagerService }.of(instance).get()
+                        val service = firstFieldOrNull { type = windowManagerService }?.of(instance)?.get()
                             ?: return@before
-                        val context = service.asResolver().firstField { type = Context::class }
-                            .get<Context>() ?: return@before
+                        val context = service.asResolver().firstFieldOrNull { type = Context::class }
+                            ?.get<Context>() ?: return@before
                         val resolver = context.contentResolver
                         val forcedDensity = Settings.Secure.getString(
                             resolver, "display_density_forced"
@@ -51,10 +51,10 @@ object HookWindowManagerService : YukiBaseHooker() {
         //Source DisplayContentExtImpl
         if (SDK >= A14) {
             "com.android.server.wm.DisplayContentExtImpl".toClass().resolve().apply {
-                firstMethod {
+                firstMethodOrNull {
                     name = "setForcedDisplayInfoForWmSize"
                     parameterCount = 5
-                }.hook {
+                }?.hook {
                     before {
                         if (!isDpi) return@before
 //                    val width = firstArg().get<Int>() ?: 0
@@ -64,8 +64,8 @@ object HookWindowManagerService : YukiBaseHooker() {
                         val service = lastArg().get() ?: return@before
 //                    YLog.debug("${method.name} is call -> $width | $height | $density | $userId")
 
-                        val context = service.asResolver().firstField { type = Context::class }
-                            .get<Context>() ?: return@before
+                        val context = service.asResolver().firstFieldOrNull { type = Context::class }
+                            ?.get<Context>() ?: return@before
                         val resolver = context.contentResolver
                         val forcedDensity = Settings.Secure.getString(
                             resolver, "display_density_forced"
@@ -83,7 +83,7 @@ object HookWindowManagerService : YukiBaseHooker() {
                     if (isDpi) result = null
                 }
             } ?: run {
-                firstMethod { name = "onResolutionSettingsChange"; parameterCount = 1 }.hook {
+                firstMethodOrNull { name = "onResolutionSettingsChange"; parameterCount = 1 }?.hook {
                     before {
                         if (isDpi) firstArg().set(false)
                     }

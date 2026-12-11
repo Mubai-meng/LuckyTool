@@ -14,8 +14,8 @@ object RemoveRotateScreenButton : YukiBaseHooker() {
     override fun onHook() {
         //Source FloatingRotationButton
         VariousClass(
-            "com.android.systemui.statusbar.phone.FloatingRotationButton", //A11
-            "com.android.systemui.navigationbar.gestural.FloatingRotationButton", //A12
+            "com.android.systemui.shared.rotation.FloatingRotationButton", //A11
+            "com.android.systemui.shared.rotation.FloatingRotationButton", //A12
             "com.android.systemui.shared.rotation.FloatingRotationButton" //C13 C14 C15 C16 C17
         ).toClass().resolve().apply {
             //C13-C17 都有 updateDimensionResources，且调用点在 mKeyButtonView 赋值之后，
@@ -24,9 +24,9 @@ object RemoveRotateScreenButton : YukiBaseHooker() {
             //C17 的 FloatingRotationButton 连构造器都没有，逻辑内联在 NavigationBarView 里，
             //所以构造器钩子必须用 OrNull：firstConstructor 匹配不到会直接抛异常。
             if (firstMethodOrNull { name = "updateDimensionResources"; emptyParameters() } != null) {
-                firstMethod { name = "updateDimensionResources"; emptyParameters() }.hook {
+                firstMethodOrNull { name = "updateDimensionResources"; emptyParameters() }?.hook {
                     after {
-                        firstField { name = "mKeyButtonView" }.of(instance).get<View>()
+                        firstFieldOrNull { name = "mKeyButtonView" }?.of(instance)?.get<View>()
                             ?.isVisible = false
                     }
                 }
@@ -35,7 +35,7 @@ object RemoveRotateScreenButton : YukiBaseHooker() {
                     parameters { it.isNotEmpty() && it[0] == classOf<Context>() }
                 }?.hook {
                     after {
-                        firstField { name = "mKeyButtonView" }.of(instance).get<View>()
+                        firstFieldOrNull { name = "mKeyButtonView" }?.of(instance)?.get<View>()
                             ?.isVisible = false
                     }
                 }

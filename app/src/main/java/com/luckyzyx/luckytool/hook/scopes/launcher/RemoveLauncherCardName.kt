@@ -20,15 +20,15 @@ object RemoveLauncherCardName : YukiBaseHooker() {
         override fun onHook() {
             //Source CardNameHelper
             "com.android.launcher3.card.utils.CardNameHelper".toClass().resolve().apply {
-                firstMethod { name = "initCardName" }.hook {
+                firstMethodOrNull { name = "initCardName" }?.hook {
                     after {
                         val cardName = firstArg().get<View>() ?: return@after
                         cardName.isVisible = false
-                        cardName.asResolver().firstMethod {
+                        cardName.asResolver().firstMethodOrNull {
                             name = "setTextVisibility"; parameters(Boolean::class)
-                        }.invoke(false)
+                        }?.invoke(false)
 
-                        val card = firstField { name = "card" }.of(instance).get<View>()
+                        val card = firstFieldOrNull { name = "card" }?.of(instance)?.get<View>()
                             ?: return@after
                         card.asResolver().firstMethodOrNull {
                             name = "setTextVisible"; superclass()
@@ -43,28 +43,28 @@ object RemoveLauncherCardName : YukiBaseHooker() {
         override fun onHook() {
             //Source TitleCardView
             "com.android.launcher3.card.TitleCardView".toClass().resolve().apply {
-                firstMethod { name = "initCardName" }.hook {
+                firstMethodOrNull { name = "initCardName" }?.hook {
                     after {
-                        val cardName = firstField { name = "cardName" }.of(instance).get<View>()
+                        val cardName = firstFieldOrNull { name = "cardName" }?.of(instance)?.get<View>()
                             ?: return@after
                         cardName.isVisible = false
-                        cardName.asResolver().firstMethod {
+                        cardName.asResolver().firstMethodOrNull {
                             name = "setTextVisibility"; parameters(Boolean::class)
-                        }.invoke(false)
+                        }?.invoke(false)
                     }
                 }
             }
 
             //Source USCardContainerView
             "com.android.launcher3.card.uscard.USCardContainerView".toClass().resolve().apply {
-                firstMethod { name = "initCardName" }.hook {
+                firstMethodOrNull { name = "initCardName" }?.hook {
                     after {
-                        val cardName = firstField { name = "cardName" }.of(instance).get<View>()
+                        val cardName = firstFieldOrNull { name = "cardName" }?.of(instance)?.get<View>()
                             ?: return@after
                         cardName.isVisible = false
-                        cardName.asResolver().firstMethod {
+                        cardName.asResolver().firstMethodOrNull {
                             name = "setTextVisibility"; parameters(Boolean::class)
-                        }.invoke(false)
+                        }?.invoke(false)
                     }
                 }
             }

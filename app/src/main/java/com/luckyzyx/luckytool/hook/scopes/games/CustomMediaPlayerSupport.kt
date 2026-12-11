@@ -41,10 +41,10 @@ class CustomMediaPlayerSupport(val dexKitBridge: DexKitBridge) : YukiBaseHooker(
             ).toClass()
         }
         clazz.resolve().apply {
-            firstMethod {
+            firstMethodOrNull {
                 emptyParameters()
                 returnType = List::class
-            }.hook {
+            }?.hook {
                 after {
                     val list = result<List<String>>() ?: return@after
                     result = list.toMutableList().apply {

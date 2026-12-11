@@ -47,12 +47,12 @@ object NotificationIconPack : YukiBaseHooker() {
         provider.resolve().apply {
             fun themedIcon(providerInstance: Any): Any? {
                 val context = providerInstance.asResolver()
-                    .firstField { type = Context::class }.get<Context>() ?: return null
+                    .firstFieldOrNull { type = Context::class }?.get<Context>() ?: return null
                 val sbn = providerInstance.asResolver()
-                    .firstField { type = StatusBarNotification::class }.get<Any>() ?: return null
+                    .firstFieldOrNull { type = StatusBarNotification::class }?.get<Any>() ?: return null
                 val pkg = sbn.asResolver()
-                    .firstMethod { name = "getPackageName"; emptyParameters() }
-                    .invoke<String>() ?: return null
+                    .firstMethodOrNull { name = "getPackageName"; emptyParameters() }
+                    ?.invoke<String>() ?: return null
                 return IconPackResolver.iconFor(context, pkg)
             }
 

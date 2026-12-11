@@ -18,11 +18,11 @@ object RemoveLockScreenBottomSOSButton : YukiBaseHooker() {
         ).toClass().resolve().apply {
             firstMethodOrNull { name = "disableShowEmergencyButton" }?.intercept { true } ?: firstMethodOrNull { name = "shouldUpdateEmergencyCallButton" }?.hook {
                 before {
-                    firstField { name = "mEmergencyButton" }.of(instance).get<View>()
+                    firstFieldOrNull { name = "mEmergencyButton" }?.of(instance)?.get<View>()
                         ?.isVisible = false
                     result = true
                 }
-            } ?: firstMethod { name = "updateEmergencyCallButton" }.hook {
+            } ?: firstMethodOrNull { name = "updateEmergencyCallButton" }?.hook {
                 before {
                     lastArg().set(false)
                 }

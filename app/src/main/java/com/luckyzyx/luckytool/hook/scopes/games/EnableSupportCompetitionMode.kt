@@ -36,11 +36,11 @@ class EnableSupportCompetitionMode(val dexKitBridge: DexKitBridge) : YukiBaseHoo
                 checkDataList("EnableSupportCompetitionMode find isSupportCompetitionMode")
 
                 single().className.toClass().resolve().apply {
-                    firstMethod {
+                    firstMethodOrNull {
                         name = single().methodName
                         emptyParameters()
                         returnType = Boolean::class
-                    }.intercept { true }
+                    }?.intercept { true }
                 }
             }
         }

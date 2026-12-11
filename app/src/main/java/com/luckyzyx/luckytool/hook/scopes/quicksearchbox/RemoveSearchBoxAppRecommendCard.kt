@@ -14,10 +14,10 @@ object RemoveSearchBoxAppRecommendCard : YukiBaseHooker() {
             "com.heytap.quicksearchbox.ui.widget.AliveAppRecommendView",
             "com.heytap.quicksearchbox.ui.widget.advicesub.AliveAppRecommendView" //C15
         ).toClass().resolve().apply {
-            firstMethod {
+            firstMethodOrNull {
                 parameters { it[0] == classOf<List<*>>() && it[1] == classOf<Boolean>() }
                 parameterCount { it in 2..4 }
-            }.hook {
+            }?.hook {
                 before {
                     firstArg().get<ArrayList<Any>>()?.clear()
                 }

@@ -28,7 +28,7 @@ class RemoveBatteryTemperatureControl(val dexKitBridge: DexKitBridge) : YukiBase
         }.apply {
             checkDataList("RemoveBatteryTemperatureControl find ThermalControlHandler")
             single().name.toClass().resolve().apply {
-                firstMethod { name = "handleMessage" }.intercept { null }
+                firstMethodOrNull { name = "handleMessage" }?.intercept { null }
             }
         }
 
@@ -74,14 +74,14 @@ class RemoveBatteryTemperatureControl(val dexKitBridge: DexKitBridge) : YukiBase
                 checkDataList("RemoveBatteryTemperatureControl find startMonitor")
 
                 single().className.toClass().resolve().apply {
-                    firstMethod { name = single().name; emptyParameters() }.intercept { null }
+                    firstMethodOrNull { name = single().name; emptyParameters() }?.intercept { null }
                 }
             }
         }
 
         //Source ThermalControlUtils
         "com.oplus.thermalcontrol.ThermalControlUtils".toClass().resolve().apply {
-            firstMethod { parameters(Looper::class) }.intercept { null }
+            firstMethodOrNull { parameters(Looper::class) }?.intercept { null }
         }
     }
 }

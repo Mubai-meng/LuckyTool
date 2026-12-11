@@ -80,10 +80,10 @@ object ShowMediaCardInNotificationPanel : YukiBaseHooker() {
     private fun hookMediaCardVisibility() {
         //Source OplusCustomRowControllerManager -> setMediaControllerVisibility(visible)
         CONTROLLER_MANAGER.toClass().resolve().apply {
-            firstMethod {
+            firstMethodOrNull {
                 name = "setMediaControllerVisibility"
                 parameters(Boolean::class)
-            }.intercept {
+            }?.intercept {
                 proceed(arrayOf<Any?>(true))
             }
         }
@@ -91,10 +91,10 @@ object ShowMediaCardInNotificationPanel : YukiBaseHooker() {
         //Source OplusCustomRow -> setExpandAnimationRunning(running)
         //启动动画结束时，只有「音乐卡片 + 非锁屏」被设为 GONE，其它卡片都是 VISIBLE
         CUSTOM_ROW.toClass().resolve().apply {
-            firstMethod {
+            firstMethodOrNull {
                 name = "setExpandAnimationRunning"
                 parameters(Boolean::class)
-            }.intercept {
+            }?.intercept {
                 val result = proceed()
                 val row = instanceOrNull<View>()
                 if (firstArg<Boolean>() != true && row != null && row.isGone) {

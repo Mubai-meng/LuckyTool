@@ -14,13 +14,13 @@ object RemoveAppUninstallButtonBlackList : YukiBaseHooker() {
 
         //Source OplusUninstallableConfigManager
         "com.android.server.pm.OplusUninstallableConfigManager".toClass().resolve().apply {
-            firstMethod { name = "loadUninstallableConfig" }.hook {
+            firstMethodOrNull { name = "loadUninstallableConfig" }?.hook {
                 after {
                     if (!isEnable) return@after
-                    val icon = firstField { name = "mHideUninstallIcon" }.of(instance).get()
-                    icon?.asResolver()?.firstField { name = "mList" }?.get<ArraySet<String>>()?.clear()
-                    val iconSoft = firstField { name = "mHideUninstallIconSoft" }.of(instance).get()
-                    iconSoft?.asResolver()?.firstField { name = "mList" }?.get<ArraySet<String>>()
+                    val icon = firstFieldOrNull { name = "mHideUninstallIcon" }?.of(instance)?.get()
+                    icon?.asResolver()?.firstFieldOrNull { name = "mList" }?.get<ArraySet<String>>()?.clear()
+                    val iconSoft = firstFieldOrNull { name = "mHideUninstallIconSoft" }?.of(instance)?.get()
+                    iconSoft?.asResolver()?.firstFieldOrNull { name = "mList" }?.get<ArraySet<String>>()
                         ?.clear()
                 }
             }

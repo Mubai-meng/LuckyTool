@@ -37,7 +37,7 @@ object HookOplusWifiService : YukiBaseHooker() {
         try {
             //Source SystemServiceManager
             "com.android.server.SystemServiceManager".toClass().resolve()
-                .firstMethod { name = "startServiceFromJar"; parameterCount(2) }.hook {
+                .firstMethodOrNull { name = "startServiceFromJar"; parameterCount(2) }?.hook {
                     after {
                         val className = firstArg().get<String>() ?: return@after
                         if (!className.contains(OPLUS_WIFI_SERVICE_CLASS_FLAG)) return@after
@@ -53,9 +53,9 @@ object HookOplusWifiService : YukiBaseHooker() {
 
     private fun findLoaderFromCache(): ClassLoader? {
         return try {
-            val cache = classOf<SystemServerClassLoaderFactory>().resolve().firstField {
+            val cache = classOf<SystemServerClassLoaderFactory>().resolve().firstFieldOrNull {
                 name = "sLoadedPaths"
-            }.get<Map<*, *>>() ?: return null
+            }?.get<Map<*, *>>() ?: return null
             cache.entries.firstOrNull { (k, _) ->
                 k is String && k.contains(OPLUS_WIFI_SERVICE_PATH_FLAG)
             }?.value as? ClassLoader
@@ -89,14 +89,14 @@ object HookOplusWifiService : YukiBaseHooker() {
             //C13-C15：startSoftapEnableTimer 触发热点启用时长统计
             try {
                 "com.oplus.server.wifi.hotspot.OplusSoftapStatistics".toClass(classLoader).resolve()
-                    .firstMethod { name = "startSoftapEnableTimer" }.intercept { null }
+                    .firstMethodOrNull { name = "startSoftapEnableTimer" }?.intercept { null }
             } catch (_: Throwable) {
 //                YLog.debug("startSoftapEnableTimer not found on this version", t)
             }
             //C17：逻辑并入 SoftapHandler.handleMessage，what==1 时发送热点时长通知
             try {
                 "com.oplus.server.wifi.hotspot.OplusSoftapStatistics\$SoftapHandler"
-                    .toClass(classLoader).resolve().firstMethod { name = "handleMessage" }.hook {
+                    .toClass(classLoader).resolve().firstMethodOrNull { name = "handleMessage" }?.hook {
                         before {
                             val msg = firstArg().get<Message>()
                             if (msg?.what == 1) result = null
@@ -162,10 +162,10 @@ object HookOplusWifiService : YukiBaseHooker() {
                 "com.oplus.server.wifi.OplusSlaApps", //C13
                 "com.oplus.server.wifi.sla.OplusSlaApps" //C14 C15 C17
             ).toClass(classLoader).resolve().apply {
-                firstMethod {
+                firstMethodOrNull {
                     name = "getSlaWhiteListAppsFromRus"
                     returnType = ArrayClass(classOf<String>())
-                }.hook {
+                }?.hook {
                     after {
                         if (mode == "0") return@after
                         val res = result<Array<String>>() ?: return@after
@@ -181,10 +181,10 @@ object HookOplusWifiService : YukiBaseHooker() {
                         }
                     }
                 }
-                firstMethod {
+                firstMethodOrNull {
                     name = "getSlaGameAppsFromRus"
                     returnType = ArrayClass(classOf<String>())
-                }.hook {
+                }?.hook {
                     after {
                         if (mode == "0") return@after
                         val res = result<Array<String>>() ?: return@after
@@ -200,7 +200,7 @@ object HookOplusWifiService : YukiBaseHooker() {
                         }
                     }
                 }
-                firstMethod { name = "getSlaBlackListAppsFromRus" }.hook {
+                firstMethodOrNull { name = "getSlaBlackListAppsFromRus" }?.hook {
                     before {
                         if (mode == "0") return@before
                         if (rmBlack) result = null

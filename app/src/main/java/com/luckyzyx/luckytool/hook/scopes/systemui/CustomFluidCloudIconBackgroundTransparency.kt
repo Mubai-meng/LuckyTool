@@ -20,7 +20,7 @@ object CustomFluidCloudIconBackgroundTransparency : YukiBaseHooker() {
             //onDraw 每帧执行：字段只解析一次，alpha 值没变就不重复写（写 alpha 会 invalidate 自己）
             val customDrawableField = firstFieldOrNull { name = "customDrawable" }
             if (customDrawableField == null) return@apply
-            firstMethod { name = "onDraw" }.hook {
+            firstMethodOrNull { name = "onDraw" }?.hook {
                 before {
                     if (customAlpha < 0) return@before
                     val targetAlpha = 255 / 10 * customAlpha

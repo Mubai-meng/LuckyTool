@@ -26,13 +26,13 @@ object ScanNfcTagAutoClick : YukiBaseHooker() {
             "com.oplus.nfc.dispatch.OplusNotificationManager".toClass().resolve().apply {
                 //参数表会随版本增删（17 起在头部多了一个候选列表，Intent 不再是固定的第 4 个），
                 //所以只按名字 + 参数里出现 Intent 定位，取参也按类型取
-                firstMethod {
+                firstMethodOrNull {
                     name = "showNotificationIfNeeded"
                     parameters { it.contains(Intent::class.java) }
-                }.hook {
+                }?.hook {
                     after {
                         if (!isEnable || result != true) return@after
-                        val context = firstField { name = "mContext" }.of(instance).get<Context>()
+                        val context = firstFieldOrNull { name = "mContext" }?.of(instance)?.get<Context>()
                             ?: return@after
                         val intent = args.firstOrNull { it is Intent } as? Intent ?: return@after
                         sendProcessTagBroadcast(context, intent)
@@ -49,7 +49,7 @@ object ScanNfcTagAutoClick : YukiBaseHooker() {
 
             //Source TagDetectedNotification
             "com.oplus.nfc.dispatch.TagDetectedNotification".toClass().resolve().apply {
-                firstMethod { name = "show" }.hook {
+                firstMethodOrNull { name = "show" }?.hook {
                     before {
                         if (!isEnable) return@before
                         val context = firstArg().get<Context>() ?: return@before

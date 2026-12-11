@@ -15,34 +15,34 @@ object CustomBarrageNotificationWhitelist : YukiBaseHooker() {
 
         //Source GameBarrageUtil
         "com.coloros.gamespaceui.module.barrage.GameBarrageUtil".toClass().resolve().apply {
-            firstMethod { name = "initAppState" }.hook {
+            firstMethodOrNull { name = "initAppState" }?.hook {
                 before {
                     if (set.isEmpty()) return@before
 
-                    val gameBarrageApplicationState = firstMethod {
+                    val gameBarrageApplicationState = firstMethodOrNull {
                         name = "getGameBarrageApplicationState"
-                    }.invoke<HashMap<String, String>>() ?: return@before
+                    }?.invoke<HashMap<String, String>>() ?: return@before
                     if (gameBarrageApplicationState.isEmpty() || gameBarrageApplicationState.size != set.size) {
                         set.forEachIndexed { _, s ->
                             if (!gameBarrageApplicationState.containsKey(s)) {
                                 gameBarrageApplicationState[s] = "1"
                             }
                         }
-                        firstMethod { name = "setGameBarrageApplicationState" }.invoke(
+                        firstMethodOrNull { name = "setGameBarrageApplicationState" }?.invoke(
                             gameBarrageApplicationState
                         )
                     }
                     result = gameBarrageApplicationState
                 }
             }
-            firstMethod { name = "getGameBarrageAppSwitchMap" }.hook {
+            firstMethodOrNull { name = "getGameBarrageAppSwitchMap" }?.hook {
                 before {
                     if (set.isEmpty()) return@before
 
                     val hashMap = java.util.HashMap<String, String>()
-                    val gameBarrageApplicationState = firstMethod {
+                    val gameBarrageApplicationState = firstMethodOrNull {
                         name = "getGameBarrageApplicationState"
-                    }.invoke<HashMap<String, String>>() ?: return@before
+                    }?.invoke<HashMap<String, String>>() ?: return@before
                     set.forEachIndexed { _, s ->
                         hashMap[s] = gameBarrageApplicationState.getOrDefault(s, "1")
                     }

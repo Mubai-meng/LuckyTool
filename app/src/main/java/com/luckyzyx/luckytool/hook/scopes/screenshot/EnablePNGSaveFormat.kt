@@ -39,7 +39,7 @@ class EnablePNGSaveFormat(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
                         }
                     }
                 }
-                firstMethod { returnType = classOf<Bitmap.CompressFormat>() }.hook {
+                firstMethodOrNull { returnType = classOf<Bitmap.CompressFormat>() }?.hook {
                     after {
                         result = when (result<Bitmap.CompressFormat>()) {
                             Bitmap.CompressFormat.JPEG -> Bitmap.CompressFormat.PNG

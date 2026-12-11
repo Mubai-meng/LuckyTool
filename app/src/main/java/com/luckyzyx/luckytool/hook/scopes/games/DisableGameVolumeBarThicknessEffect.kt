@@ -15,10 +15,10 @@ object DisableGameVolumeBarThicknessEffect : YukiBaseHooker() {
         //游戏内音量条的细条是它的静置形态，按键动作才把条放大，所以只堵动画入口没用（复位会重新变细）：
         //每次绘制前把几何量压到较宽的一侧，动画与复位怎么变，画出来的都是粗形态
         "business.module.volume.appearance.widget.GameVolumeSeekBar".toClass().resolve().apply {
-            firstMethod {
+            firstMethodOrNull {
                 name = "draw"
                 parameters(Canvas::class)
-            }.hook {
+            }?.hook {
                 before { runCatching { instance<View>().keepVolumeBarEnlarged() } }
             }
         }

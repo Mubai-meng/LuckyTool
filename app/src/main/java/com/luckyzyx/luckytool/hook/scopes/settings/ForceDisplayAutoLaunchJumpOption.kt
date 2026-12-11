@@ -10,7 +10,7 @@ object ForceDisplayAutoLaunchJumpOption : YukiBaseHooker() {
         //Source AutoLaunchMgrPreferenceController
         "com.oplus.settings.feature.appmanager.controller.AutoLaunchMgrPreferenceController".toClass()
             .resolve().apply {
-                firstMethod { name = "getAvailabilityStatus" }.intercept { 0 }
+                firstMethodOrNull { name = "getAvailabilityStatus" }?.intercept { 0 }
             }
     }
 }

@@ -53,7 +53,7 @@ class HookBatteryNotify(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
                 }.apply {
                     checkDataList("HookBatteryNotify HighPerformance")
                     single().className.toClass().resolve().apply {
-                        firstMethod { name = single().methodName;emptyParameters() }.intercept { null }
+                        firstMethodOrNull { name = single().methodName;emptyParameters() }?.intercept { null }
                     }
                 }
             }

@@ -13,7 +13,7 @@ object EnableXModeFeature : YukiBaseHooker() {
             "business.module.perfmode.CoolingBackClipHelper", //V8
             "business.module.perfmode.CoolingBackClipFeature" //V9.0.0
         ).toClass().resolve().apply {
-            firstMethod { parameterCount = 1;returnType = Any::class }.hook {
+            firstMethodOrNull { parameterCount = 1;returnType = Any::class }?.hook {
                 after {
                     result = true
                 }

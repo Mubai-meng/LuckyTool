@@ -33,7 +33,7 @@ class RemoveHoroscopePageInformationFlow(val dexKitBridge: DexKitBridge) : YukiB
             }
         }.apply {
             checkDataList("HoroscopeFragment")
-            singleOrNull()?.name?.toClass()?.resolve()?.firstMethod {
+            singleOrNull()?.name?.toClass()?.resolve()?.firstMethodOrNull {
                 name = "onViewCreated"
                 parameterCount = 2
             }?.hook {

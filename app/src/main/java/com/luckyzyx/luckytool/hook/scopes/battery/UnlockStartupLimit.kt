@@ -38,11 +38,11 @@ class UnlockStartupLimit(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
             }.apply {
                 checkDataList("UnlockStartupLimit")
                 single().className.toClass().resolve().apply {
-                    firstMethod {
+                    firstMethodOrNull {
                         name = single().methodName
                         emptyParameters()
                         returnType = Int::class
-                    }.intercept { 999 }
+                    }?.intercept { 999 }
                 }
             }
         }

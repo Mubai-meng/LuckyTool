@@ -14,17 +14,17 @@ object AllowUntrustedTouch : YukiBaseHooker() {
 
         //Source UntrustedTouchController
         "com.android.server.input.UntrustedTouchController".toClass().resolve().apply {
-            firstMethod { name = "isOplusTrustedApp" }.intercept { if (isEnable) true else proceed() }
-            firstMethod { name = "showTipsDialog" }.intercept { if (isEnable) null else proceed() }
+            firstMethodOrNull { name = "isOplusTrustedApp" }?.intercept { if (isEnable) true else proceed() }
+            firstMethodOrNull { name = "showTipsDialog" }?.intercept { if (isEnable) null else proceed() }
         }
         //Source WindowStateExtImpl
         "com.android.server.wm.WindowStateExtImpl".toClass().resolve().apply {
-            firstMethod { name = "isOplusTrustedWindow" }.intercept { if (isEnable) true else proceed() }
+            firstMethodOrNull { name = "isOplusTrustedWindow" }?.intercept { if (isEnable) true else proceed() }
         }
         if (SDK >= A14) return
         //Source InputManager
         "android.hardware.input.InputManager".toClass().resolve().apply {
-            firstMethod { name = "getBlockUntrustedTouchesMode" }.intercept { if (isEnable) 0 else proceed() }
+            firstMethodOrNull { name = "getBlockUntrustedTouchesMode" }?.intercept { if (isEnable) 0 else proceed() }
         }
     }
 }

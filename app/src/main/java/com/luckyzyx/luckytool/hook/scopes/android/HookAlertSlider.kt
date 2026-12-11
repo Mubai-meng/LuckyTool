@@ -10,19 +10,19 @@ object HookAlertSlider : YukiBaseHooker() {
     override fun onHook() {
         //Source AlertSliderAudioPolicy
         "com.android.server.audio.AlertSliderAudioPolicy".toClass().resolve().apply {
-            firstMethod { name = "setUp" }.hook {
+            firstMethodOrNull { name = "setUp" }?.hook {
                 before {
                     YLog.debug("${method.name} is call")
                     result = null
                 }
             }
-            firstMethod { name = "setMiddle" }.hook {
+            firstMethodOrNull { name = "setMiddle" }?.hook {
                 before {
                     YLog.debug("${method.name} is call")
                     result = null
                 }
             }
-            firstMethod { name = "setDown" }.hook {
+            firstMethodOrNull { name = "setDown" }?.hook {
                 before {
                     YLog.debug("${method.name} is call")
                     result = null

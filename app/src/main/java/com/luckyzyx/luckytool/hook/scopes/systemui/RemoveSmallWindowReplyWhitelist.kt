@@ -21,7 +21,7 @@ object RemoveSmallWindowReplyWhitelist : YukiBaseHooker() {
         override fun onHook() {
             //Source HeadsUpToZoomUtils
             "com.android.systemui.util.HeadsUpToZoomUtils".toClass().resolve().apply {
-                firstMethod { name { it.startsWith("isZoom") } }.intercept { true }
+                firstMethodOrNull { name { it.startsWith("isZoom") } }?.intercept { true }
             }
         }
     }
@@ -37,7 +37,7 @@ object RemoveSmallWindowReplyWhitelist : YukiBaseHooker() {
                 "com.oplusos.systemui.notification.base.BaseNotificationContentInflater", //C13
                 "com.oplus.systemui.statusbar.NotificationListenerExtImpl" //C14
             ).toClass().resolve().apply {
-                firstMethod { name = "showSmallWindowReply" }.hook {
+                firstMethodOrNull { name = "showSmallWindowReply" }?.hook {
                     before {
                         if (set.isEmpty()) return@before
                         val packName = firstArg().get<String>() ?: ""

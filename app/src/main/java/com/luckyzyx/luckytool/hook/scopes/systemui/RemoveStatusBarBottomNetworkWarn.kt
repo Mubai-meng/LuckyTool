@@ -25,8 +25,8 @@ object RemoveStatusBarBottomNetworkWarn : YukiBaseHooker() {
 
             //Source OplusQSSecurityController
             "com.oplus.systemui.qs.policy.OplusQSSecurityController".toClass().resolve().apply {
-                firstMethod { name = "showDeviceMonitoringDialog" }.intercept { if (removeMode == "1" || removeMode == "2") null else proceed() }
-                firstMethod { name = "handleRefreshState" }.intercept { if (removeMode == "2") null else proceed() }
+                firstMethodOrNull { name = "showDeviceMonitoringDialog" }?.intercept { if (removeMode == "1" || removeMode == "2") null else proceed() }
+                firstMethodOrNull { name = "handleRefreshState" }?.intercept { if (removeMode == "2") null else proceed() }
             }
         }
     }
@@ -38,11 +38,11 @@ object RemoveStatusBarBottomNetworkWarn : YukiBaseHooker() {
 
             //弹窗唯一入口：底部文案点击与开机广播都会走它，拦下后不再构建设备监控对话框
             "com.oplus.systemui.qs.policy.OplusQSSecurityViewInteractor".toClass().resolve().apply {
-                firstMethod { name = "showSecurityDialog" }.intercept { if (removeMode == "1" || removeMode == "2") null else proceed() }
+                firstMethodOrNull { name = "showSecurityDialog" }?.intercept { if (removeMode == "1" || removeMode == "2") null else proceed() }
             }
             //底部文案的可见性只由这个收集器写入，拦下后 qs_footer_security 一直是布局里的 GONE
             "com.oplus.systemui.qs.OplusQSBottomViewController".toClass().resolve().apply {
-                firstMethod { name = "collectSecurityVisible" }.intercept { if (removeMode == "2") null else proceed() }
+                firstMethodOrNull { name = "collectSecurityVisible" }?.intercept { if (removeMode == "2") null else proceed() }
             }
         }
     }
@@ -57,8 +57,8 @@ object RemoveStatusBarBottomNetworkWarn : YukiBaseHooker() {
                 "com.oplusos.systemui.qs.widget.OplusQSSecurityText", //C13
                 "com.oplus.systemui.qs.widget.OplusQSSecurityText" //C14
             ).toClass().resolve().apply {
-                firstMethod { name = "handleClick" }.intercept { if (removeMode == "1" || removeMode == "2") null else proceed() }
-                firstMethod { name = "handleRefreshState" }.intercept { if (removeMode == "2") null else proceed() }
+                firstMethodOrNull { name = "handleClick" }?.intercept { if (removeMode == "1" || removeMode == "2") null else proceed() }
+                firstMethodOrNull { name = "handleRefreshState" }?.intercept { if (removeMode == "2") null else proceed() }
             }
         }
     }

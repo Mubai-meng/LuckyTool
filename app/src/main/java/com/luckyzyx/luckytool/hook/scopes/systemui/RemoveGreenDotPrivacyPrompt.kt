@@ -13,12 +13,12 @@ object RemoveGreenDotPrivacyPrompt : YukiBaseHooker() {
             "com.oplusos.systemui.statusbar.events.ViewState", //C13
             "com.oplus.systemui.privacy.ViewState" //C14 C15
         ).toClass().resolve().apply {
-            firstMethod { name = "shouldShowDot" }.intercept { false }
+            firstMethodOrNull { name = "shouldShowDot" }?.intercept { false }
         }
 
         //Source ViewState
         "com.android.systemui.statusbar.events.ViewState".toClass().resolve().apply {
-            firstMethod { name = "shouldShowDot" }.intercept { false }
+            firstMethodOrNull { name = "shouldShowDot" }?.intercept { false }
         }
     }
 }

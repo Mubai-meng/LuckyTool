@@ -14,10 +14,10 @@ object RemoveWidgetsAddRequestWhitelist : YukiBaseHooker() {
         //Source WidgetControlHelper
         // 白名单判据类在 17.x 已被移除，存不存在就是两条实现的分界
         if ("com.android.launcher3.widget.WidgetControlHelper".toClassOrNull() != null) {
-            addItemActivity.firstMethod {
+            addItemActivity.firstMethodOrNull {
                 name = "isAllowedAddWidget"
                 parameterCount { it in 1..2 }
-            }.intercept { true }
+            }?.intercept { true }
             return
         }
         // 17.x 把白名单判定搬进了 SecurityPermission，桌面只负责向
@@ -29,10 +29,10 @@ object RemoveWidgetsAddRequestWhitelist : YukiBaseHooker() {
             addItemActivity.firstFieldOrNull { name = "mRequestType" }
                 ?: error("AddItemActivity 没有 mRequestType，白名单放行已无法区分请求类型")
         // 拦截器模式拿不到宿主实例上的 mRequestType，这里用经典模式在原实现跑完后改写返回值
-        addItemActivity.firstMethod {
+        addItemActivity.firstMethodOrNull {
             name = "getAddItemPermissionState"
             parameterCount = 1
-        }.hook {
+        }?.hook {
             after {
                 if (requestType.of(instance<Any>()).get<Int>() == 2 && result == 1) result = 2
             }

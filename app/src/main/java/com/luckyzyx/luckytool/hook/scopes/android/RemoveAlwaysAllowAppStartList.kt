@@ -17,7 +17,7 @@ object RemoveAlwaysAllowAppStartList : YukiBaseHooker() {
 
         dataChannel.wait<ArrayList<Int>>("remove_always_allow_app_start_list") {
             it.forEachIndexed { _, i ->
-                controller?.asResolver()?.firstMethod {
+                controller?.asResolver()?.firstMethodOrNull {
                     name = "onUserRemoved"
                     parameters(Int::class)
                 }?.invoke(i)
@@ -27,11 +27,11 @@ object RemoveAlwaysAllowAppStartList : YukiBaseHooker() {
 
         //Source OplusSecurityPermissionManager
         "com.android.server.am.OplusSecurityPermissionManager".toClass().resolve().apply {
-            firstMethod { name = "init" }.hook {
+            firstMethodOrNull { name = "init" }?.hook {
                 after {
                     controller =
-                        firstField { type = "com.android.server.am.OplusActivityStartController" }
-                            .of(instance).get()
+                        firstFieldOrNull { type = "com.android.server.am.OplusActivityStartController" }
+                            ?.of(instance)?.get()
                 }
             }
         }

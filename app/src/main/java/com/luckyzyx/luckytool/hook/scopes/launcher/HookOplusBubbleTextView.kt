@@ -25,10 +25,10 @@ class HookOplusBubbleTextView(val dexKitBridge: DexKitBridge) : YukiBaseHooker()
         //Source OplusBubbleTextView
         "com.android.launcher3.OplusBubbleTextView".toClass().resolve().apply {
             if (osCode < 26 && multiLine) {
-                firstMethod {
+                firstMethodOrNull {
                     name = "setMaxLines"
                     parameters(Int::class)
-                }.hook {
+                }?.hook {
                     before {
                         instance<TextView>().maxLines = 2
                         result = null

@@ -16,7 +16,7 @@ object VibrateWhenOpeningTheStatusBar : YukiBaseHooker() {
         ).toClass().resolve().apply {
             firstConstructor().hook {
                 after {
-                    firstField { name = "mVibrateOnOpening" }.of(instance).set(true)
+                    firstFieldOrNull { name = "mVibrateOnOpening" }?.of(instance)?.set(true)
                 }
             }
         }
@@ -38,7 +38,7 @@ object VibrateWhenOpeningTheStatusBar : YukiBaseHooker() {
         //Source PanelViewController -> config_vibrateOnIconAnimation
         "com.android.systemui.statusbar.phone.StatusBar".toClassOrNull()?.resolve()?.apply {
             firstFieldOrNull { name = "mVibrateOnOpening" }?.let {
-                firstMethod { name = "start" }.hook {
+                firstMethodOrNull { name = "start" }?.hook {
                     after {
                         it.copy().of(instance).set(true)
                     }

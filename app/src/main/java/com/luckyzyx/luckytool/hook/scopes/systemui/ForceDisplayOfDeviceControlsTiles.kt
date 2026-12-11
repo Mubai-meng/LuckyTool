@@ -15,7 +15,7 @@ object ForceDisplayOfDeviceControlsTiles : YukiBaseHooker() {
         //构造期定死并连带决定 controlsController 等 Optional 是否存在；
         //只拦 OplusDeviceControlsTile.isAvailable 会得到灰磁贴（状态位 state = 0，点击直接 return）
         "com.android.systemui.controls.dagger.ControlsModule".toClass().resolve().apply {
-            firstMethod { name = "providesControlsFeatureEnabled" }.intercept {
+            firstMethodOrNull { name = "providesControlsFeatureEnabled" }?.intercept {
                 true
             }
         }
@@ -27,7 +27,7 @@ object ForceDisplayOfDeviceControlsTiles : YukiBaseHooker() {
                 "com.android.systemui.qs.tiles.DeviceControlsTile", //C13
                 "com.oplus.systemui.qs.tiles.OplusDeviceControlsTile"
             ).toClass().resolve().apply {
-                firstMethod { name = "isAvailable" }.intercept {
+                firstMethodOrNull { name = "isAvailable" }?.intercept {
                     true
                 }
             }
@@ -36,7 +36,7 @@ object ForceDisplayOfDeviceControlsTiles : YukiBaseHooker() {
         //磁贴还要求「本机存在提供设备控制器的应用」（getHasControlsApps），一个都没有时同样是灰磁贴；
         //每次返回新的 AtomicBoolean，避免 onServicesUpdated 里的 compareAndSet 把它改回 false
         "com.android.systemui.qs.tiles.DeviceControlsTile".toClass().resolve().apply {
-            firstMethod { name = "getHasControlsApps" }.intercept {
+            firstMethodOrNull { name = "getHasControlsApps" }?.intercept {
                 AtomicBoolean(true)
             }
         }

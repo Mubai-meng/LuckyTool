@@ -40,13 +40,13 @@ object CustomNotificationBackgroundTransparency : YukiBaseHooker() {
         //Source OplusNotificationBackgroundView
         if (!isOld) OplusNotificationBackgroundView.toClass().resolve().apply {
             (firstMethodOrNull { name = "drawRegionBlur"; parameterCount = 2 }
-                ?: firstMethod { name = "draw"; parameterCount = 2 }).hook {
+                ?: firstMethodOrNull { name = "draw"; parameterCount = 2 })?.hook {
                 before {
                     if (customAlpha < 0) return@before
                     modifyNotifyPanelAlpha(instance(), lastArg().get<Drawable>())
                 }
             }
-            firstMethod { name = "draw"; parameterCount = 2; superclass() }.hook {
+            firstMethodOrNull { name = "draw"; parameterCount = 2; superclass() }?.hook {
                 before {
                     if (customAlpha < 0) return@before
                     modifyNotifyPanelAlpha(instance(), lastArg().get<Drawable>())
@@ -56,7 +56,7 @@ object CustomNotificationBackgroundTransparency : YukiBaseHooker() {
 
         //Source NotificationBackgroundView
         if (isOld) NotificationBackgroundView.toClass().resolve().apply {
-            firstMethod { name = "draw"; parameterCount = 2 }.hook {
+            firstMethodOrNull { name = "draw"; parameterCount = 2 }?.hook {
                 before {
                     modifyNotifyPanelAlpha(instance(), lastArg().get<Drawable>())
                 }
@@ -71,14 +71,14 @@ object CustomNotificationBackgroundTransparency : YukiBaseHooker() {
         //Source ExpandableNotificationRow
         "com.android.systemui.statusbar.notification.row.ExpandableNotificationRow".toClass()
             .resolve().apply {
-                firstMethod {
+                firstMethodOrNull {
                     name = "updateBackgroundForGroupState"
                     emptyParameters()
-                }.hook {
+                }?.hook {
                     before {
                         if (customAlpha < 0) return@before
-                        firstField { name = "mShowGroupBackgroundWhenExpanded" }.of(instance)
-                            .set(true)
+                        firstFieldOrNull { name = "mShowGroupBackgroundWhenExpanded" }?.of(instance)
+                            ?.set(true)
                     }
                 }
             }

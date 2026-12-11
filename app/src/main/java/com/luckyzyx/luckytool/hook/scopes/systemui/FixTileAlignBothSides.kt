@@ -28,9 +28,9 @@ object FixTileAlignBothSides : YukiBaseHooker() {
             //Sourcee QuickStatusBarHeader 竖屏溢出
             //Search quick_qs_panel -> qs_header_panel_side_padding 24dp
             "com.android.systemui.qs.QuickStatusBarHeader".toClass().resolve().apply {
-                firstMethod { name = "updateHeadersPadding" }.hook {
+                firstMethodOrNull { name = "updateHeadersPadding" }?.hook {
                     after {
-                        firstField { name = "mHeaderQsPanel" }.of(instance).get<LinearLayout>()
+                        firstFieldOrNull { name = "mHeaderQsPanel" }?.of(instance)?.get<LinearLayout>()
                             ?.apply {
                                 val qsHeaderPanelSidePadding = safeOfNull {
                                     resources.getDimensionPixelSize(
@@ -66,14 +66,14 @@ object FixTileAlignBothSides : YukiBaseHooker() {
                 "com.oplus.systemui.qs.OplusQSFragment", //C13
                 "com.oplus.systemui.qs.OplusQSImpl" //C14 C15
             ).toClass().resolve().apply {
-                firstMethod { name = "updateQsState" }.hook {
+                firstMethodOrNull { name = "updateQsState" }?.hook {
                     after {
-                        val qSFragmentHelper = QSFragmentHelperCls.resolve().firstMethod {
+                        val qSFragmentHelper = QSFragmentHelperCls.resolve().firstMethodOrNull {
                             name = "getInstance"
-                        }.invoke() ?: return@after
-                        qSFragmentHelper.asResolver().firstField {
+                        }?.invoke() ?: return@after
+                        qSFragmentHelper.asResolver().firstFieldOrNull {
                             name = "mQSPanelScrollView"
-                        }.get<ViewGroup>()?.apply {
+                        }?.get<ViewGroup>()?.apply {
                             getScreenOrientation(this) {
                                 if (it) setViewPadding(0)
                                 else {

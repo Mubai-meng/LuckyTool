@@ -15,7 +15,7 @@ object HookVoipRecorderService : YukiBaseHooker() {
     override fun onHook() {
         //Source OplusVoipRecorderService
         "com.oplus.audiomonitor.voiprecord.OplusVoipRecorderService".toClass().resolve().apply {
-            firstMethod { name = "onStartCommand" }.hook {
+            firstMethodOrNull { name = "onStartCommand" }?.hook {
                 before {
                     val service = instance<Service>()
                     val isSupport = SystemProperties.getBoolean(PROP, false)

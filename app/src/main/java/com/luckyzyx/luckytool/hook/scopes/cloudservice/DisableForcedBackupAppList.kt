@@ -33,12 +33,12 @@ object DisableForcedBackupAppList : YukiBaseHooker() {
         //Source BackupRestoreOptUiData
         "com.heytap.cloud.backuprestore.bswitch.bean.BackupRestoreOptUiData".toClass().resolve()
             .apply {
-                firstMethod { name = "getOptStyle" }.hook {
+                firstMethodOrNull { name = "getOptStyle" }?.hook {
                     before {
-                        val optId = firstField { name = "optId" }.of(instance).get<String>()
+                        val optId = firstFieldOrNull { name = "optId" }?.of(instance)?.get<String>()
                         if (optId == "backup_switch_key_third_app") {
-                            val style = switchStyle.asResolver().firstMethod { name = "getStyle" }
-                                .invoke()
+                            val style = switchStyle.asResolver().firstMethodOrNull { name = "getStyle" }
+                                ?.invoke()
                             result = style
                         }
                     }

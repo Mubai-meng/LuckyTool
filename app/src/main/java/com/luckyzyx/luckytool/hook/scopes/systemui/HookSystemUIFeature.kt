@@ -108,11 +108,11 @@ class HookSystemUIFeature(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
                 "com.oplusos.systemui.statusbar.feature.StatusBarFeatureOption", //C13
                 "com.oplusos.systemui.common.feature.StatusBarFeatureOption" //C14 C15
             ).toClass().resolve().apply {
-                firstMethod { name = "loadAppFeature" }.hook {
+                firstMethodOrNull { name = "loadAppFeature" }?.hook {
                     after {
-                        if (hideSignalLabels) firstField {
+                        if (hideSignalLabels) firstFieldOrNull {
                             name = "isSystemUiExpSignalUi"
-                        }.set(true)
+                        }?.set(true)
                     }
                 }
             }
@@ -207,9 +207,9 @@ class HookSystemUIFeature(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
                 }.hookAll {
                     after {
                         val flag = firstArg().get() ?: return@after
-                        val key = flag.asResolver().firstField { name = "name" }.get<String>()
+                        val key = flag.asResolver().firstFieldOrNull { name = "name" }?.get<String>()
                         val namespace =
-                            flag.asResolver().firstField { name = "namespace" }.get<String>()
+                            flag.asResolver().firstFieldOrNull { name = "namespace" }?.get<String>()
 //                        YLog.debug("${method.name}(${method.parameterTypes.firstOrNull()?.simpleName}) -> $key | $namespace : $result")
 //                        when (key) {
 //                            "charging_ripple" -> result = true

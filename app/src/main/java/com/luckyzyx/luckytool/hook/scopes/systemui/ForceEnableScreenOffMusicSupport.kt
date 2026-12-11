@@ -14,27 +14,27 @@ object ForceEnableScreenOffMusicSupport : YukiBaseHooker() {
     override fun onHook() {
         val statisticUtil = VariousClass(
             "com.oplusos.systemui.notification.util.NotificationStatisticUtil",  //C13
-            "com.oplus.systemui.aod.mediapanel.util.AodMediaStatisticUtil"  //C14
+            "com.oplus.systemui.notification.mediapanel.util.AodMediaStatisticUtil"  //C14
         )
 
         //Source OplusBlackScreenGestureControllExImpl
         VariousClass(
-            "com.oplus.systemui.keyguard.OplusBlackScreenGestureControllExImpl", //C13
+            "com.oplus.systemui.keyguard.gesture.OplusBlackScreenGestureControllExImpl", //C13
             "com.oplus.systemui.keyguard.gesture.OplusBlackScreenGestureControllExImpl" //C14
         ).toClass().resolve().apply {
             (firstMethodOrNull { name = "resetAodMediaSupportConfig" }
-                ?: firstMethod { name = "init" }).hook {
+                ?: firstMethodOrNull { name = "init" })?.hook {
                 after {
-                    val context = firstField { name = "mContext" }.of(instance).get<Context>()
+                    val context = firstFieldOrNull { name = "mContext" }?.of(instance)?.get<Context>()
                         ?: return@after
                     SettingsUtils.putIntForUser(
                         classOf<Settings.Secure>(), context.contentResolver,
                         "aod_media_support", 1, 0
                     )
-                    statisticUtil.toClass().resolve().firstMethod {
+                    statisticUtil.toClass().resolve().firstMethodOrNull {
                         name = "setAodMediaSupport"
                         parameterCount = 1
-                    }.invoke(true)
+                    }?.invoke(true)
                 }
             }
         }

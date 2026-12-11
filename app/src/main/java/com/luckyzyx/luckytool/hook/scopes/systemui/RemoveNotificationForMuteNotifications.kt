@@ -13,7 +13,7 @@ object RemoveNotificationForMuteNotifications : YukiBaseHooker() {
             "com.oplusos.systemui.statusbar.controller.NoDisturbController",
             "com.oplus.systemui.statusbar.controller.NoDisturbController" //C14
         ).toClass().resolve().apply {
-            firstMethod { name = "checkBlockBannerStatus" }.intercept { false }
+            firstMethodOrNull { name = "checkBlockBannerStatus" }?.intercept { false }
         }
     }
 }

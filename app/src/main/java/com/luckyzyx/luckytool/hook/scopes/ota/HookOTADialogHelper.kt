@@ -38,10 +38,10 @@ class HookOTADialogHelper(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
                 checkDataList("AutoDownloadDialog")
 
                 single().className.toClass().resolve().apply {
-                    firstMethod {
+                    firstMethodOrNull {
                         name = single().methodName
                         returnType = Void.TYPE
-                    }.intercept { null }
+                    }?.intercept { null }
                 }
             }
         }

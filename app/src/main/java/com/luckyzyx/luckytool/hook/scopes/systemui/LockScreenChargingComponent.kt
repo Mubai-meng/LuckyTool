@@ -128,10 +128,10 @@ object LockScreenChargingComponent : YukiBaseHooker() {
 
         private fun technologyTextOf(view: Any): String {
             val resolver = view.asResolver()
-            val isWirelessCharge = resolver.firstField { name = "isWirelessCharge" }
-                .get<Boolean>() ?: false
-            val chargerTechnology = resolver.firstField { name = "chargerTechnology" }
-                .get<Int>() ?: -1
+            val isWirelessCharge = resolver.firstFieldOrNull { name = "isWirelessCharge" }
+                ?.get<Boolean>() ?: false
+            val chargerTechnology = resolver.firstFieldOrNull { name = "chargerTechnology" }
+                ?.get<Int>() ?: -1
             val chargeInfo = getChargeInfo()
             val fastChgType = chargeInfo.getIntProperty("usb_fast_chg_type", 0)
             val pps = chargeInfo.getIntProperty("battery_ppschg_ing", 0)
@@ -212,7 +212,7 @@ object LockScreenChargingComponent : YukiBaseHooker() {
 
             //Source ChargingLevelAndLogoView
             ChargeLevelAndLogoView.resolve().apply {
-                firstMethod { name = "showCNChargeTechLogo" }.hook {
+                firstMethodOrNull { name = "showCNChargeTechLogo" }?.hook {
                     before {
                         result = when (textLogo) {
                             "1" -> true
@@ -223,11 +223,11 @@ object LockScreenChargingComponent : YukiBaseHooker() {
                 }
                 if (hasUpdateChargeTechImage) {
                     //排在原实现之后: 取官方技术图标的尺寸, 名称按同样大小绘制, 这一行才不会因为名称长短变形
-                    firstMethod { name = "updateChargeTechImage" }.hook {
+                    firstMethodOrNull { name = "updateChargeTechImage" }?.hook {
                         after {
                             if (!drawTechnology) return@after
                             val chargeTechLogo =
-                                firstField { name = "chargeTechLogo" }.of(instance).get<ImageView>()
+                                firstFieldOrNull { name = "chargeTechLogo" }?.of(instance)?.get<ImageView>()
                                     ?: return@after
                             chargeTechLogo.setTechnologyText(
                                 instance<ViewGroup>().context, technologyTextOf(instance)
@@ -235,30 +235,30 @@ object LockScreenChargingComponent : YukiBaseHooker() {
                         }
                     }
                 }
-                firstMethod { name = "updateChargeAnim" }.hook {
+                firstMethodOrNull { name = "updateChargeAnim" }?.hook {
                     after {
                         val oplusChargeInfo = args.firstOrNull {
                             it?.javaClass?.simpleName == "OplusChargeInfo"
                         } ?: return@after
                         if (showWattage || drawTechnology) {
-                            firstField { name = "techWattageLayout" }.of(instance)
-                                .get<View>()?.isVisible = true
+                            firstFieldOrNull { name = "techWattageLayout" }?.of(instance)
+                                ?.get<View>()?.isVisible = true
                         }
 
                         if (showWattage && !hasShowWattage) {
                             val chargeWattageView =
-                                firstField { name = "chargeWattage" }.of(instance).get<TextView>()
+                                firstFieldOrNull { name = "chargeWattage" }?.of(instance)?.get<TextView>()
                                     ?.apply {
                                         isVisible = true
                                         gravity = Gravity.CENTER
                                         setPadding(paddingLeft, paddingTop, paddingRight, 3)
                                     }
-                            val cpaWattage = oplusChargeInfo.asResolver().firstMethod {
+                            val cpaWattage = oplusChargeInfo.asResolver().firstMethodOrNull {
                                 name = "getChargeWattageOrigin"
-                            }.invoke<Int>() ?: 0
-                            val wattage = oplusChargeInfo.asResolver().firstMethod {
+                            }?.invoke<Int>() ?: 0
+                            val wattage = oplusChargeInfo.asResolver().firstMethodOrNull {
                                 name = "getChargeWattage"
-                            }.invoke<String>()?.toIntOrNull()
+                            }?.invoke<String>()?.toIntOrNull()
 
                             //记录当前视图, 供广播直接刷新
                             currentWattageView = WeakReference(chargeWattageView)
@@ -268,7 +268,7 @@ object LockScreenChargingComponent : YukiBaseHooker() {
                         //宿主没有 updateChargeTechImage 时 (旧版 C15/C16) 只能在这里兜底, 每帧都会走到
                         if (drawTechnology && !hasUpdateChargeTechImage) {
                             val chargeTechLogo =
-                                firstField { name = "chargeTechLogo" }.of(instance).get<ImageView>()
+                                firstFieldOrNull { name = "chargeTechLogo" }?.of(instance)?.get<ImageView>()
                             chargeTechLogo?.isVisible = true
                             chargeTechLogo?.setTechnologyText(
                                 instance<ViewGroup>().context, technologyTextOf(instance)
@@ -278,25 +278,25 @@ object LockScreenChargingComponent : YukiBaseHooker() {
                         //只在技术文案被替换成文字时对齐: 官方技术图标 (如 78x12dp 的超快充矢量图) 比瓦数白底宽得多,
                         //强行等宽会把白色背景撑开, 所以保留宿主自己的宽度
                         if (drawTechnology) {
-                            firstField { name = "chargeWattage" }.of(instance).get<TextView>()
+                            firstFieldOrNull { name = "chargeWattage" }?.of(instance)?.get<TextView>()
                                 ?.matchTechWidth(
-                                    firstField { name = "chargeTechLogo" }.of(instance)
-                                        .get<ImageView>()
+                                    firstFieldOrNull { name = "chargeTechLogo" }?.of(instance)
+                                        ?.get<ImageView>()
                                 )
                         }
                     }
                 }
-                firstMethod { name = "updateAllIconAndBg" }.hook {
+                firstMethodOrNull { name = "updateAllIconAndBg" }?.hook {
                     before {
-                        if (showWattage) firstField { name = "isShowWattage" }.of(instance)
-                            .set(true)
+                        if (showWattage) firstFieldOrNull { name = "isShowWattage" }?.of(instance)
+                            ?.set(true)
                     }
                     //官方技术图标在这里重设 (os15_charge_tech_* 矢量图), 排在后面按它的尺寸重画名称:
                     //updateChargeTechImage 没被调用或排在它之前时, 名称也不会被官方图标盖掉
                     after {
                         if (!drawTechnology) return@after
                         val chargeTechLogo =
-                            firstField { name = "chargeTechLogo" }.of(instance).get<ImageView>()
+                            firstFieldOrNull { name = "chargeTechLogo" }?.of(instance)?.get<ImageView>()
                                 ?: return@after
                         chargeTechLogo.setTechnologyText(
                             instance<ViewGroup>().context, technologyTextOf(instance)
@@ -319,36 +319,36 @@ object LockScreenChargingComponent : YukiBaseHooker() {
                         }
                     }
                 } ?: run {
-                    firstMethod { name = "updateTextLogo" }.hook {
+                    firstMethodOrNull { name = "updateTextLogo" }?.hook {
                         before {
                             when (textLogo) {
-                                "1" -> firstField { name = "currentLocale" }.of(instance)
-                                    .set("zh-CN")
+                                "1" -> firstFieldOrNull { name = "currentLocale" }?.of(instance)
+                                    ?.set("zh-CN")
 
-                                "2" -> firstField { name = "currentLocale" }.of(instance).set("")
+                                "2" -> firstFieldOrNull { name = "currentLocale" }?.of(instance)?.set("")
                                 else -> return@before
                             }
                         }
                     }
                 }
-                firstMethod { name = "updateChargeAnim" }.hook {
+                firstMethodOrNull { name = "updateChargeAnim" }?.hook {
                     after {
                         val oplusChargeInfo = lastArg().get() ?: return@after
 
                         if (showRealTech || showWattage) {
-                            firstField { name = "chargeWattageLayout" }.of(instance)
-                                .get<View>()?.isVisible = true
+                            firstFieldOrNull { name = "chargeWattageLayout" }?.of(instance)
+                                ?.get<View>()?.isVisible = true
                         }
 
                         if (showRealTech && !hasTechnologyStrForFrameCharge) {
                             val textLogoView =
-                                firstField { name = "textLogo" }.of(instance).get<TextView>()
-                            val isWirelessCharge = oplusChargeInfo.asResolver().firstMethod {
+                                firstFieldOrNull { name = "textLogo" }?.of(instance)?.get<TextView>()
+                            val isWirelessCharge = oplusChargeInfo.asResolver().firstMethodOrNull {
                                 name = "isWirelessCharge"
-                            }.invoke<Boolean>() ?: false
-                            val chargerTechnology = oplusChargeInfo.asResolver().firstMethod {
+                            }?.invoke<Boolean>() ?: false
+                            val chargerTechnology = oplusChargeInfo.asResolver().firstMethodOrNull {
                                 name = "getChargerTechnology"
-                            }.invoke<Int>() ?: 0
+                            }?.invoke<Int>() ?: 0
                             val chargeInfo = getChargeInfo()
                             val usbFastChgType = chargeInfo.getIntProperty("usb_fast_chg_type", 0)
                             val ppsMode = chargeInfo.getIntProperty("battery_ppschg_ing", 0)
@@ -361,13 +361,13 @@ object LockScreenChargingComponent : YukiBaseHooker() {
 
                         if (showWattage && !hasShowWattageForFrameCharge) {
                             val chargeWattageView =
-                                firstField { name = "chargeWattage" }.of(instance).get<TextView>()
-                            val cpaWattage = oplusChargeInfo.asResolver().firstMethod {
+                                firstFieldOrNull { name = "chargeWattage" }?.of(instance)?.get<TextView>()
+                            val cpaWattage = oplusChargeInfo.asResolver().firstMethodOrNull {
                                 name = "getChargeWattageOrigin"
-                            }.invoke<Int>() ?: 0
-                            val wattage = oplusChargeInfo.asResolver().firstMethod {
+                            }?.invoke<Int>() ?: 0
+                            val wattage = oplusChargeInfo.asResolver().firstMethodOrNull {
                                 name = "getChargeWattage"
-                            }.invoke<String>()?.toIntOrNull()
+                            }?.invoke<String>()?.toIntOrNull()
                             //记录当前视图, 供广播直接刷新
                             currentWattageView = WeakReference(chargeWattageView)
                             chargeWattageView?.isVisible = true
@@ -376,9 +376,9 @@ object LockScreenChargingComponent : YukiBaseHooker() {
 
                         //同 ChargeLevelAndLogoView: 只有技术文案换成文字时才对齐宽度
                         if (showRealTech) {
-                            firstField { name = "chargeWattage" }.of(instance).get<TextView>()
+                            firstFieldOrNull { name = "chargeWattage" }?.of(instance)?.get<TextView>()
                                 ?.matchTechWidth(
-                                    firstField { name = "textLogo" }.of(instance).get<TextView>()
+                                    firstFieldOrNull { name = "textLogo" }?.of(instance)?.get<TextView>()
                                 )
                         }
                     }
@@ -387,19 +387,19 @@ object LockScreenChargingComponent : YukiBaseHooker() {
 
             //Source OplusChargeAnimImpl -> ChargeUtil
             ChargeUtilCLazz.resolve().apply {
-                firstMethod {
+                firstMethodOrNull {
 //                    name = "getChargeLevelTypeFace"
 //                    name = "getSansTypeFace"
                     parameters(Context::class)
                     returnType = Typeface::class
-                }.hook {
+                }?.hook {
                     after {
                         if (!userTypeface) return@after
                         result = Typeface.DEFAULT_BOLD
                     }
                 }
                 if (hasShowWattage) {
-                    firstMethod { name = "getShowWattage"; parameterCount = 3 }.hook {
+                    firstMethodOrNull { name = "getShowWattage"; parameterCount = 3 }?.hook {
                         before {
                             if (!showWattage) return@before
                             val cpaWattage = firstArg().get<Int>() ?: 0
@@ -422,16 +422,16 @@ object LockScreenChargingComponent : YukiBaseHooker() {
                     }
                 }
                 if (hasTechnologyStrForFrameCharge) {
-                    firstMethod { name = "getTechnologyStrForFrameCharge" }.hook {
+                    firstMethodOrNull { name = "getTechnologyStrForFrameCharge" }?.hook {
                         before {
                             if (!showRealTech) return@before
                             val oplusChargeInfo = lastArg().get() ?: return@before
-                            val isWirelessCharge = oplusChargeInfo.asResolver().firstMethod {
+                            val isWirelessCharge = oplusChargeInfo.asResolver().firstMethodOrNull {
                                 name = "isWirelessCharge"
-                            }.invoke<Boolean>() ?: false
-                            val chargerTechnology = oplusChargeInfo.asResolver().firstMethod {
+                            }?.invoke<Boolean>() ?: false
+                            val chargerTechnology = oplusChargeInfo.asResolver().firstMethodOrNull {
                                 name = "getChargerTechnology"
-                            }.invoke<Int>() ?: 0
+                            }?.invoke<Int>() ?: 0
 
                             val chargeInfo = getChargeInfo()
                             val usbFastChgType = chargeInfo.getIntProperty("usb_fast_chg_type", 0)
@@ -539,7 +539,7 @@ object LockScreenChargingComponent : YukiBaseHooker() {
 
             //Source ChargingLevelAndLogoView
             ChargeLevelAndLogoView.toClass().resolve().apply {
-                firstMethod { parameters(Typeface::class) }.hook {
+                firstMethodOrNull { parameters(Typeface::class) }?.hook {
                     after {
                         if (!userTypeface) return@after
                         instance<LinearLayout>().allViews.forEach {
@@ -549,7 +549,7 @@ object LockScreenChargingComponent : YukiBaseHooker() {
                         }
                     }
                 }
-                firstMethod { name = "showTextLogo" }.hook {
+                firstMethodOrNull { name = "showTextLogo" }?.hook {
                     before {
                         result = when (textLogo) {
                             "1" -> true
@@ -562,30 +562,30 @@ object LockScreenChargingComponent : YukiBaseHooker() {
 
             //Source OplusChargeAnimImpl -> ChargeUtil
             ChargeUtil.toClass().resolve().apply {
-                firstMethod { name = "showWattage" }.hook {
+                firstMethodOrNull { name = "showWattage" }?.hook {
                     before {
                         if (!showWattage) return@before
                         val chargeInfoObserver = firstArg().get() ?: return@before
-                        val getChargeWattage = chargeInfoObserver.asResolver().firstMethod {
+                        val getChargeWattage = chargeInfoObserver.asResolver().firstMethodOrNull {
                             name = "getChargeWattage"; emptyParameters()
-                        }.invoke<String>()?.toIntOrNull() ?: return@before
+                        }?.invoke<String>()?.toIntOrNull() ?: return@before
                         if (getChargeWattage != 0) result = true
                     }
                 }
-                firstMethod { name = "showTechnology" }.intercept { if (showRealTech) true else proceed() }
+                firstMethodOrNull { name = "showTechnology" }?.intercept { if (showRealTech) true else proceed() }
                 firstMethodOrNull { name = "getTechnologyStr" }?.hook {
                     before {
                         if (!showRealTech) return@before
                         val chargeInfoObserver = lastArg().get() ?: return@before
-                        val technology = chargeInfoObserver.asResolver().firstMethod {
+                        val technology = chargeInfoObserver.asResolver().firstMethodOrNull {
                             name = "getmChargerTechnology"
-                        }.invoke<Int>() ?: return@before
-                        val ppsMode = chargeInfoObserver.asResolver().firstMethod {
+                        }?.invoke<Int>() ?: return@before
+                        val ppsMode = chargeInfoObserver.asResolver().firstMethodOrNull {
                             name = "getmPpsState"
-                        }.invoke<Int>() ?: return@before
-                        val ismIsWirelessCharge = chargeInfoObserver.asResolver().firstMethod {
+                        }?.invoke<Int>() ?: return@before
+                        val ismIsWirelessCharge = chargeInfoObserver.asResolver().firstMethodOrNull {
                             name = "ismIsWirelessCharge"
-                        }.invoke<Boolean>() ?: return@before
+                        }?.invoke<Boolean>() ?: return@before
                         result = BatteryControllerUtils(hostClassLoader!!).getTechnologyNameOld(
                             technology, ppsMode, ismIsWirelessCharge
                         )
@@ -599,15 +599,15 @@ object LockScreenChargingComponent : YukiBaseHooker() {
                     before {
                         if (!showRealTech) return@before
                         val chargeInfoObserver = lastArg().get() ?: return@before
-                        val technology = chargeInfoObserver.asResolver().firstMethod {
+                        val technology = chargeInfoObserver.asResolver().firstMethodOrNull {
                             name = "getmChargerTechnology"
-                        }.invoke<Int>() ?: return@before
-                        val ppsMode = chargeInfoObserver.asResolver().firstMethod {
+                        }?.invoke<Int>() ?: return@before
+                        val ppsMode = chargeInfoObserver.asResolver().firstMethodOrNull {
                             name = "getmPpsState"
-                        }.invoke<Int>() ?: return@before
-                        val ismIsWirelessCharge = chargeInfoObserver.asResolver().firstMethod {
+                        }?.invoke<Int>() ?: return@before
+                        val ismIsWirelessCharge = chargeInfoObserver.asResolver().firstMethodOrNull {
                             name = "ismIsWirelessCharge"
-                        }.invoke<Boolean>() ?: return@before
+                        }?.invoke<Boolean>() ?: return@before
                         result = BatteryControllerUtils(hostClassLoader!!).getTechnologyNameOld(
                             technology, ppsMode, ismIsWirelessCharge
                         )
@@ -617,19 +617,19 @@ object LockScreenChargingComponent : YukiBaseHooker() {
 
             //Source OplusChargeAnimFlavorOneImpl
             OplusChargeAnimFlavorOneImpl.toClassOrNull()?.resolve()?.apply {
-                firstMethod { name = "getTechnologyStr" }.hook {
+                firstMethodOrNull { name = "getTechnologyStr" }?.hook {
                     before {
                         if (!showRealTech) return@before
                         val chargeInfoObserver = firstArg().get() ?: return@before
-                        val technology = chargeInfoObserver.asResolver().firstMethod {
+                        val technology = chargeInfoObserver.asResolver().firstMethodOrNull {
                             name = "getmChargerTechnology"
-                        }.invoke<Int>() ?: return@before
-                        val ppsMode = chargeInfoObserver.asResolver().firstMethod {
+                        }?.invoke<Int>() ?: return@before
+                        val ppsMode = chargeInfoObserver.asResolver().firstMethodOrNull {
                             name = "getmPpsState"
-                        }.invoke<Int>() ?: return@before
-                        val ismIsWirelessCharge = chargeInfoObserver.asResolver().firstMethod {
+                        }?.invoke<Int>() ?: return@before
+                        val ismIsWirelessCharge = chargeInfoObserver.asResolver().firstMethodOrNull {
                             name = "ismIsWirelessCharge"
-                        }.invoke<Boolean>() ?: return@before
+                        }?.invoke<Boolean>() ?: return@before
                         result = BatteryControllerUtils(hostClassLoader!!).getTechnologyNameOld(
                             technology, ppsMode, ismIsWirelessCharge
                         )
@@ -639,7 +639,7 @@ object LockScreenChargingComponent : YukiBaseHooker() {
 
             //Source ChargeLevelAndLogoFlavorOneView
             ChargeLevelAndLogoFlavorOneView.toClassOrNull()?.resolve()?.apply {
-                firstMethod { parameters(Typeface::class) }.hook {
+                firstMethodOrNull { parameters(Typeface::class) }?.hook {
                     after {
                         if (!userTypeface) return@after
                         instance<LinearLayout>().allViews.forEach {
@@ -649,7 +649,7 @@ object LockScreenChargingComponent : YukiBaseHooker() {
                         }
                     }
                 }
-                firstMethod { name = "showTextLogo" }.hook {
+                firstMethodOrNull { name = "showTextLogo" }?.hook {
                     before {
                         result = when (textLogo) {
                             "1" -> true
@@ -695,7 +695,7 @@ object LockScreenChargingComponent : YukiBaseHooker() {
             //Source ChargingLevelAndLogoView
             "com.oplusos.systemui.keyguard.charginganim.siphonanim.ChargingLevelAndLogoView".toClass()
                 .resolve().apply {
-                    firstMethod { name = "updatePowerFormat" }.hook {
+                    firstMethodOrNull { name = "updatePowerFormat" }?.hook {
                         after {
                             if (!userTypeface) return@after
                             instance<LinearLayout>().allViews.forEach {
@@ -705,7 +705,7 @@ object LockScreenChargingComponent : YukiBaseHooker() {
                             }
                         }
                     }
-                    firstMethod { name = "showTextLogo" }.hook {
+                    firstMethodOrNull { name = "showTextLogo" }?.hook {
                         before {
                             if (warpCharge != "2") return@before
                             result = when (textLogo) {
@@ -715,15 +715,15 @@ object LockScreenChargingComponent : YukiBaseHooker() {
                             }
                         }
                     }
-                    firstMethod { name = "updateLogoResource" }.hook {
+                    firstMethodOrNull { name = "updateLogoResource" }?.hook {
                         after {
                             if (warpCharge != "2" || !showRealTech) return@after
                             val context = instance<View>().context
                             val showText =
-                                firstMethod { name = "showTextLogo" }.of(instance).invoke<Boolean>()
+                                firstMethodOrNull { name = "showTextLogo" }?.of(instance)?.invoke<Boolean>()
                                     ?: return@after
                             val mTextLogo =
-                                firstField { name = "mTextLogo" }.of(instance).get<TextView>()
+                                firstFieldOrNull { name = "mTextLogo" }?.of(instance)?.get<TextView>()
                                     ?: return@after
                             if (showText) mTextLogo.text =
                                 BatteryControllerUtils(hostClassLoader!!).let {
@@ -738,13 +738,13 @@ object LockScreenChargingComponent : YukiBaseHooker() {
                 }
 
             //Source ChargingAnimationImpl
-            "com.oplusos.systemui.keyguard.charginganim.ChargingAnimationImpl".toClass().resolve()
+            "com.oplus.systemui.keyguard.charginganim.ChargingAnimationImpl".toClass().resolve()
                 .apply {
-                    firstMethod { name = "isMaxWattageMatchs" }.hook {
+                    firstMethodOrNull { name = "isMaxWattageMatchs" }?.hook {
                         before {
                             if (warpCharge != "2") return@before
                             val mChargerWattage =
-                                firstField { name = "mChargerWattage" }.of(instance).get<Int>()
+                                firstFieldOrNull { name = "mChargerWattage" }?.of(instance)?.get<Int>()
                             if (showWattage && (mChargerWattage != 0)) result = true
                         }
                     }
@@ -753,7 +753,7 @@ object LockScreenChargingComponent : YukiBaseHooker() {
             //Source ChargingLevelAndLogoViewForFlavorOneVfx
             "com.oplusos.systemui.keyguard.charginganim.siphonanim.flavorone.ChargingLevelAndLogoViewForFlavorOneVfx".toClassOrNull()
                 ?.resolve()?.apply {
-                    firstMethod { name = "setTypeface" }.hook {
+                    firstMethodOrNull { name = "setTypeface" }?.hook {
                         after {
                             if (!userTypeface) return@after
                             instance<LinearLayout>().allViews.forEach {
@@ -763,7 +763,7 @@ object LockScreenChargingComponent : YukiBaseHooker() {
                             }
                         }
                     }
-                    firstMethod { name = "showTextLogo" }.hook {
+                    firstMethodOrNull { name = "showTextLogo" }?.hook {
                         before {
                             if (warpCharge != "2") return@before
                             result = when (textLogo) {
@@ -773,15 +773,15 @@ object LockScreenChargingComponent : YukiBaseHooker() {
                             }
                         }
                     }
-                    firstMethod { name = "updateLogoResource" }.hook {
+                    firstMethodOrNull { name = "updateLogoResource" }?.hook {
                         after {
                             if (warpCharge != "2" || !showRealTech) return@after
                             val context = instance<View>().context
                             val showText =
-                                firstMethod { name = "showTextLogo" }.of(instance).invoke<Boolean>()
+                                firstMethodOrNull { name = "showTextLogo" }?.of(instance)?.invoke<Boolean>()
                                     ?: return@after
                             val mTextLogo =
-                                firstField { name = "mTextLogo" }.of(instance).get<TextView>()
+                                firstFieldOrNull { name = "mTextLogo" }?.of(instance)?.get<TextView>()
                                     ?: return@after
                             if (showText) mTextLogo.text =
                                 BatteryControllerUtils(hostClassLoader!!).let {
@@ -819,7 +819,7 @@ object LockScreenChargingComponent : YukiBaseHooker() {
             //Source ChargingLevelAndLogoView
             "com.oplusos.systemui.keyguard.charginganim.siphonanim.ChargingLevelAndLogoView".toClass()
                 .resolve().apply {
-                    firstMethod { name = "updatePowerFormat" }.hook {
+                    firstMethodOrNull { name = "updatePowerFormat" }?.hook {
                         after {
                             if (!userTypeface) return@after
                             instance<LinearLayout>().allViews.forEach {
@@ -841,9 +841,9 @@ object LockScreenChargingComponent : YukiBaseHooker() {
                 }
 
             //Source ChargingAnimationImpl
-            "com.oplusos.systemui.keyguard.charginganim.ChargingAnimationImpl".toClass().resolve()
+            "com.oplus.systemui.keyguard.charginganim.ChargingAnimationImpl".toClass().resolve()
                 .apply {
-                    firstMethod { name = "isSupportShowWattage" }.intercept { if (showWattage) true else proceed() }
+                    firstMethodOrNull { name = "isSupportShowWattage" }?.intercept { if (showWattage) true else proceed() }
                 }
         }
     }

@@ -94,8 +94,8 @@ object EnableRunInBackground : YukiBaseHooker() {
                     .toClassOrNull()?.resolve()
             helper?.firstMethodOrNull { name = "loadTools" }?.intercept {
                 proceed()
-                val context = helper.firstField { type = Context::class; superclass() }
-                    .of(instance).get<Context>() ?: return@intercept null
+                val context = helper.firstFieldOrNull { type = Context::class; superclass() }
+                    ?.of(instance)?.get<Context>() ?: return@intercept null
                 val targetTool = tool.createInstance(context, isPublic = false)
                 //put 只在有 loadTools 的版本里才有，取不到就说明这个版本的工具表不靠它
                 helper.firstMethodOrNull { name = "put" }?.of(instance)?.invoke(targetTool)

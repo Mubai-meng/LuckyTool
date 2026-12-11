@@ -15,28 +15,28 @@ object FixRecordCallsOnThirdPartyAppsError : YukiBaseHooker() {
         //Source com.oplus.audio.effectcenter.manager.SpatializerManager
         "com.oplus.audio.effectcenter.manager.SpatializerManager".toClassOrNull()?.resolve()
             ?.apply {
-                firstMethod { name = "setSpkVolParam" }.hook {
+                firstMethodOrNull { name = "setSpkVolParam" }?.hook {
                     before {
                         val level = firstArg().get<Int>() ?: 0
-                        val mSpatializerMode = firstField {
+                        val mSpatializerMode = firstFieldOrNull {
                             name = "mSpatializerMode"
-                        }.of(instance).get<AtomicBoolean>() ?: return@before
-                        val mSpatializerSpkVol = firstField {
+                        }?.of(instance)?.get<AtomicBoolean>() ?: return@before
+                        val mSpatializerSpkVol = firstFieldOrNull {
                             name = "mSpatializerSpkVol"
-                        }.of(instance).get<AtomicInteger>() ?: return@before
-                        val mSpatDeviceManager = firstField {
+                        }?.of(instance)?.get<AtomicInteger>() ?: return@before
+                        val mSpatDeviceManager = firstFieldOrNull {
                             name = "mSpatDeviceManager"
-                        }.of(instance).get() ?: return@before
-                        val getDeviceForMusicStream = mSpatDeviceManager.asResolver().firstMethod {
+                        }?.of(instance)?.get() ?: return@before
+                        val getDeviceForMusicStream = mSpatDeviceManager.asResolver().firstMethodOrNull {
                             name = "getDeviceForMusicStream"
-                        }.invoke<Int>() ?: return@before
+                        }?.invoke<Int>() ?: return@before
                         if (level == mSpatializerSpkVol.get()) return@before
                         if (getDeviceForMusicStream != 2 && mSpatializerMode.get()) return@before
-                        val index = SpatializerDefine.toClass().resolve().firstField {
+                        val index = SpatializerDefine.toClass().resolve().firstFieldOrNull {
                             name = "PARAM_SET_SPAT_VOLUME_INDEX"
-                        }.get<Int>()
-                        firstMethod { name = "setParameterImp";parameterCount = 3 }.of(instance)
-                            .invoke(index, level, mSpatializerSpkVol.get())
+                        }?.get<Int>()
+                        firstMethodOrNull { name = "setParameterImp";parameterCount = 3 }?.of(instance)
+                            ?.invoke(index, level, mSpatializerSpkVol.get())
                         result = null
                     }
                 }

@@ -15,7 +15,7 @@ object DisableSettingOtgAutoOff : YukiBaseHooker() {
             "com.oplus.settings.feature.othersettings.controller.OtgConnectionOpenedPreferenceController",  //C14
             "com.oplus.settings.feature.spfunction.OtgConnectionOpenedPreferenceController"  //C14.1 C15
         ).toClass().resolve().apply {
-            firstMethod { name = "isPreferenceSupport" }.hook {
+            firstMethodOrNull { name = "isPreferenceSupport" }?.hook {
                 before {
                     val context = firstArg().get<Context>() ?: return@before
                     val isUSBOtgDisabled =

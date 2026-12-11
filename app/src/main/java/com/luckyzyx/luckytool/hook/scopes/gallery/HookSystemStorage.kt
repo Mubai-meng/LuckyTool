@@ -72,13 +72,13 @@ class HookSystemStorage(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
         }.apply {
             checkDataList("HookSystemStorage")
             single().name.toClass().resolve().apply {
-                firstMethod {
+                firstMethodOrNull {
                     parameters(VagueType, Boolean::class)
                     returnType = classOf<Boolean>(primitiveType = false)
-                }.hook {
+                }?.hook {
                     after {
-                        val context = firstField { type = Context::class }.of(instance)
-                            .get<Context>() ?: return@after
+                        val context = firstFieldOrNull { type = Context::class }?.of(instance)
+                            ?.get<Context>() ?: return@after
                         val configNode = firstArg().get().toString()
                         when {
                             //com.oplus.camera.support.custom.hasselblad.watermark
@@ -204,10 +204,10 @@ class HookSystemStorage(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
         }.apply {
             checkDataList("HookConfigAbility")
             single().name.toClass().resolve().apply {
-                firstMethod {
+                firstMethodOrNull {
                     parameters(String::class, Boolean::class)
                     returnType = classOf<Boolean>(primitiveType = false)
-                }.hook {
+                }?.hook {
                     after {
                         when (firstArg().get<String>() ?: "") {
                             "is_oneplus_brand" -> if (notOplus) result = false

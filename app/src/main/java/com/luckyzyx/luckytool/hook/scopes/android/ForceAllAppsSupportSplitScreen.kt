@@ -29,26 +29,26 @@ object ForceAllAppsSupportSplitScreen : YukiBaseHooker() {
 
                     if (packageName.isBlank()) return@before
 
-                    val isSafeSenterUI = firstMethod {
+                    val isSafeSenterUI = firstMethodOrNull {
                         name = "isSafeSenterUI"
                         parameterCount = 1
-                    }.of(instance).invoke<Boolean>(activityName) ?: false
+                    }?.of(instance)?.invoke<Boolean>(activityName) ?: false
                     if (isSafeSenterUI) return@before
 
                     if (method.parameterCount == 4) {
                         val userId = lastArg().get<Int>() ?: 0
-                        val isHidenPackage = firstMethod {
+                        val isHidenPackage = firstMethodOrNull {
                             name = "isHidenPackage"
                             parameterCount = 2
-                        }.of(instance).invoke<Boolean>(packageName, userId) ?: false
+                        }?.of(instance)?.invoke<Boolean>(packageName, userId) ?: false
                         if (isHidenPackage) return@before
                     }
 
                     result = true
                 }
             }
-            firstMethod { name = "isInForbidActivityList" }.intercept { if (isEnable) false else proceed() }
-            firstMethod { name = "supportsSplitScreenWindowingMode" }.intercept { if (isEnable) true else proceed() }
+            firstMethodOrNull { name = "isInForbidActivityList" }?.intercept { if (isEnable) false else proceed() }
+            firstMethodOrNull { name = "supportsSplitScreenWindowingMode" }?.intercept { if (isEnable) true else proceed() }
         }
     }
 }

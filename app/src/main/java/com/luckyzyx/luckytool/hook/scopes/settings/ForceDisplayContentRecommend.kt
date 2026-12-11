@@ -13,7 +13,7 @@ object ForceDisplayContentRecommend : YukiBaseHooker() {
             "com.oplus.settings.feature.othersettings.controller.RecommendController", //C13 C14
             "com.oplus.settings.feature.spfunction.RecommendController" //C14.1
         ).toClass().resolve().apply {
-            firstMethod { name = "getAvailabilityStatus" }.intercept { 0 }
+            firstMethodOrNull { name = "getAvailabilityStatus" }?.intercept { 0 }
         }
     }
 }

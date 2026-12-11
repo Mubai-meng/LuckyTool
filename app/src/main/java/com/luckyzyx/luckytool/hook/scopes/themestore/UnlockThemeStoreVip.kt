@@ -9,39 +9,39 @@ object UnlockThemeStoreVip : YukiBaseHooker() {
     override fun onHook() {
         //Source VipUserDto
         "com.oppo.cdo.card.theme.dto.vip.VipUserDto".toClassOrNull()?.resolve()?.apply {
-            firstMethod { name = "getVipStatus" }.intercept { 1 }
-            firstMethod { name = "getVipDays" }.intercept { 999 }
+            firstMethodOrNull { name = "getVipStatus" }?.intercept { 1 }
+            firstMethodOrNull { name = "getVipDays" }?.intercept { 999 }
         }
 
         //Source WeatherPageResponseDto
         "com.oppo.cdo.card.theme.dto.page.WeatherPageResponseDto".toClassOrNull()?.resolve()
             ?.apply {
-                firstMethod { name = "getVipStatus" }.intercept { 1 }
+                firstMethodOrNull { name = "getVipStatus" }?.intercept { 1 }
             }
 
         //Source ResourceItemDto
         "com.oppo.cdo.theme.domain.dto.response.ResourceItemDto".toClassOrNull()?.resolve()?.apply {
-            firstMethod { name = "getIsVip" }.intercept { 1 }
-            firstMethod { name = "getIsVipAvailable" }.intercept { 1 }
+            firstMethodOrNull { name = "getIsVip" }?.intercept { 1 }
+            firstMethodOrNull { name = "getIsVipAvailable" }?.intercept { 1 }
         }
 
         //Source PublishProductItemDto
         "com.oppo.cdo.theme.domain.dto.response.PublishProductItemDto".toClassOrNull()?.resolve()
             ?.apply {
-                firstMethod { name = "getPrice" }.intercept { 0.0 }
-                firstMethod { name = "getIsVipAvailable" }.intercept { 1 }
+                firstMethodOrNull { name = "getPrice" }?.intercept { 0.0 }
+                firstMethodOrNull { name = "getIsVipAvailable" }?.intercept { 1 }
             }
 
         //Source SplashDto
         "com.oppo.cdo.card.theme.dto.SplashDto".toClassOrNull()?.resolve()?.apply {
-            firstMethod { name = "getAdData" }.intercept { null }
-            firstMethod { name = "getShowTime" }.intercept { 1 }
-            firstMethod { name = "getIsSkip" }.intercept { true }
+            firstMethodOrNull { name = "getAdData" }?.intercept { null }
+            firstMethodOrNull { name = "getShowTime" }?.intercept { 1 }
+            firstMethodOrNull { name = "getIsSkip" }?.intercept { true }
         }
 
         //Source ThemeTrialExpireReceiver
         "com.nearme.themespace.trial.ThemeTrialExpireReceiver".toClassOrNull()?.resolve()?.apply {
-            firstMethod { name = "onReceive" }.intercept { null }
+            firstMethodOrNull { name = "onReceive" }?.intercept { null }
         }
     }
 }

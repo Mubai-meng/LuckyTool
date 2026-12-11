@@ -12,10 +12,10 @@ object HookLauncherFeatureFlags : YukiBaseHooker() {
 
         //Source FeatureFlags
         "com.android.launcher3.config.FeatureFlags".toClass().resolve().apply {
-            firstMethod {
+            firstMethodOrNull {
                 name = "getDebugFlag"
                 parameterCount = 3
-            }.hook {
+            }?.hook {
                 before {
                     val key = firstArg().get<String>() ?: ""
 //                    val defValue = arg(1).get<Boolean>() ?: false

@@ -51,27 +51,27 @@ object ControlCenterDateStyle : YukiBaseHooker() {
             "com.oplusos.systemui.qs.widget.OplusQSDateView", //C13
             "com.oplus.systemui.qs.widget.OplusQSDateView" //C14 C15
         ).toClass().resolve().apply {
-            firstMethod { name = "updateClock";emptyParameters() }.hook {
+            firstMethodOrNull { name = "updateClock";emptyParameters() }?.hook {
                 before {
                     if (!removeComma && !showLunar) return@before
 
                     val dateView = instance<TextView>()
                     val timeInfo = WeatherInfoParseHelper(hostClassLoader!!)
                         .getLocalTimeInfo(dateView.context)
-                    val mLastText = firstField { name = "mLastText" }.of(instance).get<String>()
+                    val mLastText = firstFieldOrNull { name = "mLastText" }?.of(instance)?.get<String>()
                     if (timeInfo != null) {
                         val dateInfo =
-                            timeInfo.asResolver().firstMethod { name = "getDateInfo" }.invoke<String>()
+                            timeInfo.asResolver().firstMethodOrNull { name = "getDateInfo" }?.invoke<String>()
                                 ?: ""
                         if (dateInfo != mLastText && dateInfo.isNotBlank()) dateView.text = dateInfo
                     } else {
                         val mDateFormat =
-                            firstField { type = DateTimeFormatter::class }.of(instance)
-                                .get<DateTimeFormatter>()
+                            firstFieldOrNull { type = DateTimeFormatter::class }?.of(instance)
+                                ?.get<DateTimeFormatter>()
                         if (mDateFormat == null) {
                             val mDatePattern =
-                                firstField { name = "mDatePattern" }.of(instance).get<String>()
-                            firstField { type = DateTimeFormatter::class }.of(instance).set(
+                                firstFieldOrNull { name = "mDatePattern" }?.of(instance)?.get<String>()
+                            firstFieldOrNull { type = DateTimeFormatter::class }?.of(instance)?.set(
                                 DateTimeFormatter.ofPattern(mDatePattern, Locale.getDefault())
                             )
                         }
@@ -90,7 +90,7 @@ object ControlCenterDateStyle : YukiBaseHooker() {
                             }
                         }
                         dateView.text = res
-                        firstField { name = "mLastText" }.of(instance).set(res)
+                        firstFieldOrNull { name = "mLastText" }?.of(instance)?.set(res)
                     }
                     result = null
                 }
@@ -102,24 +102,24 @@ object ControlCenterDateStyle : YukiBaseHooker() {
         var translationX = 0
         //Source OplusQSFooterImpl
         VariousClass(
-            "com.oplusos.systemui.qs.OplusQSFooterImpl", //C13
+            "com.oplus.systemui.qs.OplusQSFooterImpl", //C13
             "com.oplus.systemui.qs.OplusQSFooterImpl" //C14
         ).toClass().resolve().apply {
             firstMethodOrNull { name = "updateQsDateView" }?.hook {
                 after {
                     val res = instance<ViewGroup>().resources
                     val mTmpConstraintSet =
-                        firstField { name = "mTmpConstraintSet" }.of(instance).get()
+                        firstFieldOrNull { name = "mTmpConstraintSet" }?.of(instance)?.get()
                             ?: return@after
-                    val mClockView = firstField { name = "mClockView" }.of(instance).get<TextView>()
+                    val mClockView = firstFieldOrNull { name = "mClockView" }?.of(instance)?.get<TextView>()
                         ?: return@after
                     val mQsDateView =
-                        firstField { name = "mQsDateView" }.of(instance).get<TextView>()
+                        firstFieldOrNull { name = "mQsDateView" }?.of(instance)?.get<TextView>()
                             ?: return@after
 
-                    if (disableScroll) mTmpConstraintSet.asResolver().firstMethod {
+                    if (disableScroll) mTmpConstraintSet.asResolver().firstMethodOrNull {
                         name = "constrainWidth"
-                    }.invoke(mQsDateView.id, ViewGroup.LayoutParams.WRAP_CONTENT)
+                    }?.invoke(mQsDateView.id, ViewGroup.LayoutParams.WRAP_CONTENT)
 
                     if (showLunar && (displayMode != "0")) {
                         //162dp
@@ -154,25 +154,25 @@ object ControlCenterDateStyle : YukiBaseHooker() {
                             if (translationX == 0 || translationY == 0) return@getScreenOrientation
 
                             mTmpConstraintSet.asResolver().apply {
-                                firstMethod { }
+                                firstMethodOrNull { }
                                 when (displayMode) {
-                                    "1" -> firstMethod {
+                                    "1" -> firstMethodOrNull {
                                         name = "constrainWidth"
-                                    }.invoke(mQsDateView.id, qs_footer_date_width * 2)
+                                    }?.invoke(mQsDateView.id, qs_footer_date_width * 2)
 
                                     "2" -> {
-                                        firstMethod {
+                                        firstMethodOrNull {
                                             name = "constrainWidth"
-                                        }.invoke(
+                                        }?.invoke(
                                             mQsDateView.id,
                                             ViewGroup.LayoutParams.WRAP_CONTENT
                                         )
-                                        firstMethod {
+                                        firstMethodOrNull {
                                             name = "setTranslationX"
-                                        }.invoke(mQsDateView.id, translationX.toFloat())
-                                        firstMethod {
+                                        }?.invoke(mQsDateView.id, translationX.toFloat())
+                                        firstMethodOrNull {
                                             name = "setTranslationY"
-                                        }.invoke(mQsDateView.id, translationY.toFloat())
+                                        }?.invoke(mQsDateView.id, translationY.toFloat())
                                     }
                                 }
                             }

@@ -43,14 +43,14 @@ object VolumeDialogBackground : YukiBaseHooker() {
 
             //Source OplusVolumeDialogView
             "com.oplus.systemui.volume.view.OplusVolumeDialogView".toClass().resolve().apply {
-                firstMethod { name = "initDialog" }.hook {
+                firstMethodOrNull { name = "initDialog" }?.hook {
                     after {
                         if (customAlpha < 0) return@after
                         val value = customAlpha * 25
 
-                        firstField { name = "mMoreRowStreamLl" }.of(instance).get<View>()
+                        firstFieldOrNull { name = "mMoreRowStreamLl" }?.of(instance)?.get<View>()
                             ?.background?.alpha = 255 - value
-                        firstField { name = "mAppVolumeAdjustFl" }.of(instance).get<View>()
+                        firstFieldOrNull { name = "mAppVolumeAdjustFl" }?.of(instance)?.get<View>()
                             ?.background?.alpha = 255 - value
                     }
                 }
@@ -62,11 +62,11 @@ object VolumeDialogBackground : YukiBaseHooker() {
                     after {
                         if (customAlpha < 0) return@after
                         val seekBar = instance<Any>()
-                        seekBar.asResolver().firstMethod {
+                        seekBar.asResolver().firstMethodOrNull {
                             name = "setProgressColor"
                             parameters(ColorStateList::class)
                             superclass()
-                        }.invoke(
+                        }?.invoke(
                             ColorStateList.valueOf(
                                 formatColorAlpha(Color.WHITE, 0.5F)
                             )
@@ -76,7 +76,7 @@ object VolumeDialogBackground : YukiBaseHooker() {
             }
 
             //Source VolumeBlurManager
-            "com.oplus.systemui.volume.utils.VolumeBlurManager".toClassOrNull()?.resolve()?.apply {
+            "com.oplus.systemui.volume.utils.material.VolumeBlurManager".toClassOrNull()?.resolve()?.apply {
                 firstMethodOrNull { name = "getBackgroundBlurDrawable" }?.hook {
                     after {
                         if (customAlpha < 0) return@after
@@ -87,7 +87,7 @@ object VolumeDialogBackground : YukiBaseHooker() {
                         }
                     }
                 } ?: run {
-                    firstMethod { name = "getVolumeBarBackground" }.hook {
+                    firstMethodOrNull { name = "getVolumeBarBackground" }?.hook {
                         after {
                             if (customAlpha < 0) return@after
                             val value = customAlpha * 25
@@ -101,7 +101,7 @@ object VolumeDialogBackground : YukiBaseHooker() {
                             } else drawable?.alpha = value
                         }
                     }
-                    firstMethod { name = "getVolumePanelBackground" }.hook {
+                    firstMethodOrNull { name = "getVolumePanelBackground" }?.hook {
                         after {
                             if (customAlpha < 0) return@after
                             val value = customAlpha * 25
@@ -136,13 +136,13 @@ object VolumeDialogBackground : YukiBaseHooker() {
             volumnDialogClazz.resolve().apply {
                 firstMethodOrNull { name = "isSurrealQualityOn" }?.intercept { false }
 
-                firstMethod { name { it.startsWith("initDialog") } }.hook {
+                firstMethodOrNull { name { it.startsWith("initDialog") } }?.hook {
                     after {
-                        val dialog = firstField { name = "mDialog" }.of(instance).get<Dialog>()
+                        val dialog = firstFieldOrNull { name = "mDialog" }?.of(instance)?.get<Dialog>()
                             ?: return@after
-                        val message = dialog.asResolver().firstField {
+                        val message = dialog.asResolver().firstFieldOrNull {
                             name = "mShowMessage";superclass()
-                        }.get<Message>() ?: return@after
+                        }?.get<Message>() ?: return@after
                         hookShowListener(volumnDialogClazz, message.obj, customAlpha)
                     }
                 }
@@ -178,9 +178,9 @@ object VolumeDialogBackground : YukiBaseHooker() {
                             }
                             getDrawable(1)?.alpha = value
                         } ?: run {
-                            firstField {
+                            firstFieldOrNull {
                                 name = "mVolumeBackgroundBlurDrawable"
-                            }.of(instance).get<Drawable>()?.alpha = value
+                            }?.of(instance)?.get<Drawable>()?.alpha = value
                         }
                     }
                 }
@@ -192,11 +192,11 @@ object VolumeDialogBackground : YukiBaseHooker() {
                     after {
                         if (customAlpha < 0) return@after
                         val seekBar = instance<Any>()
-                        seekBar.asResolver().firstMethod {
+                        seekBar.asResolver().firstMethodOrNull {
                             name = "setProgressColor"
                             parameters(ColorStateList::class)
                             superclass()
-                        }.invoke(
+                        }?.invoke(
                             ColorStateList.valueOf(
                                 formatColorAlpha(Color.WHITE, 0.5F)
                             )
@@ -206,7 +206,7 @@ object VolumeDialogBackground : YukiBaseHooker() {
             }
 
             //Source VolumeBlurManager
-            "com.oplus.systemui.volume.utils.VolumeBlurManager".toClassOrNull()?.resolve()?.apply {
+            "com.oplus.systemui.volume.utils.material.VolumeBlurManager".toClassOrNull()?.resolve()?.apply {
                 firstMethodOrNull { name = "getBackgroundBlurDrawable" }?.hook {
                     after {
                         if (customAlpha < 0) return@after
@@ -217,7 +217,7 @@ object VolumeDialogBackground : YukiBaseHooker() {
                         }
                     }
                 } ?: run {
-                    firstMethod { name = "getVolumeBarBackground" }.hook {
+                    firstMethodOrNull { name = "getVolumeBarBackground" }?.hook {
                         after {
                             if (customAlpha < 0) return@after
                             val value = customAlpha * 25
@@ -230,7 +230,7 @@ object VolumeDialogBackground : YukiBaseHooker() {
                             }
                         }
                     }
-                    firstMethod { name = "getVolumePanelBackground" }.hook {
+                    firstMethodOrNull { name = "getVolumePanelBackground" }?.hook {
                         after {
                             if (customAlpha < 0) return@after
                             val value = customAlpha * 25
@@ -248,7 +248,7 @@ object VolumeDialogBackground : YukiBaseHooker() {
 
         fun hookShowListener(dialog: Class<Any>, listener: Any, customAlpha: Int) {
             listener.javaClass.resolve().apply {
-                firstMethod { name = "onShow" }.hook {
+                firstMethodOrNull { name = "onShow" }?.hook {
                     before {
                         if (customAlpha < 0) return@before
                         val value = customAlpha * 25
@@ -275,7 +275,7 @@ object VolumeDialogBackground : YukiBaseHooker() {
                                 }
                                 getDrawable(1)?.alpha = value
                             } ?: run {
-                                firstField { name = "mMoreRowStreamLl" }.get<View>()
+                                firstFieldOrNull { name = "mMoreRowStreamLl" }?.get<View>()
                                     ?.background?.alpha = 255 - value
                             }
                             firstFieldOrNull {
@@ -305,20 +305,20 @@ object VolumeDialogBackground : YukiBaseHooker() {
                                 }
                                 getDrawable(1)?.alpha = value
                             } ?: run {
-                                firstField {
+                                firstFieldOrNull {
                                     name = "mVolumeBackgroundBlurDrawable"
-                                }.get<Drawable>()?.alpha = value
+                                }?.get<Drawable>()?.alpha = value
                             }
                             firstFieldOrNull {
                                 name = "mVolumeBtnDrawable"
                             }?.get<Drawable>()?.apply {
                                 alpha = 255 - value
                             } ?: run {
-                                firstField { name = "mAppVolumeAdjustFl" }.get<View>()?.background
+                                firstFieldOrNull { name = "mAppVolumeAdjustFl" }?.get<View>()?.background
                                     ?.alpha = 255 - value
-                                firstField { name = "mDoubleEarView" }.get<View>()?.background
+                                firstFieldOrNull { name = "mDoubleEarView" }?.get<View>()?.background
                                     ?.alpha = 255 - value
-                                firstField { name = "mODICaptionsView" }.get<View>()?.background
+                                firstFieldOrNull { name = "mODICaptionsView" }?.get<View>()?.background
                                     ?.alpha = 255 - value
                             }
                         }
@@ -346,7 +346,7 @@ object VolumeDialogBackground : YukiBaseHooker() {
             volumnDialogClazz.resolve().apply {
                 firstMethodOrNull { name = "isSurrealQualityOn" }?.intercept { false }
 
-                firstMethod { parameters(DialogInterface::class) }.hook {
+                firstMethodOrNull { parameters(DialogInterface::class) }?.hook {
                     before {
                         if (customAlpha < 0) return@before
                         val value = customAlpha * 25
@@ -403,9 +403,9 @@ object VolumeDialogBackground : YukiBaseHooker() {
                     }
                 }
                 firstFieldOrNull { name = "mVerticalRowsLayerDrawableMap" }?.let {
-                    (firstMethodOrNull { name = "addVerticalContainerBg" } ?: firstMethod {
+                    (firstMethodOrNull { name = "addVerticalContainerBg" } ?: firstMethodOrNull {
                         name = "updateVolumeRowBgForSide"
-                    }).hook {
+                    })?.hook {
                         before {
                             if (customAlpha < 0) return@before
                             val value = customAlpha * 25
@@ -459,15 +459,15 @@ object VolumeDialogBackground : YukiBaseHooker() {
 
             //Source OplusVolumeSeekBar
             "com.oplus.systemui.volume.OplusVolumeSeekBar".toClassOrNull()?.resolve()?.apply {
-                firstMethod { name = "init" }.hook {
+                firstMethodOrNull { name = "init" }?.hook {
                     after {
                         if (customAlpha < 0) return@after
                         val seekBar = instance<Any>()
-                        seekBar.asResolver().firstMethod {
+                        seekBar.asResolver().firstMethodOrNull {
                             name = "setProgressColor"
                             parameters(ColorStateList::class)
                             superclass()
-                        }.invoke(
+                        }?.invoke(
                             ColorStateList.valueOf(
                                 formatColorAlpha(Color.WHITE, 0.5F)
                             )
@@ -477,8 +477,8 @@ object VolumeDialogBackground : YukiBaseHooker() {
             }
 
             //Source VolumeBlurManager
-            "com.oplus.systemui.volume.utils.VolumeBlurManager".toClassOrNull()?.resolve()?.apply {
-                firstMethod { name = "getBackgroundBlurDrawable" }.hook {
+            "com.oplus.systemui.volume.utils.material.VolumeBlurManager".toClassOrNull()?.resolve()?.apply {
+                firstMethodOrNull { name = "getBackgroundBlurDrawable" }?.hook {
                     after {
                         if (customAlpha < 0) return@after
                         val value = customAlpha * 25

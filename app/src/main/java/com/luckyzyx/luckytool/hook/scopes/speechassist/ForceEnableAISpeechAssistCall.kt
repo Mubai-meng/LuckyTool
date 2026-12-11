@@ -9,8 +9,8 @@ object ForceEnableAISpeechAssistCall : YukiBaseHooker() {
     override fun onHook() {
         //Source AiCallCommonBean
         "com.heytap.speechassist.aicall.setting.config.AiCallCommonBean".toClass().resolve().apply {
-            firstMethod { name = "getSupportAiCall" }.intercept { true }
-            firstMethod { name = "getSupportAiCallV2" }.intercept { true }
+            firstMethodOrNull { name = "getSupportAiCall" }?.intercept { true }
+            firstMethodOrNull { name = "getSupportAiCallV2" }?.intercept { true }
         }
     }
 }

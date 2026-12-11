@@ -20,10 +20,10 @@ object RunFloatingWindowTasksInForeground : YukiBaseHooker() {
 
         //Source ZoomStateManager
         "com.oplus.zoom.zoomstate.ZoomStateManager".toClass().resolve().apply {
-            firstMethod {
+            firstMethodOrNull {
                 name = "requestChangeZoomTask"
                 parameters(Int::class, Boolean::class)
-            }.hook {
+            }?.hook {
                 before {
                     flag = firstArg().get<Int>() ?: 0
                     status = lastArg().get<Boolean>() ?: false
@@ -33,15 +33,15 @@ object RunFloatingWindowTasksInForeground : YukiBaseHooker() {
                     //浮窗退出 flag 6
 
                     if (flag == 5 && status) {
-                        val mTaskInfo = firstField { name = "mTaskInfo" }.of(instance)
-                            .get<RunningTaskInfo>() ?: return@before
+                        val mTaskInfo = firstFieldOrNull { name = "mTaskInfo" }?.of(instance)
+                            ?.get<RunningTaskInfo>() ?: return@before
 
-                        val baseIntent = mTaskInfo.asResolver().firstField {
+                        val baseIntent = mTaskInfo.asResolver().firstFieldOrNull {
                             type = Intent::class;superclass()
-                        }.get<Intent>() ?: return@before
+                        }?.get<Intent>() ?: return@before
 
-                        val uid = mTaskInfo.asResolver().firstField { name = "uid";superclass() }
-                            .get<Int>() ?: return@before
+                        val uid = mTaskInfo.asResolver().firstFieldOrNull { name = "uid";superclass() }
+                            ?.get<Int>() ?: return@before
                         if (uid > 0) baseIntent.putExtra("TASKINFO_UID", uid)
 
                         val displayId = startMirageWindow(baseIntent)
@@ -54,7 +54,7 @@ object RunFloatingWindowTasksInForeground : YukiBaseHooker() {
 
         //Source FloatHandleController
         "com.oplus.zoom.ui.floathandle.FloatHandleController".toClass().resolve().apply {
-            firstMethod { name = "onTaskMovedToFront" }.hook {
+            firstMethodOrNull { name = "onTaskMovedToFront" }?.hook {
                 before {
                     if (flag != 5) return@before
                     LogUtils.d(TAG, "onTaskMovedToFront", "systemui block onTaskMovedToFront")

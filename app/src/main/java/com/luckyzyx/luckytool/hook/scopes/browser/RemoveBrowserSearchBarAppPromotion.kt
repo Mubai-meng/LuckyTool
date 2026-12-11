@@ -82,10 +82,10 @@ class RemoveBrowserSearchBarAppPromotion(val dexKitBridge: DexKitBridge) : YukiB
             }.apply {
                 checkDataList("RemoveBrowserSearchBarAppPromotion Method")
                 single().className.toClass().resolve().apply {
-                    firstMethod {
+                    firstMethodOrNull {
                         name = single().methodName
                         parameters(List::class)
-                    }.hook {
+                    }?.hook {
                         before {
                             val list = firstArg().get<ArrayList<Any>>() ?: return@before
                             list.removeIf {

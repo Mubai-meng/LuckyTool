@@ -34,7 +34,7 @@ class RemoveOTALocalUpdateVerity(val dexKitBridge: DexKitBridge) : YukiBaseHooke
             }.apply {
                 checkDataList("RemoveOTALocalUpdateVerity find ABUpdateUtils")
                 single().name.toClass().resolve().apply {
-                    firstMethod { parameters(File::class, String::class) }.hook {
+                    firstMethodOrNull { parameters(File::class, String::class) }?.hook {
                         after {
                             val file = firstArg().get<File>() ?: return@after
                             val list = result<java.util.ArrayList<String>>() ?: return@after
@@ -80,12 +80,12 @@ class RemoveOTALocalUpdateVerity(val dexKitBridge: DexKitBridge) : YukiBaseHooke
             }.apply {
                 checkDataList("RemoveOTALocalUpdateVerity find LocalPcakgeInfoUtil")
                 single().name.toClass().resolve().apply {
-                    firstMethod {
+                    firstMethodOrNull {
 //                        parameters(Context::class, String::class)
                         parameters { it.contains(classOf<Context>()) && it.contains(classOf<String>()) }
                         parameterCount(2)
                         returnType { it == classOf<List<*>>() || it == classOf<ArrayList<*>>() }
-                    }.hook {
+                    }?.hook {
                         after {
                             val filePath = arg(args.indexOfFirst { it is String }).get<String>() ?: ""
                             val list = result<java.util.ArrayList<String>>() ?: return@after
@@ -149,11 +149,11 @@ class RemoveOTALocalUpdateVerity(val dexKitBridge: DexKitBridge) : YukiBaseHooke
                 }.apply {
                     checkDataList("RemoveOTALocalUpdateVerity Properties applyPayload")
                     single().className.toClass().resolve().apply {
-                        firstMethod {
+                        firstMethodOrNull {
                             name = single().name
                             parameterCount = single().paramCount
                             returnType(Void.TYPE)
-                        }.hook {
+                        }?.hook {
                             before {
                                 val headers = lastArg().get<Array<String>>() ?: emptyArray()
                                 headers.toMutableList().apply {

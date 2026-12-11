@@ -34,10 +34,10 @@ class RemoveBatteryRestrictPlugin(val dexKitBridge: DexKitBridge) : YukiBaseHook
 
                 forEach {
                     it.className.toClass().resolve().apply {
-                        firstMethod {
+                        firstMethodOrNull {
                             name = single().methodName
                             parameterCount = single().paramCount
-                        }.intercept { null }
+                        }?.intercept { null }
                     }
                 }
             }

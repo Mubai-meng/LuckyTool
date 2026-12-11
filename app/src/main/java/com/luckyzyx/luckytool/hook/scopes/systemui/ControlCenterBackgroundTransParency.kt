@@ -18,7 +18,7 @@ object ControlCenterBackgroundTransParency : YukiBaseHooker() {
 
         //Source ScrimController
         "com.android.systemui.statusbar.phone.ScrimController".toClass().resolve().apply {
-            firstMethod { name = "updateScrimColor" }.hook {
+            firstMethodOrNull { name = "updateScrimColor" }?.hook {
                 before {
                     if (customAlpha < 0) return@before
                     val value = customAlpha / 10.0F

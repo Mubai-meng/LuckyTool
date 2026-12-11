@@ -30,8 +30,8 @@ class RemoveControlCenterTileCountLimit(val dexKitBridge: DexKitBridge) : YukiBa
             "com.oplus.systemui.plugins.qs.customize.OplusSeparateQSCustomizer".toClass().resolve()
                 .apply {
                     (firstMethodOrNull { name = "handleCheckLimitCount" }
-                        ?: firstMethod { name { it.contains("handleCheckLimitCount") } }).intercept { false }
-                    firstMethod { name = "updateLimitCountTip" }.intercept { null }
+                        ?: firstMethodOrNull { name { it.contains("handleCheckLimitCount") } })?.intercept { false }
+                    firstMethodOrNull { name = "updateLimitCountTip" }?.intercept { null }
                 }
         }
     }
@@ -54,7 +54,7 @@ class RemoveControlCenterTileCountLimit(val dexKitBridge: DexKitBridge) : YukiBa
                 checkDataList("RemoveReceiveItemLimit clazz", onlyOne = false)
                 forEachIndexed { _, classData ->
                     classData.name.toClass().resolve().apply {
-                        firstMethod { name = "canReceiveItem" }.intercept { true }
+                        firstMethodOrNull { name = "canReceiveItem" }?.intercept { true }
                     }
                 }
             }
@@ -68,8 +68,8 @@ class RemoveControlCenterTileCountLimit(val dexKitBridge: DexKitBridge) : YukiBa
                 "com.oplusos.systemui.qs.customize.OplusQSCustomizer", //C12 C13
                 "com.oplus.systemui.qs.customize.OplusQSCustomizer" //C14
             ).toClass().resolve().apply {
-                firstMethod { name = "handleCheckMinCount" }.intercept { false }
-                firstMethod { name = "showMinCountHint" }.intercept { null }
+                firstMethodOrNull { name = "handleCheckMinCount" }?.intercept { false }
+                firstMethodOrNull { name = "showMinCountHint" }?.intercept { null }
             }
         }
     }
@@ -92,8 +92,8 @@ class RemoveControlCenterTileCountLimit(val dexKitBridge: DexKitBridge) : YukiBa
                 checkDataList("RemoveReceiveItemLimit clazz", onlyOne = false)
                 forEachIndexed { _, classData ->
                     classData.name.toClass().resolve().apply {
-                        firstMethod { name = "canReceiveItem" }.intercept { true }
-                        firstMethod { name = "onMinCountDrag" }.intercept { null }
+                        firstMethodOrNull { name = "canReceiveItem" }?.intercept { true }
+                        firstMethodOrNull { name = "onMinCountDrag" }?.intercept { null }
                     }
                 }
             }

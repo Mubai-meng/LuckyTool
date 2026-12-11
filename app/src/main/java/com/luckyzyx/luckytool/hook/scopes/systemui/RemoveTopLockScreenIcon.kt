@@ -5,6 +5,7 @@ import androidx.core.view.isVisible
 import com.highcapable.kavaref.KavaRef.Companion.resolve
 import com.highcapable.kavaref.extension.VariousClass
 import com.highcapable.yukihookapi.extension.kavaref.hook
+import com.highcapable.yukihookapi.extension.kavaref.toClass
 import com.highcapable.yukihookapi.extension.kavaref.toClassOrNull
 import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
 
@@ -12,7 +13,7 @@ object RemoveTopLockScreenIcon : YukiBaseHooker() {
     override fun onHook() {
         //Source LockIcon (C12 C13唯一实现)
         "com.android.systemui.statusbar.phone.LockIcon".toClassOrNull()?.resolve()?.apply {
-            firstMethod { name = "updateIconVisibility" }.hook {
+            firstMethodOrNull { name = "updateIconVisibility" }?.hook {
                 before {
                     firstArg().set(false)
                 }
@@ -35,11 +36,11 @@ object RemoveTopLockScreenIcon : YukiBaseHooker() {
             }
             //C14-C17所有控制器显隐均通过 mView.setVisibility, 统一强制 INVISIBLE
             //(仅限本类实例, 父类方法全局生效故需过滤)
-            firstMethod {
+            firstMethodOrNull {
                 name = "setVisibility"
                 parameters(Int::class)
                 superclass()
-            }.hook {
+            }?.hook {
                 before {
                     if (instance<View>().javaClass == lockIconView) firstArg().set(4)
                 }

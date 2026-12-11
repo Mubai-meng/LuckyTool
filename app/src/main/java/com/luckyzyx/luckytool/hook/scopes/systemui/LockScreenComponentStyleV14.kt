@@ -41,8 +41,8 @@ object LockScreenComponentStyle : YukiBaseHooker() {
         private const val sysuiColorExtractor =
             "com.android.systemui.colorextraction.SysuiColorExtractor" //C14
         private val clockSettings = VariousClass(
-            "com.android.systemui.plugins.ClockSettings", //C14
-            "com.android.systemui.plugins.clocks.ClockSettings"  //C15
+            "com.android.systemui.plugins.keyguard.ui.clocks.ClockSettings", //C14
+            "com.android.systemui.plugins.keyguard.ui.clocks.ClockSettings"  //C15
         )
 
         override fun onHook() {
@@ -50,12 +50,12 @@ object LockScreenComponentStyle : YukiBaseHooker() {
 
             //Source ClockRegistry lock_screen_custom_clock_face
             "com.android.systemui.shared.clocks.ClockRegistry".toClass().resolve().apply {
-                firstMethod { name = "getSettings" }.hook {
+                firstMethodOrNull { name = "getSettings" }?.hook {
                     after {
                         if (mode == "0") return@after
                         val res = result<Any>() ?: return@after
                         val clockId =
-                            res.asResolver().firstMethod { name = "getClockId" }.invoke<String>()
+                            res.asResolver().firstMethodOrNull { name = "getClockId" }?.invoke<String>()
                                 ?: return@after
                         val isSingle = !clockId.contains("DualClock")
                         val provider = when (mode) {
@@ -73,10 +73,10 @@ object LockScreenComponentStyle : YukiBaseHooker() {
 
             //Source ClockSwitchHelper
             "com.oplus.systemui.keyguard.clock.ClockSwitchHelper".toClass().resolve().apply {
-                firstMethod { name = "buildAllClockProviders" }.hook {
+                firstMethodOrNull { name = "buildAllClockProviders" }?.hook {
                     before {
                         if (mode == "0") return@before
-                        val context = firstField { name = "mContext" }.of(instance).get<Context>()
+                        val context = firstFieldOrNull { name = "mContext" }?.of(instance)?.get<Context>()
                             ?: return@before
                         val layoutInflater = context.layoutInflater
                         val colorExtractor = firstArg().get() ?: return@before
@@ -128,11 +128,11 @@ object LockScreenComponentStyle : YukiBaseHooker() {
 
     object LockScreenComponentStyleV13 : YukiBaseHooker() {
         private const val singleClockController =
-            "com.oplusos.systemui.keyguard.clock.SingleClockController"
+            "com.oplus.systemui.shared.clocks.SingleClockController"
         private const val dualClockController =
-            "com.oplusos.systemui.keyguard.clock.DualClockController"
+            "com.oplus.systemui.shared.clocks.DualClockController"
         private const val redHorizontalSingleClockController =
-            "com.oplusos.systemui.keyguard.clock.RedHorizontalSingleClockController"
+            "com.oplus.systemui.shared.clocks.RedHorizontalSingleClockController"
         private const val redHorizontalDualClockController =
             "com.oplusos.systemui.keyguard.clock.RedHorizontalDualClockController"
         private const val sysuiColorExtractor =
@@ -142,8 +142,8 @@ object LockScreenComponentStyle : YukiBaseHooker() {
             val mode = preferences(ModulePrefs).getString("lock_screen_custom_clock_component_style", "0")
 
             //Source SettingsWrapper lock_screen_custom_clock_face
-            "com.android.keyguard.clock.SettingsWrapper".toClass().resolve().apply {
-                firstMethod { name = "getLockScreenCustomClockFace" }.hook {
+            "com.android.internal.util.SettingsWrapper".toClass().resolve().apply {
+                firstMethodOrNull { name = "getLockScreenCustomClockFace" }?.hook {
                     after {
                         if (mode == "0") return@after
                         val res = result<String>() ?: return@after
@@ -171,7 +171,7 @@ object LockScreenComponentStyle : YukiBaseHooker() {
                         val layoutInflater = context.layoutInflater
                         val colorExtractor = arg(3).get() ?: return@after
                         val opKeyguardClock = Supplier {
-                            firstMethod { name = "loadClockByName" }.of(instance).invoke(
+                            firstMethodOrNull { name = "loadClockByName" }?.of(instance)?.invoke(
                                 "com.oplusos.keyguard.OpKeyguardClockController",
                                 layoutInflater, colorExtractor
                             )
@@ -214,7 +214,7 @@ object LockScreenComponentStyle : YukiBaseHooker() {
                             }
                             forEach {
                                 if (it.get() == null) return@forEach
-                                firstMethod { name = "addBuiltinClock" }.of(instance).invoke(it)
+                                firstMethodOrNull { name = "addBuiltinClock" }?.of(instance)?.invoke(it)
                             }
                         }
                     }

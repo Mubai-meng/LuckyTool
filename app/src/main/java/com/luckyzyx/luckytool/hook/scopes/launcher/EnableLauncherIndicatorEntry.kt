@@ -9,7 +9,7 @@ object EnableLauncherIndicatorEntry : YukiBaseHooker() {
     override fun onHook() {
         //Source IndicatorEntry Companion
         "com.android.launcher3.search.IndicatorEntry\$Companion".toClass().resolve().apply {
-            firstMethod { name = "isSupportIndicatorEntryMenu" }.intercept { true }
+            firstMethodOrNull { name = "isSupportIndicatorEntryMenu" }?.intercept { true }
         }
     }
 }

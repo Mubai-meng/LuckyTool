@@ -10,11 +10,11 @@ object RemoveDoNotDisturbModeNotification : YukiBaseHooker() {
     override fun onHook() {
         //Source DndAlertHelper
         VariousClass(
-            "com.oplusos.systemui.notification.helper.DndAlertHelper",
-            "com.coloros.systemui.notification.helper.DndAlertHelper",
+            "com.oplus.systemui.statusbar.notification.helper.DndAlertHelper",
+            "com.oplus.systemui.statusbar.notification.helper.DndAlertHelper",
             "com.oplus.systemui.statusbar.notification.helper.DndAlertHelper" //C14
         ).toClass().resolve().apply {
-            firstMethod { name = "operateNotification" }.intercept { null }
+            firstMethodOrNull { name = "operateNotification" }?.intercept { null }
         }
     }
 }

@@ -13,7 +13,7 @@ object RemoveAppUpdateGreenDot : YukiBaseHooker() {
 
         //Source BubbleTextView
         "com.android.launcher3.BubbleTextView".toClass().resolve().apply {
-            firstMethod { name = "isShouldShowGreenDot" }.intercept { false }
+            firstMethodOrNull { name = "isShouldShowGreenDot" }?.intercept { false }
         }
     }
 }

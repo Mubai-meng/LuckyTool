@@ -43,10 +43,10 @@ class CloudConditionFeature(
             if (companion == null) {
                 //Source OplusFeatureHelper
                 "com.oplus.addon.OplusFeatureHelper".toClass().resolve().apply {
-                    firstMethod {
+                    firstMethodOrNull {
                         parameters(String::class, Boolean::class)
                         returnType = Boolean::class
-                    }.hook {
+                    }?.hook {
                         after {
                             when (firstArg().get<String>() ?: "") {
                                 //feature -> isSupportFrameInsert
@@ -83,10 +83,10 @@ class CloudConditionFeature(
             }
             //Source OplusFeatureHelper
             "com.oplus.addon.OplusFeatureHelper\$Companion".toClass().resolve().apply {
-                firstMethod {
+                firstMethodOrNull {
                     parameters(String::class, Boolean::class)
                     returnType = Boolean::class
-                }.hook {
+                }?.hook {
                     after {
                         when (firstArg().get<String>() ?: "") {
                             //feature -> isSupportFrameInsert
@@ -147,10 +147,10 @@ class CloudConditionFeature(
 
             //Source CloudConditionUtil
             "com.coloros.gamespaceui.config.cloud.CloudConditionUtil".toClass().resolve().apply {
-                firstMethod {
+                firstMethodOrNull {
                     parameters(String::class, Map::class, Int::class, Any::class)
                     returnType = Boolean::class
-                }.hook {
+                }?.hook {
                     before {
                         when (firstArg().get<String>() ?: "") {
                             //pickle插帧云控 -> cloudFrameInsertEnable
@@ -172,10 +172,10 @@ class CloudConditionFeature(
                         }
                     }
                 }
-                firstMethod {
+                firstMethodOrNull {
                     parameters(String::class, Map::class)
                     returnType = Boolean::class
-                }.hook {
+                }?.hook {
                     before {
                         when (firstArg().get<String>() ?: "") {
                             //超级分辨率云控 -> cloudSRSupport
@@ -183,10 +183,10 @@ class CloudConditionFeature(
                         }
                     }
                 }
-                firstMethod {
+                firstMethodOrNull {
                     parameters { it[0] == classOf<String>() && it[1] == classOf<Map<*, *>>() }
                     parameterCount = 3
-                }.hook {
+                }?.hook {
                     after {
                         when (firstArg().get<String>() ?: "") {
                             //游戏变声
@@ -222,10 +222,10 @@ class CloudConditionFeature(
             }.apply {
                 checkDataList("HookCloudApiImpl")
                 single().name.toClass().resolve().apply {
-                    firstMethod {
+                    firstMethodOrNull {
                         name = "isFunctionEnabledFromCloud"
                         parameterCount = 2
-                    }.hook {
+                    }?.hook {
                         before {
                             when (firstArg().get<String>() ?: "") {
                                 //GPU控制器云控 -> isCloudSupportGpuControlPanel

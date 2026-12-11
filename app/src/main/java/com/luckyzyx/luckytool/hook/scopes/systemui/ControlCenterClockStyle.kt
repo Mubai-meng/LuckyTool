@@ -68,10 +68,10 @@ object ControlCenterClockStyle : YukiBaseHooker() {
                 //Source OplusQSQuickEntranceComponent
                 "com.oplus.systemui.plugins.qs.quickentrance.OplusQSQuickEntranceComponent".toClass()
                     .resolve().apply {
-                        firstMethod { name = "updateClockViewLayoutByOrientation" }.hook {
+                        firstMethodOrNull { name = "updateClockViewLayoutByOrientation" }?.hook {
                             before {
-                                firstField { name = "clockView" }.of(instance)
-                                    .get<View>()?.isVisible = false
+                                firstFieldOrNull { name = "clockView" }?.of(instance)
+                                    ?.get<View>()?.isVisible = false
                             }
                         }
                     }
@@ -79,10 +79,10 @@ object ControlCenterClockStyle : YukiBaseHooker() {
                 //Source OplusSeparateQSQuickEntranceManager QSQuickEntranceImpl
                 "com.oplus.systemui.separate.OplusSeparateQSQuickEntranceManager\$QSQuickEntranceImpl".toClass()
                     .resolve().apply {
-                        firstMethod {
+                        firstMethodOrNull {
                             name = "getClockView"
                             returnType = TextView::class
-                        }.intercept { null }
+                        }?.intercept { null }
                     }
             }
         }
@@ -110,7 +110,7 @@ object ControlCenterClockStyle : YukiBaseHooker() {
             "com.android.systemui.statusbar.policy.Clock".toClass().resolve().apply {
                 if (osCode >= 37) {
                     //C16+: setShowSecondsAndUpdate 已移除,直接接管 mShowSeconds 字段
-                    firstMethod { name = "updateShowSeconds" }.hook {
+                    firstMethodOrNull { name = "updateShowSeconds" }?.hook {
                         before {
                             val view = instance<TextView>()
                             val clockName = safeOfNull {
@@ -121,12 +121,12 @@ object ControlCenterClockStyle : YukiBaseHooker() {
                                 "oplus_qs_clock" -> {}  //分离模式时钟
                                 else -> return@before
                             }
-                            if (showSecond) firstField { name = "mShowSeconds" }.of(instance)
-                                .set(true)
+                            if (showSecond) firstFieldOrNull { name = "mShowSeconds" }?.of(instance)
+                                ?.set(true)
                         }
                     }
                 } else {
-                    firstMethod { name = "setShowSecondsAndUpdate" }.hook {
+                    firstMethodOrNull { name = "setShowSecondsAndUpdate" }?.hook {
                         before {
                             val view = instance<TextView>()
                             val clockName = safeOfNull {
@@ -148,10 +148,10 @@ object ControlCenterClockStyle : YukiBaseHooker() {
                 "com.oplusos.systemui.ext.BaseClockExt", //C13
                 "com.oplus.systemui.common.clock.OplusClockExImpl" //C14
             ).toClass().resolve().apply {
-                firstMethod {
+                firstMethodOrNull {
                     name = "setTextWithRedOneStyle"
                     parameterCount { it in 2..3 }
-                }.hook {
+                }?.hook {
                     after {
                         if (redOneMode == "0" && colonStyle == "0") return@after
                         val view = firstArg().get<TextView>() ?: return@after
@@ -232,17 +232,17 @@ object ControlCenterClockStyle : YukiBaseHooker() {
 
             //Source Clock
             "com.android.systemui.statusbar.policy.Clock".toClass().resolve().apply {
-                firstMethod { name = "setShowSecondsAndUpdate" }.hook {
+                firstMethodOrNull { name = "setShowSecondsAndUpdate" }?.hook {
                     before {
                         val view = instance<TextView>()
                         if (view.context.resources.getResourceEntryName(view.id) != "qs_footer_clock") return@before
                         if (showSecond) firstArg().set(true)
                     }
                 }
-                firstMethod {
+                firstMethodOrNull {
                     name = "setTextWithOpStyle"
                     parameterCount = 1
-                }.hook {
+                }?.hook {
                     after {
                         val view = instance<TextView>()
                         if (view.context.resources.getResourceEntryName(view.id) != "qs_footer_clock") return@after

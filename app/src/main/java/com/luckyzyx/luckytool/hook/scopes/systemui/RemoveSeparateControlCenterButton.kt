@@ -26,11 +26,11 @@ object RemoveSeparateControlCenterButton : YukiBaseHooker() {
             //Source OplusSeparateSettingsEntranceInteractor
             "com.oplus.systemui.plugins.qs.quickentrance.domain.interactor.OplusSeparateSettingsEntranceInteractor".toClass()
                 .resolve().apply {
-                    firstMethod {
+                    firstMethodOrNull {
                         name = "isHideSettingsEntrance"
                         emptyParameters()
                         returnType = "kotlinx.coroutines.flow.StateFlow"
-                    }.hook {
+                    }?.hook {
                         before {
                             result = FlowUtils(hostClassLoader!!).let {
                                 it.asStateFlow(it.MutableStateFlow(true))
@@ -53,34 +53,34 @@ object RemoveSeparateControlCenterButton : YukiBaseHooker() {
             //Source OplusQSQuickEntranceComponent
             "com.oplus.systemui.plugins.qs.quickentrance.OplusQSQuickEntranceComponent".toClass()
                 .resolve().apply {
-                    firstMethod { name = "onInit" }.hook {
+                    firstMethodOrNull { name = "onInit" }?.hook {
                         after {
                             if (hideEdit) {
-                                firstField { name = "editBtn" }.of(instance).get<View>()
+                                firstFieldOrNull { name = "editBtn" }?.of(instance)?.get<View>()
                                     ?.isVisible = false
-                                firstField { name = "editBtnRedDot" }.of(instance).get<View>()
+                                firstFieldOrNull { name = "editBtnRedDot" }?.of(instance)?.get<View>()
                                     ?.isVisible = false
                             }
                             if (osCode in 34..39 && hideMore) {
-                                firstField { name = "moreBtn" }.of(instance).get<View>()
+                                firstFieldOrNull { name = "moreBtn" }?.of(instance)?.get<View>()
                                     ?.isVisible = false
-                                firstField { name = "moreBtnRedDot" }.of(instance).get<View>()
+                                firstFieldOrNull { name = "moreBtnRedDot" }?.of(instance)?.get<View>()
                                     ?.isVisible = false
                             }
                         }
                     }
-                    firstMethod { name = "updateResource" }.hook {
+                    firstMethodOrNull { name = "updateResource" }?.hook {
                         after {
                             if (hideEdit) {
-                                firstField { name = "editBtn" }.of(instance).get<View>()
+                                firstFieldOrNull { name = "editBtn" }?.of(instance)?.get<View>()
                                     ?.isVisible = false
-                                firstField { name = "editBtnRedDot" }.of(instance).get<View>()
+                                firstFieldOrNull { name = "editBtnRedDot" }?.of(instance)?.get<View>()
                                     ?.isVisible = false
                             }
                             if (osCode in 34..39 && hideMore) {
-                                firstField { name = "moreBtn" }.of(instance).get<View>()
+                                firstFieldOrNull { name = "moreBtn" }?.of(instance)?.get<View>()
                                     ?.isVisible = false
-                                firstField { name = "moreBtnRedDot" }.of(instance).get<View>()
+                                firstFieldOrNull { name = "moreBtnRedDot" }?.of(instance)?.get<View>()
                                     ?.isVisible = false
                             }
                         }
@@ -97,13 +97,13 @@ object RemoveSeparateControlCenterButton : YukiBaseHooker() {
                 preferences(ModulePrefs).getBoolean("remove_control_center_more_button", false)
 
             //Source OplusQSBottomViewController
-            "com.oplus.systemui.plugins.qs.bottom.OplusQSBottomViewController".toClass().resolve()
+            "com.oplus.systemui.qs.OplusQSBottomViewController".toClass().resolve()
                 .apply {
-                    firstMethod { name = "init" }.hook {
+                    firstMethodOrNull { name = "init" }?.hook {
                         after {
-                            if (hideEdit) firstField { name = "editBtn" }.of(instance).get<View>()
+                            if (hideEdit) firstFieldOrNull { name = "editBtn" }?.of(instance)?.get<View>()
                                 ?.isVisible = false
-                            if (hideMore) firstField { name = "moreBtn" }.of(instance).get<View>()
+                            if (hideMore) firstFieldOrNull { name = "moreBtn" }?.of(instance)?.get<View>()
                                 ?.isVisible = false
                         }
                     }

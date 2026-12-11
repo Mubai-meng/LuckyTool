@@ -70,7 +70,7 @@ class ForceEnableRecentTaskMemoryDisplay(val dexKitBridge: DexKitBridge) : YukiB
             }.apply {
                 checkDataList("displaySwitch")
             }.singleOrNull()?.name ?: return
-            val switchField = memoryManager.toClass().resolve().firstField { name = displaySwitch }
+            val switchField = memoryManager.toClass().resolve().firstFieldOrNull { name = displaySwitch }
 
             // 单例可能在本 hook 安装前就创建好，先定位它（类里唯一的自引用静态字段）
             val singletonSwitch = dexKitBridge.findField {
@@ -81,11 +81,11 @@ class ForceEnableRecentTaskMemoryDisplay(val dexKitBridge: DexKitBridge) : YukiB
             }.apply {
                 checkDataList("memoryManagerSingleton")
             }.singleOrNull()?.name?.let { name ->
-                memoryManager.toClass().resolve().firstField { this.name = name }
+                memoryManager.toClass().resolve().firstFieldOrNull { this.name = name }
             }
 
             fun forceSwitch() =
-                singletonSwitch?.get<Any?>()?.let { switchField.copy().of(it).set(true) }
+                singletonSwitch?.get<Any?>()?.let { switchField?.copy()?.of(it)?.set(true) }
 
             // 内存信息对象与其中那串文本：方法按 boolean 入参定位，返回类里取唯一的 String 字段
             val memInfo = dexKitBridge.findClass {
@@ -102,7 +102,7 @@ class ForceEnableRecentTaskMemoryDisplay(val dexKitBridge: DexKitBridge) : YukiB
                 checkDataList("ForceEnableRecentTaskMemoryDisplay memInfo")
             }.singleOrNull()?.let { method ->
                 val owner = memoryManager.toClass().resolve()
-                owner.firstMethod { name = method.methodName; parameters(Boolean::class) } to
+                owner.firstMethodOrNull { name = method.methodName; parameters(Boolean::class) } to
                         method.returnTypeName.removePrefix("L").removeSuffix(";").replace('/', '.')
             }
             val memInfoText = memInfo?.second?.let { infoClass ->
@@ -112,7 +112,7 @@ class ForceEnableRecentTaskMemoryDisplay(val dexKitBridge: DexKitBridge) : YukiB
                         type(classOf<String>())
                     }
                 }.singleOrNull()?.name?.let { name ->
-                    infoClass.toClass().resolve().firstField { this.name = name }
+                    infoClass.toClass().resolve().firstFieldOrNull { this.name = name }
                 }
             }
 
@@ -140,7 +140,7 @@ class ForceEnableRecentTaskMemoryDisplay(val dexKitBridge: DexKitBridge) : YukiB
                     type(classOf<TextView>())
                 }
             }.singleOrNull()?.name?.let { name ->
-                PANEL.toClass().resolve().firstField { this.name = name }
+                PANEL.toClass().resolve().firstFieldOrNull { this.name = name }
             }
 
             fun showMemoryInfo(panel: Any) {
@@ -149,7 +149,7 @@ class ForceEnableRecentTaskMemoryDisplay(val dexKitBridge: DexKitBridge) : YukiB
                 if (tv.visibility == 0) return
                 val instance = singletonSwitch?.get<Any?>()
                 val text = if (instance != null && memInfo != null) {
-                    val info = memInfo.first.copy().of(instance).invoke(false)
+                    val info = memInfo.first?.copy()?.of(instance)?.invoke(false)
                     info?.let { memInfoText?.copy()?.of(it)?.get<String>() }
                 } else null
                 if (!text.isNullOrEmpty()) {

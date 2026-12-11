@@ -28,10 +28,10 @@ class RemoveAlmanacPageInformationFlow(val dexKitBridge: DexKitBridge) : YukiBas
             checkDataList("AlmanacPagesAdapter")
 
             single().name.toClass().resolve().apply {
-                firstMethod {
+                firstMethodOrNull {
                     name = "onCreateViewHolder"
                     parameterCount = 2
-                }.hook {
+                }?.hook {
                     before {
                         //viewType 为 8 时走 H5 的 page_almanac_normal_web，置 0 改走原生 page_almanac 布局
                         lastArg().set(0)

@@ -15,17 +15,17 @@ object MediaVolumeLevel : YukiBaseHooker() {
 
         //Source AudioServiceExtImpl
         "com.android.server.audio.AudioServiceExtImpl".toClass().resolve().apply {
-            firstMethod { name = "resetSystemVolume" }.hook {
+            firstMethodOrNull { name = "resetSystemVolume" }?.hook {
                 after {
                     if (mediaVolumeLevel != 0) {
                         val maxField = if (SDK >= A13) "mMaxStreamVolume" else "MAX_STREAM_VOLUME"
-                        val maxArray = firstField { name = maxField }.of(instance).get<IntArray>()
+                        val maxArray = firstFieldOrNull { name = maxField }?.of(instance)?.get<IntArray>()
                         maxArray?.set(3, mediaVolumeLevel)
                     }
 
                     if (minVolumeZero) {
                         val minField = if (SDK >= A13) "mMinStreamVolume" else "MIN_STREAM_VOLUME"
-                        val minArray = firstField { name = minField }.of(instance).get<IntArray>()
+                        val minArray = firstFieldOrNull { name = minField }?.of(instance)?.get<IntArray>()
                         minArray?.forEachIndexed { index, i ->
                             if (i > 0) minArray[index] = 0
                         }

@@ -66,8 +66,8 @@ object StatusBarBatteryView : YukiBaseHooker() {
             "com.oplus.systemui.statusbar.pipeline.battery.ui.view.StatBatteryMeterView".toClass()
                 .resolve().apply {
                     (optional().firstMethodOrNull { name = "setTextTypeface" }
-                        ?: firstMethod { name = "setFontTypeface" })
-                        .intercept { if (userTypeface) null else proceed() }
+                        ?: firstMethodOrNull { name = "setFontTypeface" })
+                        ?.intercept { if (userTypeface) null else proceed() }
                 }
         }
     }
@@ -85,19 +85,19 @@ object StatusBarBatteryView : YukiBaseHooker() {
                 preferences(ModulePrefs).getBoolean("statusbar_power_apply_to_battery_icon", false)
 
             //Source StatBatteryMeterView
-            "com.oplusos.systemui.statusbar.widget.StatBatteryMeterView".toClass().resolve().apply {
-                firstMethod { name = "onConfigChanged" }.hook {
+            "com.oplus.systemui.statusbar.pipeline.battery.ui.view.StatBatteryMeterView".toClass().resolve().apply {
+                firstMethodOrNull { name = "onConfigChanged" }?.hook {
                     after {
-                        firstMethod { name = "updatePercentText" }.of(instance).invoke()
+                        firstMethodOrNull { name = "updatePercentText" }?.of(instance)?.invoke()
                     }
                 }
-                firstMethod { name = "updatePercentText" }.hook {
+                firstMethodOrNull { name = "updatePercentText" }?.hook {
                     after {
-                        if (applyToIcon) firstField { name = "batteryPercentView" }.of(instance)
-                            .get<TextView>()?.handBatteryTextView(
+                        if (applyToIcon) firstFieldOrNull { name = "batteryPercentView" }?.of(instance)
+                            ?.get<TextView>()?.handBatteryTextView(
                                 removePercent, userTypeface, useBoldFont, customFontSize, true
                             )
-                        firstField { name = "batteryPercentText" }.of(instance).get<TextView>()
+                        firstFieldOrNull { name = "batteryPercentText" }?.of(instance)?.get<TextView>()
                             ?.handBatteryTextView(
                                 removePercent,
                                 userTypeface,

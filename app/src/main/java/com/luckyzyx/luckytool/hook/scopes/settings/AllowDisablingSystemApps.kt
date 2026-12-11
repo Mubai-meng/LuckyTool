@@ -9,7 +9,7 @@ object AllowDisablingSystemApps : YukiBaseHooker() {
     override fun onHook() {
         //Source AppButtonsPreferenceControllerAdaptor
         "com.oplus.settings.adaptor.AppButtonsPreferenceControllerAdaptor".toClass().resolve().apply {
-            firstMethod { name = "setUninstallButtonEnabled" }.hook {
+            firstMethodOrNull { name = "setUninstallButtonEnabled" }?.hook {
                 before {
                     firstArg().set(true)
                 }

@@ -15,10 +15,10 @@ object RemoveGTModeNotification : YukiBaseHooker() {
             "com.oplusos.systemui.statusbar.util.GTUtils", //C13
             "com.oplus.systemui.statusbar.util.GTUtils" //C14
         ).toClass().resolve().apply {
-            firstMethod {
+            firstMethodOrNull {
                 name = if (SDK >= A14) "notifyOpenGtMode"
                 else "showOpenGtModeNotify"
-            }.intercept { null }
+            }?.intercept { null }
         }
     }
 }

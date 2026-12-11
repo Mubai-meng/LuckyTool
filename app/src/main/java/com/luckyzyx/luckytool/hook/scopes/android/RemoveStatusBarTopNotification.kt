@@ -12,7 +12,7 @@ object RemoveStatusBarTopNotification : YukiBaseHooker() {
 
         //Source AlertWindowNotification
         "com.android.server.wm.AlertWindowNotification".toClass().resolve().apply {
-            firstMethod { name = "onPostNotification" }.intercept { if (isEnable) null else proceed() }
+            firstMethodOrNull { name = "onPostNotification" }?.intercept { if (isEnable) null else proceed() }
         }
     }
 }

@@ -20,7 +20,7 @@ object ForceDisplayPasswordManagementSettings : YukiBaseHooker() {
             //Source PasswordManagerPreferenceController
             "com.oplus.settings.feature.password.controller.PasswordManagerPreferenceController".toClass()
                 .resolve().apply {
-                    firstMethod { name = "isPreferenceNotAvailable" }.intercept { false }
+                    firstMethodOrNull { name = "isPreferenceNotAvailable" }?.intercept { false }
                 }
         }
     }
@@ -37,18 +37,18 @@ object ForceDisplayPasswordManagementSettings : YukiBaseHooker() {
                         parameters(Boolean::class)
                         superclass()
                     }
-                    firstMethod { name = "displayPreference" }.hook {
+                    firstMethodOrNull { name = "displayPreference" }?.hook {
                         after {
                             val preferenceScreen = firstArg().get() ?: return@after
-                            val preference = preferenceScreen.asResolver().firstMethod {
+                            val preference = preferenceScreen.asResolver().firstMethodOrNull {
                                 name = "findPreference"
                                 parameters(CharSequence::class)
                                 superclass()
-                            }.invoke("key_password_manager") ?: return@after
+                            }?.invoke("key_password_manager") ?: return@after
                             setVisible?.copy()?.of(preference)?.invoke(true)
                         }
                     }
-                    firstMethod { name = "updateState" }.hook {
+                    firstMethodOrNull { name = "updateState" }?.hook {
                         after {
                             val preference = firstArg().get() ?: return@after
                             setVisible?.copy()?.of(preference)?.invoke(true)

@@ -23,16 +23,16 @@ object ForceDisplayClockStyleOptionsV13 : YukiBaseHooker() {
             "com.oplusos.systemui.keyguard.keyguardsetting.KeyguardLauncherPageProvider", //C13.0
             "com.oplus.systemui.keyguard.keyguardsetting.KeyguardLauncherPageProvider" //C13.1
         ).toClass().resolve().apply {
-            firstMethod { name = "initKeyguardLandClockPf" }.hook {
+            firstMethodOrNull { name = "initKeyguardLandClockPf" }?.hook {
                 before {
-                    val isFlavorTwoDevice = flavorTwoFeatureOption.toClass().resolve().firstMethod {
+                    val isFlavorTwoDevice = flavorTwoFeatureOption.toClass().resolve().firstMethodOrNull {
                         name = "isFlavorTwoDevice"
-                    }.invoke<Boolean>() ?: false
+                    }?.invoke<Boolean>() ?: false
                     if (!isFlavorTwoDevice) return@before
 
                     val list = firstArg().get<ArrayList<Any>>()
-                    val context = firstMethod { name = "getContext";superclass() }.of(instance)
-                        .invoke<Context>()
+                    val context = firstMethodOrNull { name = "getContext";superclass() }?.of(instance)
+                        ?.invoke<Context>()
                     val clockTitle = context?.getString(
                         context.resources.getIdentifier(
                             "oplus_keyguard_land_clock_type_title", "string",
@@ -40,16 +40,16 @@ object ForceDisplayClockStyleOptionsV13 : YukiBaseHooker() {
                         )
                     )
                     val keyguardLandClockPf =
-                        firstMethod { name = "createPerfrenceBean";superclass() }.of(instance)
-                            .invoke(type, key, 70, clockTitle, category)
-                    keyguardLandClockPf?.asResolver()?.firstMethod { name = "setIntentPackage" }
+                        firstMethodOrNull { name = "createPerfrenceBean";superclass() }?.of(instance)
+                            ?.invoke(type, key, 70, clockTitle, category)
+                    keyguardLandClockPf?.asResolver()?.firstMethodOrNull { name = "setIntentPackage" }
                         ?.invoke("com.android.systemui")
-                    keyguardLandClockPf?.asResolver()?.firstMethod { name = "setIntentClass" }
+                    keyguardLandClockPf?.asResolver()?.firstMethodOrNull { name = "setIntentClass" }
                         ?.invoke("com.oplus.systemui.keyguard.keyguardsetting.KeyguardLandClockActivity")
 
-                    val hashMap = firstField { name = "preferenceHashMap" }.of(instance)
-                        .get<HashMap<String, Any>>()
-                    firstMethod { name = "addPreferenceMap" }.of(instance).invoke(
+                    val hashMap = firstFieldOrNull { name = "preferenceHashMap" }?.of(instance)
+                        ?.get<HashMap<String, Any>>()
+                    firstMethodOrNull { name = "addPreferenceMap" }?.of(instance)?.invoke(
                         hashMap, key, keyguardLandClockPf
                     )
                     keyguardLandClockPf?.let { list?.add(it) }

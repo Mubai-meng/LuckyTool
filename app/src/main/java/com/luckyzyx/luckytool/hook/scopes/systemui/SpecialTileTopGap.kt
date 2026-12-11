@@ -37,15 +37,15 @@ object SpecialTileTopGap : YukiBaseHooker() {
             "com.oplusos.systemui.qs.OplusQSTileMediaContainerController", //C13
             "com.oplus.systemui.qs.OplusQSTileMediaContainerController" //C14 C15
         ).toClass().resolve().apply {
-            firstMethod { name = "updateResources" }.hook {
+            firstMethodOrNull { name = "updateResources" }?.hook {
                 after {
-                    val context = firstMethod {
+                    val context = firstMethodOrNull {
                         name = "getContext";superclass()
-                    }.of(instance).invoke<Context>() ?: return@after
+                    }?.of(instance)?.invoke<Context>() ?: return@after
                     getScreenOrientation(context) {
                         if (it) return@getScreenOrientation
-                        firstField { name = "mTopGap" }.of(instance).set(top.dp)
-                        firstField { name = "mBottomGap" }.of(instance).set(bottom.dp)
+                        firstFieldOrNull { name = "mTopGap" }?.of(instance)?.set(top.dp)
+                        firstFieldOrNull { name = "mBottomGap" }?.of(instance)?.set(bottom.dp)
                     }
                 }
             }
@@ -55,11 +55,11 @@ object SpecialTileTopGap : YukiBaseHooker() {
 
         //Source OplusQSBottomImpl C14 C15
         "com.oplus.systemui.qs.OplusQSBottomImpl".toClass().resolve().apply {
-            firstMethod { name = "updateResources" }.hook {
+            firstMethodOrNull { name = "updateResources" }?.hook {
                 after {
                     if (!smallBrightness) return@after
-                    val mPageIndicator = firstField { name = "mPageIndicator" }.of(instance)
-                        .get<View>() ?: return@after
+                    val mPageIndicator = firstFieldOrNull { name = "mPageIndicator" }?.of(instance)
+                        ?.get<View>() ?: return@after
                     getScreenOrientation(mPageIndicator) {
                         if (it) return@getScreenOrientation
                         (mPageIndicator.layoutParams as LinearLayout.LayoutParams).apply {

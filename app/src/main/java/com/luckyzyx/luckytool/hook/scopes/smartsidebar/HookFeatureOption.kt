@@ -14,11 +14,11 @@ object HookFeatureOption : YukiBaseHooker() {
 
         //Source EdgePanelFeatureOption
         "com.coloros.edgepanel.utils.EdgePanelFeatureOption".toClass().resolve().apply {
-            firstMethod { name = "loadFeatureOption" }.hook {
+            firstMethodOrNull { name = "loadFeatureOption" }?.hook {
                 after {
-                    if (recentFiles) firstField { name = "IS_SHIELD_FILE_BAG" }.set(false)
-                    if (fluidCloud) firstField { name = "IS_SHIELD_FLUID_CLOUD" }.set(false)
-                    if (transferDock) firstField { name = "IS_SHIELD_TRANSFER_DOCK" }.set(false)
+                    if (recentFiles) firstFieldOrNull { name = "IS_SHIELD_FILE_BAG" }?.set(false)
+                    if (fluidCloud) firstFieldOrNull { name = "IS_SHIELD_FLUID_CLOUD" }?.set(false)
+                    if (transferDock) firstFieldOrNull { name = "IS_SHIELD_TRANSFER_DOCK" }?.set(false)
                 }
             }
         }

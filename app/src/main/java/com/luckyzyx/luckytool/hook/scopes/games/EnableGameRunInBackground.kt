@@ -66,7 +66,7 @@ class EnableGameRunInBackground(
             val contextField = clazz.resolve().firstFieldOrNull {
                 type { Context::class.java.isAssignableFrom(it) }
             }
-            clazz.resolve().firstMethod { name = "run";emptyParameters() }.hook {
+            clazz.resolve().firstMethodOrNull { name = "run";emptyParameters() }?.hook {
                 before {
                     val self = instance
                     val action = runCatching {

@@ -24,15 +24,15 @@ object DisableAppArchivingUI : YukiBaseHooker() {
         //Source HibernationSwitchPreferenceController（设置应用详情页开关 UI）
         "com.android.settings.applications.appinfo.HibernationSwitchPreferenceController".toClass()
             .resolve().apply {
-                firstMethod { name = "isPackageHibernationExemptByUser" }.intercept {
+                firstMethodOrNull { name = "isPackageHibernationExemptByUser" }?.intercept {
                     if (!isEnable) return@intercept proceed()
-                    val uid = firstField { name = "mPackageUid" }.of(instance).get<Int>()
+                    val uid = firstFieldOrNull { name = "mPackageUid" }?.of(instance)?.get<Int>()
                         ?: return@intercept proceed()
                     val packageName =
-                        firstField { name = "mPackageName" }.of(instance).get<String>()
+                        firstFieldOrNull { name = "mPackageName" }?.of(instance)?.get<String>()
                             ?: return@intercept proceed()
                     //控制器自身就有 mAppOpsManager 字段，不必再从 Context 取
-                    val appOps = firstField { name = "mAppOpsManager" }.of(instance).get<AppOpsManager>()
+                    val appOps = firstFieldOrNull { name = "mAppOpsManager" }?.of(instance)?.get<AppOpsManager>()
                         ?: return@intercept proceed()
                     //默认态(3)与显式关闭(1)均显示关，仅用户明确打开(0)才显示开
                     try {

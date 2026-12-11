@@ -20,7 +20,7 @@ object CustomizeDeviceSharingPageParameters : YukiBaseHooker() {
         //Source ShareAboutPhoneActivity
         "com.oplus.settings.feature.deviceinfo.aboutphone.ShareAboutPhoneActivity".toClass()
             .resolve().apply {
-            firstMethod { name = "onCreate" }.hook {
+            firstMethodOrNull { name = "onCreate" }?.hook {
                 after {
                     val activity = instance<Activity>()
                     val shareViewId = activity.resources.getIdentifier(

@@ -18,7 +18,7 @@ object DisableDuplicateFloatingWindow : YukiBaseHooker() {
                 firstMethodOrNull { name = "showSinglePreview" }?.hook {
                     after {
                         firstArg().get<View>()?.isVisible = false
-                        firstField { name = "mView" }.of(instance).get<View>()?.isVisible = false
+                        firstFieldOrNull { name = "mView" }?.of(instance)?.get<View>()?.isVisible = false
                     }
                 }
             }

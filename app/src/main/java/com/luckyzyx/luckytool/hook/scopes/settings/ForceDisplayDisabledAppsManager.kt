@@ -10,7 +10,7 @@ object ForceDisplayDisabledAppsManager : YukiBaseHooker() {
         //Source DisabledAppsPreferenceController
         "com.android.settings.applications.disableapps.DisabledAppsPreferenceController".toClass()
             .resolve().apply {
-                firstMethod { name = "getAvailabilityStatus" }.intercept { 0 }
+                firstMethodOrNull { name = "getAvailabilityStatus" }?.intercept { 0 }
             }
     }
 }

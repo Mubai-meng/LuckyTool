@@ -28,12 +28,12 @@ object EnableNotificationSideSpacing : YukiBaseHooker() {
         //锁屏媒体卡(hostView/MediaContainerView)同为 NSSL 子视图,一并覆盖
         "com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout".toClass()
             .resolve().apply {
-                firstMethod { name = "onMeasure" }.hook {
+                firstMethodOrNull { name = "onMeasure" }?.hook {
                     before {
                         val view = instance<View>()
                         getScreenOrientation(view) {
-                            firstField { name = "mSidePaddings" }.of(instance)
-                                .set(if (it) paddingVertical.dp else paddingHorizontal.dp)
+                            firstFieldOrNull { name = "mSidePaddings" }?.of(instance)
+                                ?.set(if (it) paddingVertical.dp else paddingHorizontal.dp)
                         }
                     }
                 }

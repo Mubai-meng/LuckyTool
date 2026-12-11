@@ -50,20 +50,20 @@ class EnableAlwaysAllowAppStartDialog(val dexKitBridge: DexKitBridge) : YukiBase
                     checkDataList("setButton")
 
                     single().className.toClass().resolve().apply {
-                        firstMethod {
+                        firstMethodOrNull {
                             name = single().methodName
                             parameters(
                                 Int::class,
                                 DialogInterface.OnClickListener::class,
                                 Boolean::class
                             )
-                        }.hook {
+                        }?.hook {
                             before {
                                 val resId = firstArg().get<Int>() ?: 0
                                 val listener = arg(1).get() ?: return@before
                                 val activity =
-                                    listener.asResolver().firstField { type = Activity::class }
-                                        .get<Activity>() ?: return@before
+                                    listener.asResolver().firstFieldOrNull { type = Activity::class }
+                                        ?.get<Activity>() ?: return@before
                                 val allow30Id = activity.resources.getIdentifier(
                                     "app_start_dialog_allow_30", "string",
                                     this@HookAlwaysAllowButton.packageName
@@ -103,10 +103,10 @@ class EnableAlwaysAllowAppStartDialog(val dexKitBridge: DexKitBridge) : YukiBase
                     checkDataList("putActivityStartWhiteList")
 
                     single().className.toClass().resolve().apply {
-                        firstMethod {
+                        firstMethodOrNull {
                             name = single().methodName
                             parameters(Bundle::class)
-                        }.hook {
+                        }?.hook {
                             before {
                                 val bundle = firstArg().get<Bundle>() ?: return@before
                                 bundle.remove("valid_time")

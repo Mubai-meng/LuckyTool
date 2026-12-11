@@ -37,7 +37,7 @@ object NotificationBackgroundBlurAlpha : YukiBaseHooker() {
             //Source NotificationBackgroundView
             "com.android.systemui.statusbar.notification.row.NotificationBackgroundView".toClass()
                 .resolve().apply {
-                    firstMethod { name = "draw";parameterCount = 2 }.hook {
+                    firstMethodOrNull { name = "draw";parameterCount = 2 }?.hook {
                         before {
                             if (customAlpha < 0 || enableBlur) return@before
                             val alphaValue = customAlpha * 25
@@ -50,7 +50,7 @@ object NotificationBackgroundBlurAlpha : YukiBaseHooker() {
             //Source NotificationBackgroundViewExtImp
             "com.oplus.systemui.statusbar.notification.row.NotificationBackgroundViewExtImp".toClass()
                 .resolve().apply {
-                    firstMethod { name = "getOplusStyle";superclass() }.hook {
+                    firstMethodOrNull { name = "getOplusStyle";superclass() }?.hook {
                         before {
                             if (customAlpha < 0) return@before
                             result = if (enableBlur) true else false
@@ -61,11 +61,11 @@ object NotificationBackgroundBlurAlpha : YukiBaseHooker() {
             //Source ExpandableNotificationRow
             "com.android.systemui.statusbar.notification.row.ExpandableNotificationRow".toClass()
                 .resolve().apply {
-                    firstMethod { name = "updateBackgroundForGroupState" }.hook {
+                    firstMethodOrNull { name = "updateBackgroundForGroupState" }?.hook {
                         before {
                             if (customAlpha < 0 || !enableBlur) return@before
-                            firstField { name = "mShowGroupBackgroundWhenExpanded" }.of(instance)
-                                .set(true)
+                            firstFieldOrNull { name = "mShowGroupBackgroundWhenExpanded" }?.of(instance)
+                                ?.set(true)
                         }
                     }
                 }
@@ -91,7 +91,7 @@ object NotificationBackgroundBlurAlpha : YukiBaseHooker() {
             //Source NotificationBackgroundView
             "com.android.systemui.statusbar.notification.row.NotificationBackgroundView".toClass()
                 .resolve().apply {
-                    firstMethod { name = "draw";parameterCount = 2 }.hook {
+                    firstMethodOrNull { name = "draw";parameterCount = 2 }?.hook {
                         before {
                             if (customAlpha < 0 || enableBlur) return@before
                             val alphaValue = customAlpha * 25
@@ -104,25 +104,25 @@ object NotificationBackgroundBlurAlpha : YukiBaseHooker() {
             //Source NotificationBackgroundViewExtImp
             "com.oplus.systemui.statusbar.notification.row.NotificationBackgroundViewExtImp".toClass()
                 .resolve().apply {
-                    firstMethod { name = "getOplusStyle";superclass() }.hook {
+                    firstMethodOrNull { name = "getOplusStyle";superclass() }?.hook {
                         before {
                             if (customAlpha < 0) return@before
                             result = if (enableBlur) true else false
                         }
                     }
-                    firstMethod { name = "drawBlur";superclass() }.hook {
+                    firstMethodOrNull { name = "drawBlur";superclass() }?.hook {
                         before {
                             if (customAlpha < 0) return@before
                             result = if (enableBlur) true else false
                         }
                     }
-                    firstMethod { name = "decideBlurDrawable" }.hook {
+                    firstMethodOrNull { name = "decideBlurDrawable" }?.hook {
                         before {
                             if (customAlpha < 0) return@before
-                            if (!disableBlur) firstMethod {
+                            if (!disableBlur) firstMethodOrNull {
                                 name = "getRowBlurDelegate";superclass()
                             }
-                                .of(instance).invoke()?.asResolver()?.firstMethod {
+                                ?.of(instance)?.invoke()?.asResolver()?.firstMethodOrNull {
                                     name = "setBlurType";superclass()
                                 }?.invoke(1)
                         }
@@ -132,7 +132,7 @@ object NotificationBackgroundBlurAlpha : YukiBaseHooker() {
                             val res = result<Drawable>() ?: return@after
                             if (res is BackgroundBlurDrawable) {
                                 val mBlurRadius =
-                                    res.asResolver().firstField { name = "mBlurRadius" }.get<Int>()
+                                    res.asResolver().firstFieldOrNull { name = "mBlurRadius" }?.get<Int>()
                                 if (mBlurRadius != value.dp) res.setBlurRadius(value.dp)
                             }
                         }
@@ -141,7 +141,7 @@ object NotificationBackgroundBlurAlpha : YukiBaseHooker() {
 
             //Source OplusRowsBlurManager
             "com.oplus.systemui.blur.OplusRowsBlurManager".toClass().resolve().apply {
-                firstMethod { name = "blurMediaPanel" }.hook {
+                firstMethodOrNull { name = "blurMediaPanel" }?.hook {
                     before {
                         if (customAlpha < 0) return@before
                         disableBlur = firstArg().get<Boolean>() ?: false
@@ -152,11 +152,11 @@ object NotificationBackgroundBlurAlpha : YukiBaseHooker() {
             //Source ExpandableNotificationRow
             "com.android.systemui.statusbar.notification.row.ExpandableNotificationRow".toClass()
                 .resolve().apply {
-                    firstMethod { name = "updateBackgroundForGroupState" }.hook {
+                    firstMethodOrNull { name = "updateBackgroundForGroupState" }?.hook {
                         before {
                             if (customAlpha < 0 || !enableBlur) return@before
-                            firstField { name = "mShowGroupBackgroundWhenExpanded" }.of(instance)
-                                .set(true)
+                            firstFieldOrNull { name = "mShowGroupBackgroundWhenExpanded" }?.of(instance)
+                                ?.set(true)
                         }
                     }
                 }
@@ -164,7 +164,7 @@ object NotificationBackgroundBlurAlpha : YukiBaseHooker() {
             //Source SeedlingItemRow
             "com.oplus.systemui.plugins.seedling.notification.widget.SeedlingItemRow".toClass()
                 .resolve().apply {
-                    firstMethod { name = "initBackground" }.hook {
+                    firstMethodOrNull { name = "initBackground" }?.hook {
                         after {
                             val view = instance<View>()
                             val drawableId = view.resources.getIdentifier(
@@ -177,14 +177,14 @@ object NotificationBackgroundBlurAlpha : YukiBaseHooker() {
                                 alpha = 255 / 10 * customAlpha
                             }
                             val backgroundNormal =
-                                firstField { name = "mBackgroundNormal" }.of(instance).get()
+                                firstFieldOrNull { name = "mBackgroundNormal" }?.of(instance)?.get()
                                     ?: return@after
-                            backgroundNormal.asResolver().firstMethod {
+                            backgroundNormal.asResolver().firstMethodOrNull {
                                 name = "setCustomBackground";parameters(Drawable::class)
-                            }.invoke(newDrawable)
-                            backgroundNormal.asResolver().firstMethod {
+                            }?.invoke(newDrawable)
+                            backgroundNormal.asResolver().firstMethodOrNull {
                                 name = "setTint";parameters(Int::class)
-                            }.invoke(0)
+                            }?.invoke(0)
                         }
                     }
                 }

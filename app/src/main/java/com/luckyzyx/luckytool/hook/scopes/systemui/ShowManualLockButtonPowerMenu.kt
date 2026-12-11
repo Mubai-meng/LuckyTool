@@ -38,14 +38,14 @@ object ShowManualLockButtonPowerMenu : YukiBaseHooker() {
                         if (FlavorOneFeatureUtils(hostClassLoader!!).isFlavorOneDevice() == true) return@after
                         val context = firstArg().get<Context>() ?: return@after
                         val isManuallyLockedOn = getManuallyLockedStatus() ?: return@after
-                        val getCurrentUserId = OsBinderCacheUtils.toClass().resolve().firstMethod {
+                        val getCurrentUserId = OsBinderCacheUtils.toClass().resolve().firstMethodOrNull {
                             name = "getCurrentUserId"
-                        }.invoke<Int>()
+                        }?.invoke<Int>()
                         val strongAuthForUser =
                             LockPatternUtils.toClass().createInstance(context, isPublic = false)
                                 .asResolver()
-                                .firstMethod { name = "getStrongAuthForUser" }
-                                .invoke<Int>(getCurrentUserId)
+                                .firstMethodOrNull { name = "getStrongAuthForUser" }
+                                ?.invoke<Int>(getCurrentUserId)
                         val isChildren = Settings.Global.getInt(
                             context.contentResolver, "children_mode_on", 0
                         ) == 1
@@ -53,17 +53,17 @@ object ShowManualLockButtonPowerMenu : YukiBaseHooker() {
                             context.contentResolver, "STUDY_CENTER_MODE", 0
                         ) == 1
                         if (manuallyLockCanBeSeen(context) && !isManuallyLockedOn && strongAuthForUser != 1 && (!isChildren || !isStudy)) {
-                            firstField { name = "mShouldShowManuallyLock" }.of(instance).set(true)
-                            firstField { name = "mOplusShutdownView" }.of(instance).get()
+                            firstFieldOrNull { name = "mShouldShowManuallyLock" }?.of(instance)?.set(true)
+                            firstFieldOrNull { name = "mOplusShutdownView" }?.of(instance)?.get()
                                 ?.asResolver()
-                                ?.firstMethod {
+                                ?.firstMethodOrNull {
                                     name = "setManuallyLockEnable";parameters(Boolean::class)
                                 }?.invoke(true)
                         } else {
-                            firstField { name = "mShouldShowManuallyLock" }.of(instance).set(false)
-                            firstField { name = "mOplusShutdownView" }.of(instance).get()
+                            firstFieldOrNull { name = "mShouldShowManuallyLock" }?.of(instance)?.set(false)
+                            firstFieldOrNull { name = "mOplusShutdownView" }?.of(instance)?.get()
                                 ?.asResolver()
-                                ?.firstMethod { name = "setManuallyLockEnable" }?.invoke(false)
+                                ?.firstMethodOrNull { name = "setManuallyLockEnable" }?.invoke(false)
                         }
                     }
                 }
@@ -71,22 +71,22 @@ object ShowManualLockButtonPowerMenu : YukiBaseHooker() {
 
             //Source OplusGlobalActionsDialog
             "com.oplus.systemui.shutdown.OplusGlobalActionsDialog".toClass().resolve().apply {
-                firstMethod { name = "showOrHideDialog" }.hook {
+                firstMethodOrNull { name = "showOrHideDialog" }?.hook {
                     after {
                         if (FlavorOneFeatureUtils(hostClassLoader!!).isFlavorOneDevice() == true) return@after
-                        val mExt = firstField { name = "mExt" }.of(instance).get() ?: return@after
-                        val listener = mExt.asResolver().firstField { name = "mOnManuallyLock" }.get()
+                        val mExt = firstFieldOrNull { name = "mExt" }?.of(instance)?.get() ?: return@after
+                        val listener = mExt.asResolver().firstFieldOrNull { name = "mOnManuallyLock" }?.get()
 
                         val mLockPatternUtils =
-                            firstField { name = "mLockPatternUtils" }.of(instance).get()
-                        mExt.asResolver().firstField { name = "mLockPatternUtils" }
-                            .set(mLockPatternUtils)
-                        val mDialog = firstField { name = "mDialog" }.of(instance).get()
-                        mExt.asResolver().firstField { name = "mDialog" }.set(mDialog)
+                            firstFieldOrNull { name = "mLockPatternUtils" }?.of(instance)?.get()
+                        mExt.asResolver().firstFieldOrNull { name = "mLockPatternUtils" }
+                            ?.set(mLockPatternUtils)
+                        val mDialog = firstFieldOrNull { name = "mDialog" }?.of(instance)?.get()
+                        mExt.asResolver().firstFieldOrNull { name = "mDialog" }?.set(mDialog)
 
                         val mShutdownViewControl =
-                            firstField { name = "mShutdownViewControl" }.of(instance).get()
-                        mShutdownViewControl?.asResolver()?.firstMethod {
+                            firstFieldOrNull { name = "mShutdownViewControl" }?.of(instance)?.get()
+                        mShutdownViewControl?.asResolver()?.firstMethodOrNull {
                             name = "setOnManuallyLockListener"
                         }?.invoke(listener)
                     }
@@ -98,15 +98,15 @@ object ShowManualLockButtonPowerMenu : YukiBaseHooker() {
                 firstConstructor().hook {
                     after {
                         if (FlavorOneFeatureUtils(hostClassLoader!!).isFlavorOneDevice() == true) return@after
-                        val mContext = firstField { name = "mContext" }.of(instance).get<Context>()
+                        val mContext = firstFieldOrNull { name = "mContext" }?.of(instance)?.get<Context>()
                             ?: return@after
-                        val mHandler = firstField { name = "mHandler" }.of(instance).get<Handler>()
+                        val mHandler = firstFieldOrNull { name = "mHandler" }?.of(instance)?.get<Handler>()
                             ?: return@after
-                        getOplusManuallyLock()?.asResolver()?.firstMethod { name = "onCreate" }
+                        getOplusManuallyLock()?.asResolver()?.firstMethodOrNull { name = "onCreate" }
                             ?.invoke(mContext, mHandler)
                     }
                 }
-                firstMethod { name = "setKeyguardGoingAway" }.hook {
+                firstMethodOrNull { name = "setKeyguardGoingAway" }?.hook {
                     before {
                         if (FlavorOneFeatureUtils(hostClassLoader!!).isFlavorOneDevice() == true) return@before
                         val isManuallyLockedOn = getManuallyLockedStatus() ?: return@before
@@ -118,7 +118,7 @@ object ShowManualLockButtonPowerMenu : YukiBaseHooker() {
 
             //Source KeyguardViewMediator
             "com.android.systemui.keyguard.KeyguardViewMediator".toClass().resolve().apply {
-                firstMethod { name = "handleStartKeyguardExitAnimation" }.hook {
+                firstMethodOrNull { name = "handleStartKeyguardExitAnimation" }?.hook {
                     after {
                         if (FlavorOneFeatureUtils(hostClassLoader!!).isFlavorOneDevice() == true) return@after
                         val isManuallyLockedOn = getManuallyLockedStatus() ?: return@after
@@ -133,22 +133,22 @@ object ShowManualLockButtonPowerMenu : YukiBaseHooker() {
         override fun onHook() {
             //Source ShutdownViewControl
             "com.oplus.systemui.shutdown.ShutdownViewControl".toClass().resolve().apply {
-                firstMethod { name = "initManuallyLock" }.hook {
+                firstMethodOrNull { name = "initManuallyLock" }?.hook {
                     after {
                         if (FlavorOneFeatureUtils(hostClassLoader!!).isFlavorOneDevice() == true) return@after
                         val context = firstArg().get<Context>() ?: return@after
                         val manuallyLockCanBeSeen =
-                            firstMethod { name = "manuallyLockCanBeSeen" }.of(instance)
-                                .invoke<Boolean>(context) ?: return@after
+                            firstMethodOrNull { name = "manuallyLockCanBeSeen" }?.of(instance)
+                                ?.invoke<Boolean>(context) ?: return@after
                         val isManuallyLockedOn = getManuallyLockedStatus() ?: return@after
-                        val getCurrentUserId = OsBinderCacheUtils.toClass().resolve().firstMethod {
+                        val getCurrentUserId = OsBinderCacheUtils.toClass().resolve().firstMethodOrNull {
                             name = "getCurrentUserId"
-                        }.invoke<Int>()
+                        }?.invoke<Int>()
                         val strongAuthForUser =
                             LockPatternUtils.toClass().createInstance(context, isPublic = false)
                                 .asResolver()
-                                .firstMethod { name = "getStrongAuthForUser" }
-                                .invoke<Int>(getCurrentUserId)
+                                .firstMethodOrNull { name = "getStrongAuthForUser" }
+                                ?.invoke<Int>(getCurrentUserId)
                         val isChildren = Settings.Global.getInt(
                             context.contentResolver, "children_mode_on", 0
                         ) == 1
@@ -156,17 +156,17 @@ object ShowManualLockButtonPowerMenu : YukiBaseHooker() {
                             context.contentResolver, "STUDY_CENTER_MODE", 0
                         ) == 1
                         if (manuallyLockCanBeSeen && !isManuallyLockedOn && strongAuthForUser != 1 && (!isChildren || !isStudy)) {
-                            firstField { name = "mShouldShowManuallyLock" }.of(instance).set(true)
-                            firstField { name = "mOplusShutdownView" }.of(instance).get()
+                            firstFieldOrNull { name = "mShouldShowManuallyLock" }?.of(instance)?.set(true)
+                            firstFieldOrNull { name = "mOplusShutdownView" }?.of(instance)?.get()
                                 ?.asResolver()
-                                ?.firstMethod {
+                                ?.firstMethodOrNull {
                                     name = "setManuallyLockEnable";parameters(Boolean::class)
                                 }?.invoke(true)
                         } else {
-                            firstField { name = "mShouldShowManuallyLock" }.of(instance).set(false)
-                            firstField { name = "mOplusShutdownView" }.of(instance).get()
+                            firstFieldOrNull { name = "mShouldShowManuallyLock" }?.of(instance)?.set(false)
+                            firstFieldOrNull { name = "mOplusShutdownView" }?.of(instance)?.get()
                                 ?.asResolver()
-                                ?.firstMethod { name = "setManuallyLockEnable" }?.invoke(false)
+                                ?.firstMethodOrNull { name = "setManuallyLockEnable" }?.invoke(false)
                         }
                     }
                 }
@@ -174,18 +174,18 @@ object ShowManualLockButtonPowerMenu : YukiBaseHooker() {
 
             //Source OplusGlobalActionsDialog
             "com.oplus.systemui.shutdown.OplusGlobalActionsDialog".toClass().resolve().apply {
-                firstMethod { name = "showOrHideDialog" }.hook {
+                firstMethodOrNull { name = "showOrHideDialog" }?.hook {
                     after {
                         if (FlavorOneFeatureUtils(hostClassLoader!!).isFlavorOneDevice() == true) return@after
-                        val mExt = firstField { name = "mExt" }.of(instance).get() ?: return@after
+                        val mExt = firstFieldOrNull { name = "mExt" }?.of(instance)?.get() ?: return@after
                         val mLockPatternUtils =
-                            firstField { name = "mLockPatternUtils" }.of(instance).get()
-                        val mDialog = firstField { name = "mDialog" }.of(instance).get()
+                            firstFieldOrNull { name = "mLockPatternUtils" }?.of(instance)?.get()
+                        val mDialog = firstFieldOrNull { name = "mDialog" }?.of(instance)?.get()
                         val mShutdownViewControl =
-                            firstField { name = "mShutdownViewControl" }.of(instance).get()
-                        mExt.asResolver().firstMethod { name = "setForManuallyLock" }
-                            .invoke(mLockPatternUtils, mDialog, mShutdownViewControl)
-                        mExt.asResolver().firstMethod { name = "registerForManuallyLock" }.invoke()
+                            firstFieldOrNull { name = "mShutdownViewControl" }?.of(instance)?.get()
+                        mExt.asResolver().firstMethodOrNull { name = "setForManuallyLock" }
+                            ?.invoke(mLockPatternUtils, mDialog, mShutdownViewControl)
+                        mExt.asResolver().firstMethodOrNull { name = "registerForManuallyLock" }?.invoke()
                     }
                 }
             }
@@ -196,16 +196,16 @@ object ShowManualLockButtonPowerMenu : YukiBaseHooker() {
                     after {
                         if (FlavorOneFeatureUtils(hostClassLoader!!).isFlavorOneDevice() == true) return@after
                         val mContext =
-                            firstField { name = "mContext" }.of(instance).get<Context>()
+                            firstFieldOrNull { name = "mContext" }?.of(instance)?.get<Context>()
                                 ?: return@after
                         val mHandler =
-                            firstField { name = "mHandler" }.of(instance).get<Handler>()
+                            firstFieldOrNull { name = "mHandler" }?.of(instance)?.get<Handler>()
                                 ?: return@after
-                        getOplusManuallyLock()?.asResolver()?.firstMethod { name = "onCreate" }
+                        getOplusManuallyLock()?.asResolver()?.firstMethodOrNull { name = "onCreate" }
                             ?.invoke(mContext, mHandler)
                     }
                 }
-                firstMethod { name = "setKeyguardGoingAway" }.hook {
+                firstMethodOrNull { name = "setKeyguardGoingAway" }?.hook {
                     before {
                         if (FlavorOneFeatureUtils(hostClassLoader!!).isFlavorOneDevice() == true) return@before
                         val isManuallyLockedOn = getManuallyLockedStatus() ?: return@before
@@ -217,7 +217,7 @@ object ShowManualLockButtonPowerMenu : YukiBaseHooker() {
 
             //Source KeyguardViewMediator
             "com.android.systemui.keyguard.KeyguardViewMediator".toClass().resolve().apply {
-                firstMethod { name = "handleStartKeyguardExitAnimation" }.hook {
+                firstMethodOrNull { name = "handleStartKeyguardExitAnimation" }?.hook {
                     after {
                         if (FlavorOneFeatureUtils(hostClassLoader!!).isFlavorOneDevice() == true) return@after
                         val isManuallyLockedOn = getManuallyLockedStatus() ?: return@after
@@ -231,13 +231,13 @@ object ShowManualLockButtonPowerMenu : YukiBaseHooker() {
     @Suppress("DEPRECATION")
     @SuppressLint("MissingPermission")
     fun manuallyLockCanBeSeen(context: Context): Boolean {
-        val currentUserId = OsBinderCacheUtils.toClass().resolve().firstMethod {
+        val currentUserId = OsBinderCacheUtils.toClass().resolve().firstMethodOrNull {
             name = "getCurrentUserId"
-        }.invoke<Int>() ?: 0
+        }?.invoke<Int>() ?: 0
         val faceManager = context.getSystemService("face")
-        val hasEnrolledTemplates = faceManager.asResolver().firstMethod {
+        val hasEnrolledTemplates = faceManager.asResolver().firstMethodOrNull {
             name = "hasEnrolledTemplates";parameters(Int::class)
-        }.invoke<Boolean>(currentUserId) ?: false
+        }?.invoke<Boolean>(currentUserId) ?: false
 
         val z = faceManager != null && hasEnrolledTemplates && Settings.Secure.getInt(
             context.contentResolver, "oplus_customize_face_unlock_switch", -1
@@ -246,12 +246,12 @@ object ShowManualLockButtonPowerMenu : YukiBaseHooker() {
             context.contentResolver, "oplus_customize_fingerprint_unlock_switch", -1
         )
         val fingerprintManager = context.getSystemService("fingerprint")
-        val isHardwareDetected = fingerprintManager.asResolver().firstMethod {
+        val isHardwareDetected = fingerprintManager.asResolver().firstMethodOrNull {
             name = "isHardwareDetected";emptyParameters()
-        }.invoke<Boolean>() ?: false
-        val hasEnrolledFingerprints = fingerprintManager.asResolver().firstMethod {
+        }?.invoke<Boolean>() ?: false
+        val hasEnrolledFingerprints = fingerprintManager.asResolver().firstMethodOrNull {
             name = "hasEnrolledFingerprints";parameters(Int::class)
-        }.invoke<Boolean>(currentUserId) ?: false
+        }?.invoke<Boolean>(currentUserId) ?: false
         return z || (isHardwareDetected && hasEnrolledFingerprints && i2 == 1 && !isFpDisabledByDPM(
             context,
             currentUserId
@@ -260,27 +260,27 @@ object ShowManualLockButtonPowerMenu : YukiBaseHooker() {
 
     private fun isFpDisabledByDPM(context: Context, userId: Int): Boolean {
         val service = context.getSystemService(classOf<DevicePolicyManager>())
-        val getKeyguardDisabledFeatures = service.asResolver().firstMethod {
+        val getKeyguardDisabledFeatures = service.asResolver().firstMethodOrNull {
             name = "getKeyguardDisabledFeatures";parameters(ComponentName::class, Int::class)
-        }.invoke<Int>(null, userId) ?: 0
+        }?.invoke<Int>(null, userId) ?: 0
         return (getKeyguardDisabledFeatures and 32) != 0
     }
 
     private fun getOplusManuallyLock(): Any? {
         val shutDownDependency = "com.android.systemui.shutdown.ShutDownDependencyEx".toClass()
         val dependency = DependencyUtils(hostClassLoader!!, true).getDependency(shutDownDependency)
-        return dependency?.asResolver()?.firstMethod { name = "getOplusManuallyLockEx" }?.invoke()
+        return dependency?.asResolver()?.firstMethodOrNull { name = "getOplusManuallyLockEx" }?.invoke()
     }
 
     private fun getManuallyLockedStatus(): Boolean? {
-        return getOplusManuallyLock()?.asResolver()?.firstMethod {
+        return getOplusManuallyLock()?.asResolver()?.firstMethodOrNull {
             name = "isManuallyLockedOn"
         }?.invoke<Boolean>()
     }
 
     @Suppress("SameParameterValue")
     private fun setManuallyLockedStatus(status: Boolean) {
-        getOplusManuallyLock()?.asResolver()?.firstMethod {
+        getOplusManuallyLock()?.asResolver()?.firstMethodOrNull {
             name = "setManuallyLockedOn"
         }?.invoke(status)
     }

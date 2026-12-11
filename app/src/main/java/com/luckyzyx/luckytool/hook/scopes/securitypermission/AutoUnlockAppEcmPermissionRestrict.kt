@@ -12,7 +12,7 @@ object AutoUnlockAppEcmPermissionRestrict : YukiBaseHooker() {
         //Source PermissionGroupsActivity
         "com.oplusos.securitypermission.permission.PermissionGroupsActivity".toClass().resolve()
             .apply {
-                firstMethod { name = "onCreate" }.hook {
+                firstMethodOrNull { name = "onCreate" }?.hook {
                     before {
                         val activity = instance<Activity>()
                         val packName = activity.intent.getStringExtra("packageName")

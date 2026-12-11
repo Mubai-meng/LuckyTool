@@ -8,12 +8,12 @@ import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
 object RemoveControlCenterUserSwitcher : YukiBaseHooker() {
     override fun onHook() {
         //Search Log showUserSwitcher
-        "com.oplusos.systemui.qs.OplusQSFooterImpl".toClass().resolve().apply {
-            firstMethod {
+        "com.oplus.systemui.qs.OplusQSFooterImpl".toClass().resolve().apply {
+            firstMethodOrNull {
                 name = "showUserSwitcher"
                 emptyParameters()
                 returnType = Boolean::class
-            }.intercept { false }
+            }?.intercept { false }
         }
     }
 }

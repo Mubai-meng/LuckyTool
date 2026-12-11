@@ -36,32 +36,32 @@ class HookAppBadge(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
             // 给创建 flags 置 bit2 是宿主自身的跳过徽标位(OplusBubbleTextView.mHideBadge 同款)，
             // 同时回写 this.flags，让宿主后续(如按压动画)按修正后的位处理，而不是跳过整个原方法。
             "com.android.launcher3.icons.BitmapInfo".toClass().resolve().apply {
-                val flagsField = firstField { name = "flags" }
-                val userField = firstField { name = "mUserHandle" }
-                val badgeInfoField = firstField { name = "badgeInfo" }
-                firstMethod { name = "applyFlags"; parameterCount = 3 }.hook {
+                val flagsField = firstFieldOrNull { name = "flags" }
+                val userField = firstFieldOrNull { name = "mUserHandle" }
+                val badgeInfoField = firstFieldOrNull { name = "badgeInfo" }
+                firstMethodOrNull { name = "applyFlags"; parameterCount = 3 }?.hook {
                     before {
                         val creationFlags = arg(2).get<Int>() ?: return@before
                         // 宿主已要求隐藏徽标(bit2)，无需再处理
                         if ((creationFlags and 2) != 0) return@before
-                        val userHandle = userField.copy().of(instance).get<UserHandle>()
+                        val userHandle = userField?.copy()?.of(instance)?.get<UserHandle>()
                         val userId = userHandle?.hashCode() ?: -1
                         val isCloneUser = OplusMultiAppManager.getInstance().isMultiAppUserId(userId)
                         val needClearBadge = when {
                             isClone && isCloneUser -> true
                             isWork && userId != 0 && !isCloneUser -> true
-                            isShortcut && badgeInfoField.copy().of(instance).get() != null -> true
+                            isShortcut && badgeInfoField?.copy()?.of(instance)?.get() != null -> true
                             else -> false
                         }
                         if (!needClearBadge) return@before
-                        val rawFlag = flagsField.copy().of(instance).get<Int>() ?: 0
+                        val rawFlag = flagsField?.copy()?.of(instance)?.get<Int>() ?: 0
                         val correctedFlag = when {
                             isClone && isCloneUser -> (rawFlag and 1.inv()) or 4
                             isWork -> rawFlag and 1.inv()
                             else -> rawFlag
                         }
                         if (correctedFlag != rawFlag) {
-                            flagsField.copy().of(instance).set(correctedFlag)
+                            flagsField?.copy()?.of(instance)?.set(correctedFlag)
                         }
                         arg(2).set(creationFlags or 2)
                     }
@@ -100,10 +100,10 @@ class HookAppBadge(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
                 }
             } else {
                 "com.android.common.util.CacheUtils".toClass().resolve()
-                    .firstMethod {
+                    .firstMethodOrNull {
                         name = "getCloneAppDrawable"
                         returnType = Drawable::class
-                    }.hook {
+                    }?.hook {
                         after {
                             if (!isClone) return@after
                             result = null
@@ -121,11 +121,11 @@ class HookAppBadge(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
 
             //Source BitmapInfo
             "com.android.launcher3.icons.BitmapInfo".toClass().resolve().apply {
-                firstMethod { name = "applyFlags"; parameterCount = 3 }.hook {
+                firstMethodOrNull { name = "applyFlags"; parameterCount = 3 }?.hook {
                     before {
                         val drawableCreationFlags = lastArg().get<Int>() ?: 0
-                        val badgeInfo = firstField { name = "badgeInfo" }.of(instance).get()
-                        val flag = firstField { name = "flags" }.of(instance).get<Int>()
+                        val badgeInfo = firstFieldOrNull { name = "badgeInfo" }?.of(instance)?.get()
+                        val flag = firstFieldOrNull { name = "flags" }?.of(instance)?.get<Int>()
                             ?: return@before
                         if ((drawableCreationFlags and 2) == 0) {
                             if (badgeInfo != null) {

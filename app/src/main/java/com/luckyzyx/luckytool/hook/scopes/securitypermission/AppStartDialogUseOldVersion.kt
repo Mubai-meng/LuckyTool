@@ -11,7 +11,7 @@ object AppStartDialogUseOldVersion : YukiBaseHooker() {
         //Source AppStartConfirmDialogActivity
         "com.oplusos.securitypermission.permission.ui.AppStartConfirmDialogActivity".toClass()
             .resolve().apply {
-                firstMethod { name = "onCreate" }.hook {
+                firstMethodOrNull { name = "onCreate" }?.hook {
                     before {
                         val activity = instance<Activity>()
                         activity.intent.putExtra("activity_start_confirm_version", 0)

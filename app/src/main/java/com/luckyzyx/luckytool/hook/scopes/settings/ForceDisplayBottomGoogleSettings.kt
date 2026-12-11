@@ -10,7 +10,7 @@ object ForceDisplayBottomGoogleSettings : YukiBaseHooker() {
         //Source GooglePreferenceController
         "com.oplus.settings.feature.homepage.controller.GooglePreferenceController".toClass()
             .resolve().apply {
-                firstMethod { name = "getAvailabilityStatus" }.intercept { 0 }
+                firstMethodOrNull { name = "getAvailabilityStatus" }?.intercept { 0 }
             }
     }
 }

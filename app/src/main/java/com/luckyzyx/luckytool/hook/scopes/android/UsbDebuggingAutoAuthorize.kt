@@ -23,18 +23,18 @@ object UsbDebuggingAutoAuthorize : YukiBaseHooker() {
 
         //Source AdbDebuggingManager -> startConfirmationForKey
         "com.android.server.adb.AdbDebuggingManager".toClass().resolve().apply {
-            firstMethod {
+            firstMethodOrNull {
                 name = "startConfirmationForKey"
                 parameters(String::class, String::class)
-            }.hook {
+            }?.hook {
                 before {
                     if (!enabled.get()) return@before
                     val key = firstArg().get<String>() ?: return@before
-                    val allowDebugging = firstMethod {
+                    val allowDebugging = firstMethodOrNull {
                         name = "allowDebugging"
                         parameters(Boolean::class, String::class)
                     }
-                    allowDebugging.of(instance).invoke(true, key)
+                    allowDebugging?.of(instance)?.invoke(true, key)
                     result = null
                 }
             }

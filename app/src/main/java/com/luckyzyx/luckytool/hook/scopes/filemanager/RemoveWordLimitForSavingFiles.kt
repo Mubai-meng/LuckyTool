@@ -52,8 +52,8 @@ class RemoveWordLimitForSavingFiles(val dexKitBridge: DexKitBridge) : YukiBaseHo
                     single().name.toClass().resolve().apply {
                         firstConstructor { parameterCount = 3 }.hook {
                             after {
-                                firstField { name = fieldName; type = Byte::class }.of(instance)
-                                    .set(Byte.MAX_VALUE)
+                                firstFieldOrNull { name = fieldName; type = Byte::class }?.of(instance)
+                                    ?.set(Byte.MAX_VALUE)
                             }
                         }
                     }
@@ -80,8 +80,8 @@ class RemoveWordLimitForSavingFiles(val dexKitBridge: DexKitBridge) : YukiBaseHo
                     single().name.toClass().resolve().apply {
                         firstConstructor { parameterCount = 3 }.hook {
                             after {
-                                firstField { name = fieldName; type = Int::class }.of(instance)
-                                    .set(9999)
+                                firstFieldOrNull { name = fieldName; type = Int::class }?.of(instance)
+                                    ?.set(9999)
                             }
                         }
                     }
@@ -117,11 +117,11 @@ class RemoveWordLimitForSavingFiles(val dexKitBridge: DexKitBridge) : YukiBaseHo
 
                     val methodName = single().methodName
                     single().name.toClass().resolve().apply {
-                        firstMethod {
+                        firstMethodOrNull {
                             name = methodName
                             parameterCount = 4
                             returnType = Void.TYPE
-                        }.intercept {
+                        }?.intercept {
                             //参数 0 是字符数、1 是 UTF-8 字节数；字节数超 255 是文件系统上限，交给原方法报错
                             if ((arg(1) as? Int ?: 0) <= 255) null else proceed()
                         }
@@ -160,8 +160,8 @@ class RemoveWordLimitForSavingFiles(val dexKitBridge: DexKitBridge) : YukiBaseHo
                     single().name.toClass().resolve().apply {
                         firstConstructor { parameterCount = 1 }.hook {
                             after {
-                                firstField { name = fieldName; type = Int::class }.of(instance)
-                                    .set(9999)
+                                firstFieldOrNull { name = fieldName; type = Int::class }?.of(instance)
+                                    ?.set(9999)
                             }
                         }
                     }

@@ -107,17 +107,17 @@ object StatusBarIconOrder : YukiBaseHooker() {
     /** A15+ 把 StatusBarIconList/StatusBarIconControllerImpl 挪到 phone.ui 包，两代名字都兼容 */
     private val iconListClassNames = arrayOf(
         "com.android.systemui.statusbar.phone.ui.StatusBarIconList",
-        "com.android.systemui.statusbar.phone.StatusBarIconList",
+        "com.android.systemui.statusbar.phone.ui.StatusBarIconList",
     )
     private val iconControllerClassNames = arrayOf(
         "com.android.systemui.statusbar.phone.ui.StatusBarIconControllerImpl",
-        "com.android.systemui.statusbar.phone.StatusBarIconControllerImpl",
+        "com.android.systemui.statusbar.phone.ui.StatusBarIconControllerImpl",
     )
 
     /** 持有 `mGroup` 的图标管理器（状态栏用的是 DarkIconManager；shade / keyguard 另有实例） */
     private val iconManagerClassNames = arrayOf(
         "com.android.systemui.statusbar.phone.ui.DarkIconManager",
-        "com.android.systemui.statusbar.phone.DarkIconManager",
+        "com.android.systemui.statusbar.phone.ui.DarkIconManager",
     )
 
     /** 左区顺序（含 `clock` 时表示时钟也在左区） */
@@ -292,7 +292,7 @@ object StatusBarIconOrder : YukiBaseHooker() {
     private fun hookStatusBarView() {
         val clazz = classOrNull(STATUS_BAR_VIEW_CLASS) ?: return
         clazz.resolve().apply {
-            firstMethod { name = "onFinishInflate" }.hook {
+            firstMethodOrNull { name = "onFinishInflate" }?.hook {
                 after {
                     val view = instance<View>()
                     statusBarView = view

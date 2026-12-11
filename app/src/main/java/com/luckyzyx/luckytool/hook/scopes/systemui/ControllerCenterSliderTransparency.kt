@@ -24,35 +24,35 @@ object ControllerCenterSliderTransparency : YukiBaseHooker() {
             "com.oplusos.systemui.qs.widget.OplusToggleSliderView", //C13
             "com.oplus.systemui.qs.widget.OplusToggleSliderView", //C14.0
         ).toClassOrNull()?.resolve()?.apply {
-            firstMethod { name = "setupSliderProgressDrawable" }.hook {
+            firstMethodOrNull { name = "setupSliderProgressDrawable" }?.hook {
                 after {
                     if (customAlpha < 0) return@after
                     val value = customAlpha / 10F
-                    val mSlider = firstField { name = "mSlider" }.of(instance).get() ?: return@after
-                    val baseProgressColor = mSlider.asResolver().firstField {
+                    val mSlider = firstFieldOrNull { name = "mSlider" }?.of(instance)?.get() ?: return@after
+                    val baseProgressColor = mSlider.asResolver().firstFieldOrNull {
                         name = "mProgressColor";superclass()
-                    }.get<Int>() ?: return@after
-                    mSlider.asResolver().firstMethod {
+                    }?.get<Int>() ?: return@after
+                    mSlider.asResolver().firstMethodOrNull {
                         name = "setProgressColor"
                         parameters(ColorStateList::class)
                         superclass()
-                    }.invoke(
+                    }?.invoke(
                         ColorStateList.valueOf(
                             formatColorAlpha(baseProgressColor, value)
                         )
                     )
-                    mSlider.asResolver().firstMethod {
+                    mSlider.asResolver().firstMethodOrNull {
                         name = "setThumbColor"
                         parameters(ColorStateList::class)
                         superclass()
-                    }.invoke(ColorStateList.valueOf(Color.TRANSPARENT))
+                    }?.invoke(ColorStateList.valueOf(Color.TRANSPARENT))
                 }
             }
-            firstMethod { name = "updateToggleBackground" }.hook {
+            firstMethodOrNull { name = "updateToggleBackground" }?.hook {
                 after {
                     if (customAlpha < 0) return@after
                     val value = 255 / 10 * customAlpha
-                    val mToggle = firstField { name = "mToggle" }.of(instance).get<CheckBox>()
+                    val mToggle = firstFieldOrNull { name = "mToggle" }?.of(instance)?.get<CheckBox>()
                         ?: return@after
                     mToggle.background.alpha = value
                 }
@@ -61,21 +61,21 @@ object ControllerCenterSliderTransparency : YukiBaseHooker() {
 
         //Source OplusQsToggleSliderLayout C14.0.1 C15.0
         "com.oplus.systemui.qs.widget.OplusQsToggleSliderLayout".toClassOrNull()?.resolve()?.apply {
-            firstMethod {
+            firstMethodOrNull {
                 name = "generateSliderView"
                 if (SDK >= A15) superclass()
-            }.hook {
+            }?.hook {
                 after {
                     if (customAlpha < 0) return@after
                     val value = customAlpha / 10.0F
                     val seekBar = result<View>() ?: return@after
                     val baseColor =
-                        seekBar.asResolver().firstField { name = "mProgressColor" }.get<Int>()
+                        seekBar.asResolver().firstFieldOrNull { name = "mProgressColor" }?.get<Int>()
                             ?: return@after
-                    seekBar.asResolver().firstMethod {
+                    seekBar.asResolver().firstMethodOrNull {
                         name = "setProgressColor"
                         parameters(ColorStateList::class)
-                    }.invoke(
+                    }?.invoke(
                         ColorStateList.valueOf(
                             formatColorAlpha(baseColor, value)
                         )

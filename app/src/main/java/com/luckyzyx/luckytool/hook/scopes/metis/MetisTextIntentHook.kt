@@ -40,10 +40,10 @@ object MetisTextIntentHook : YukiBaseHooker() {
     private fun hookTextIntent(param: PackageParam) {
         runCatching {
             TEXT_INTENT.toClass().resolve().apply {
-                firstMethod {
+                firstMethodOrNull {
                     name = "invoke"
                     parameters(Context::class)
-                }.intercept {
+                }?.intercept {
                     val bean = instanceOrNull<Any>()
                     proceed().also {
                         if (bean != null) MetisEngine.rewriteBean(param, bean)
@@ -60,10 +60,10 @@ object MetisTextIntentHook : YukiBaseHooker() {
     private fun hookParseIntent(param: PackageParam, className: String, from: String) {
         runCatching {
             className.toClass().resolve().apply {
-                firstMethod {
+                firstMethodOrNull {
                     name = "parseIntent"
                     parameters(Context::class)
-                }.intercept {
+                }?.intercept {
                     val bean = proceed()
                     MetisEngine.rewriteBean(param, bean)
                     bean
@@ -76,17 +76,17 @@ object MetisTextIntentHook : YukiBaseHooker() {
     private fun hookContextImpl(param: PackageParam) {
         runCatching {
             CONTEXT_IMPL.toClass().resolve().apply {
-                firstMethod {
+                firstMethodOrNull {
                     name = "startActivity"
                     parameters(Intent::class)
-                }.intercept {
+                }?.intercept {
                     MetisEngine.rewriteIntent(param, arg(0) as? Intent)
                     proceed()
                 }
-                firstMethod {
+                firstMethodOrNull {
                     name = "startActivity"
                     parameters(Intent::class, Bundle::class)
-                }.intercept {
+                }?.intercept {
                     MetisEngine.rewriteIntent(param, arg(0) as? Intent)
                     proceed()
                 }

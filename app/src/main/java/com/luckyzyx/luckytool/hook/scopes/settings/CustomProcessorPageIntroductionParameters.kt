@@ -74,7 +74,7 @@ object CustomProcessorPageIntroductionParameters : YukiBaseHooker() {
                 }
                 val getContext = firstMethodOrNull { name = "getContext"; superclass() }
 
-                firstMethod { name = "onBindViewHolder" }.hook {
+                firstMethodOrNull { name = "onBindViewHolder" }?.hook {
                     after {
                         val viewHolder = firstArg().get() ?: return@after
                         val context = getContext?.copy()?.of(instance)?.invoke<Context>()

@@ -68,30 +68,30 @@ object ControlCenterTiles : YukiBaseHooker() {
 
             //Source QuickQSPanel
             VariousClass(
-                "com.android.systemui.qs.QuickQSPanel",
+                "com.android.systemui.qs.deprecated.QuickQSPanel",
                 "com.android.systemui.qs.deprecated.QuickQSPanel"
             ).toClass().resolve().apply {
-                firstMethod { name = "getNumQuickTiles" }.intercept {
+                firstMethodOrNull { name = "getNumQuickTiles" }?.intercept {
                     columnUnexpandedVerticalC13
                 }
             }
 
             //Source TileLayout
             val tileLayout = VariousClass(
-                "com.android.systemui.qs.TileLayout",
+                "com.android.systemui.qs.deprecated.TileLayout",
                 "com.android.systemui.qs.deprecated.TileLayout"
             ).toClass()
             tileLayout.resolve().apply {
                 val updateMaxRowsMethod = tileLayout.resolve().optional()
                     .firstMethodOrNull { name = "updateMaxRows" }
                 if (updateMaxRowsMethod != null) {
-                    val mRows = firstField { name = "mRows" }
+                    val mRows = firstFieldOrNull { name = "mRows" }
                     updateMaxRowsMethod.intercept {
                         val newRows = resolveRows(instance<ViewGroup>())
                             ?: return@intercept proceed()
-                        val field = mRows.copy().of(instance)
-                        val oldRows = field.get<Int>() ?: return@intercept proceed()
-                        field.set(newRows)
+                        val field = mRows?.copy()?.of(instance)
+                        val oldRows = field?.get<Int>() ?: return@intercept proceed()
+                        field?.set(newRows)
                         oldRows != newRows
                     }
                 } else {
@@ -104,11 +104,11 @@ object ControlCenterTiles : YukiBaseHooker() {
                     val mMaxAllowedRows = tileLayout.resolve().optional()
                         .firstFieldOrNull { name = "mMaxAllowedRows" } ?: return@apply
                     val pagedScope = VariousClass(
-                        "com.android.systemui.qs.PagedTileLayout",
+                        "com.android.systemui.qs.deprecated.PagedTileLayout",
                         "com.android.systemui.qs.deprecated.PagedTileLayout"
                     ).toClass().resolve()
                     val mPages = pagedScope.firstFieldOrNull { name = "mPages" } ?: return@apply
-                    pagedScope.firstMethod { name = "onMeasure" }.intercept {
+                    pagedScope.firstMethodOrNull { name = "onMeasure" }?.intercept {
                         //onMeasure 无返回值，恒走原实现，仅在测量期间临时改字段
                         val view = instanceOrNull<ViewGroup>() ?: return@intercept proceed()
                         val newRows = resolveRows(view) ?: return@intercept proceed()
@@ -134,17 +134,17 @@ object ControlCenterTiles : YukiBaseHooker() {
                     }
                 }
 
-                val mColumns = firstField { name = "mColumns" }
+                val mColumns = firstFieldOrNull { name = "mColumns" }
                 (tileLayout.resolve().optional().firstMethodOrNull { name = "updateColumns" }
-                    ?: firstMethod { name = "setMaxColumns" }).intercept {
+                    ?: firstMethodOrNull { name = "setMaxColumns" })?.intercept {
                     val view = instance<ViewGroup>()
                     var vertical = true
                     getScreenOrientation(view) { vertical = it }
                     val newColumns =
                         if (vertical) columnExpandedVerticalC13 else columnHorizontal
-                    val field = mColumns.copy().of(view)
-                    val oldColumns = field.get<Int>() ?: return@intercept proceed()
-                    field.set(newColumns)
+                    val field = mColumns?.copy()?.of(view)
+                    val oldColumns = field?.get<Int>() ?: return@intercept proceed()
+                    field?.set(newColumns)
                     oldColumns != newColumns
                 }
             }
@@ -163,8 +163,8 @@ object ControlCenterTiles : YukiBaseHooker() {
                 preferences(ModulePrefs).getInt("tile_expanded_columns_horizontal", 6)
 
             //Source QuickQSPanel
-            "com.android.systemui.qs.QuickQSPanel".toClass().resolve().apply {
-                firstMethod { name = "getNumQuickTiles" }.intercept {
+            "com.android.systemui.qs.deprecated.QuickQSPanel".toClass().resolve().apply {
+                firstMethodOrNull { name = "getNumQuickTiles" }?.intercept {
                     var orientation: Boolean? = null
                     getScreenOrientation(instance<View>()) { orientation = it }
                     when (orientation) {
@@ -176,19 +176,19 @@ object ControlCenterTiles : YukiBaseHooker() {
             }
 
             //Source TileLayout
-            "com.android.systemui.qs.TileLayout".toClass().resolve().apply {
-                firstMethod { name = "updateColumns" }.intercept {
+            "com.android.systemui.qs.deprecated.TileLayout".toClass().resolve().apply {
+                firstMethodOrNull { name = "updateColumns" }?.intercept {
                     val view = instance<ViewGroup>()
                     var orientation: Boolean? = null
                     getScreenOrientation(view) { orientation = it }
                     when (orientation) {
                         null -> proceed()
                         else -> {
-                            val field = firstField { name = "mColumns" }.of(view)
-                            val oldColumns = field.get<Int>()
+                            val field = firstFieldOrNull { name = "mColumns" }?.of(view)
+                            val oldColumns = field?.get<Int>()
                             val newColumns = if (orientation == true) columnExpandedVertical
                             else columnExpandedHorizontal
-                            field.set(newColumns)
+                            field?.set(newColumns)
                             oldColumns != newColumns
                         }
                     }

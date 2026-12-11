@@ -12,10 +12,10 @@ object AppSplashScreen : YukiBaseHooker() {
 
         //Source StartingSurfaceController
         "com.android.server.wm.StartingSurfaceController".toClass().resolve().apply {
-            firstMethod {
+            firstMethodOrNull {
                 name = "showStartingWindow"
                 parameterCount = 5
-            }.intercept { if (isEnable) null else proceed() }
+            }?.intercept { if (isEnable) null else proceed() }
         }
     }
 }

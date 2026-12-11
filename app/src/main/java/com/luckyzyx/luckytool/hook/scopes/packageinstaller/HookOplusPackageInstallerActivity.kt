@@ -138,9 +138,9 @@ class HookOplusPackageInstallerActivity(val dexKitBridge: DexKitBridge) : YukiBa
 
     fun hookSkipScanRisk(checkToScanRisk: MethodData, initiateInstall: MethodData) {
         checkToScanRisk.className.toClass().resolve().apply {
-            firstMethod { name = checkToScanRisk.methodName }.hook {
+            firstMethodOrNull { name = checkToScanRisk.methodName }?.hook {
                 before {
-                    firstMethod { name = initiateInstall.methodName }.of(instance).invoke()
+                    firstMethodOrNull { name = initiateInstall.methodName }?.of(instance)?.invoke()
                     result = null
                 }
             }
@@ -149,15 +149,15 @@ class HookOplusPackageInstallerActivity(val dexKitBridge: DexKitBridge) : YukiBa
 
     fun hookAllowReplace(showVersionDialog: MethodData, startInstallFlow: MethodData) {
         showVersionDialog.className.toClass().resolve().apply {
-            firstMethod {
+            firstMethodOrNull {
                 name = showVersionDialog.methodName
                 parameters(Int::class)
-            }.intercept {
+            }?.intercept {
                 val dialogId = firstArg<Int>()
                 //两个版本提示框分别表示“同版本已安装”和“版本更低”，跳过它们等于放弃版本校验
                 if (dialogId != DIALOG_VERSION_SAME && dialogId != DIALOG_VERSION_LOWER) return@intercept proceed()
 
-                firstMethod { name = startInstallFlow.methodName }.of(instance).invoke()
+                firstMethodOrNull { name = startInstallFlow.methodName }?.of(instance)?.invoke()
                 null
             }
         }
@@ -166,7 +166,7 @@ class HookOplusPackageInstallerActivity(val dexKitBridge: DexKitBridge) : YukiBa
     @SuppressLint("DiscouragedApi")
     fun hookAutoClickOk(startInstallConfirm: MethodData) {
         startInstallConfirm.className.toClass().resolve().apply {
-            firstMethod { name = startInstallConfirm.methodName }.intercept {
+            firstMethodOrNull { name = startInstallConfirm.methodName }?.intercept {
                 proceed()
                 //确认页由这个方法建完，返回时安装按钮才可点，这里不用防重复：自动继续分支根本不经过它
                 instance<Activity>().clickInstallButton()
@@ -182,11 +182,11 @@ class HookOplusPackageInstallerActivity(val dexKitBridge: DexKitBridge) : YukiBa
         var installStarted = false
 
         initiateInstall.className.toClass().resolve().apply {
-            firstMethod { name = startInstall.methodName }.intercept {
+            firstMethodOrNull { name = startInstall.methodName }?.intercept {
                 installStarted = true
                 proceed()
             }
-            firstMethod { name = initiateInstall.methodName }.intercept {
+            firstMethodOrNull { name = initiateInstall.methodName }?.intercept {
                 installStarted = false
                 proceed()
                 //确认页由这个方法建完，返回时安装按钮才可点

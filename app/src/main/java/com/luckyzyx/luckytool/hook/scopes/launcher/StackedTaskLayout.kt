@@ -24,8 +24,8 @@ object StackedTaskLayout : YukiBaseHooker() {
             firstConstructor { parameterCount { it in 8..11 } }.hook {
                 after {
                     if (SDK >= A13) {
-                        firstField { name = "overviewPageSpacing" }.of(instance)
-                            .set(-(level * 10).dp)
+                        firstFieldOrNull { name = "overviewPageSpacing" }?.of(instance)
+                            ?.set(-(level * 10).dp)
                     }
                 }
             }
@@ -34,10 +34,10 @@ object StackedTaskLayout : YukiBaseHooker() {
         //Source RecentsView
         "com.android.quickstep.views.RecentsView".toClass().resolve().apply {
             if (SDK < A13) {
-                firstMethod {
+                firstMethodOrNull {
                     name = "setPageSpacing"
                     superclass()
-                }.hook {
+                }?.hook {
                     before {
                         firstArg().set(-(level * 10).dp)
                     }
@@ -52,14 +52,14 @@ object StackedTaskLayout : YukiBaseHooker() {
 //                    }
 //                }
 //            }
-            firstMethod { name = "notifyPageSwitchListener" }.hook {
+            firstMethodOrNull { name = "notifyPageSwitchListener" }?.hook {
                 before {
                     if (!isFix) return@before
-                    val count = firstMethod { name = "getTaskViewCount" }.of(instance)
-                        .invoke<Int>()
+                    val count = firstMethodOrNull { name = "getTaskViewCount" }?.of(instance)
+                        ?.invoke<Int>()
                     if (count == null || count == 0) return@before
-                    val view = firstMethod { name = "getCurrentPageTaskView" }.of(instance)
-                        .invoke<View>() ?: return@before
+                    val view = firstMethodOrNull { name = "getCurrentPageTaskView" }?.of(instance)
+                        ?.invoke<View>() ?: return@before
                     view.z = 999f
                     if (oldView != view) {
                         oldView?.z = 0f
@@ -67,14 +67,14 @@ object StackedTaskLayout : YukiBaseHooker() {
                     }
                 }
             }
-            firstMethod { name = "resetTaskVisuals" }.hook {
+            firstMethodOrNull { name = "resetTaskVisuals" }?.hook {
                 after {
                     if (!isFix) return@after
-                    val count = firstMethod { name = "getTaskViewCount" }.of(instance)
-                        .invoke<Int>()
+                    val count = firstMethodOrNull { name = "getTaskViewCount" }?.of(instance)
+                        ?.invoke<Int>()
                     if (count == null || count == 0) return@after
-                    val view = firstMethod { name = "getCurrentPageTaskView" }.of(instance)
-                        .invoke<View>() ?: return@after
+                    val view = firstMethodOrNull { name = "getCurrentPageTaskView" }?.of(instance)
+                        ?.invoke<View>() ?: return@after
                     view.z = 999f
                     if (oldView != view) {
                         oldView?.z = 0f

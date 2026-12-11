@@ -37,10 +37,10 @@ class HookNotificationHelper(val dexKitBridge: DexKitBridge) : YukiBaseHooker() 
                 checkDataList("notifyInstallSuccess")
 
                 single().className.toClass().resolve().apply {
-                    firstMethod {
+                    firstMethodOrNull {
                         name = single().methodName
                         emptyParameters()
-                    }.intercept { null }
+                    }?.intercept { null }
                 }
             }
         }

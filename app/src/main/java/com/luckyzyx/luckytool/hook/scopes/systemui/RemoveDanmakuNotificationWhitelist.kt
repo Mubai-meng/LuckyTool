@@ -13,9 +13,9 @@ object RemoveDanmakuNotificationWhitelist : YukiBaseHooker() {
             "com.oplusos.systemui.notification.helper.DanmakuHelper", //C13
 //            "com.oplus.systemui.statusbar.notification.helper.HeadsUpHelper" //C14
         ).toClass().resolve().apply {
-            firstMethod {
+            firstMethodOrNull {
                 name = "isSupportDanmaku"
-            }.intercept { true }
+            }?.intercept { true }
         }
     }
 }

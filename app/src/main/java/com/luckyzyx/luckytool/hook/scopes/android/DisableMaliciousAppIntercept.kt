@@ -9,7 +9,7 @@ object DisableMaliciousAppIntercept : YukiBaseHooker() {
     override fun onHook() {
         //Source OplusAppStartConfirmManager
         "com.android.server.wm.OplusAppStartConfirmManager".toClass().resolve().apply {
-            firstMethod { name = "checkMaliciousIntercept" }.intercept { null }
+            firstMethodOrNull { name = "checkMaliciousIntercept" }?.intercept { null }
         }
     }
 }

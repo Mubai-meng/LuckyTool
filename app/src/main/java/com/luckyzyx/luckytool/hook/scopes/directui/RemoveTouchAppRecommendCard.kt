@@ -9,7 +9,7 @@ object RemoveTouchAppRecommendCard : YukiBaseHooker() {
     override fun onHook() {
         //Source DirectUIMainViewMode -> AppBean
         "com.coloros.directui.repository.datasource.AppBean".toClass().resolve().apply {
-            firstMethod { name = "toCardUIInfo" }.intercept { null }
+            firstMethodOrNull { name = "toCardUIInfo" }?.intercept { null }
         }
     }
 }

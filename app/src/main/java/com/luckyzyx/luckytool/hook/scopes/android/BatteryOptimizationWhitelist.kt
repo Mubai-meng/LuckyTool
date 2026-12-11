@@ -18,17 +18,17 @@ object BatteryOptimizationWhitelist : YukiBaseHooker() {
         //Search sys_deviceidle_whitelist
         "com.android.server.OplusDeviceIdleHelper".toClass().resolve().apply {
             (firstMethodOrNull { name = "getNewWhiteList" }
-                ?: firstMethod { name = "getNewWhiteListLocked" }).hook {
+                ?: firstMethodOrNull { name = "getNewWhiteListLocked" })?.hook {
                 before {
                     val whiteListAll = firstArg().get<ArrayList<String>>()
                     whiteListAll?.clear()
-                    val mDefaultWhitelist = firstField { name = "mDefaultWhitelist" }
-                        .get<List<String>>() ?: listOf()
+                    val mDefaultWhitelist = firstFieldOrNull { name = "mDefaultWhitelist" }
+                        ?.get<List<String>>() ?: listOf()
                     whiteListAll?.addAll(mDefaultWhitelist)
 
-                    if (!disableCustom) firstMethod { name = "getCustomizeWhiteList" }.of(instance)
-                        .invoke(whiteListAll)
-                    firstMethod { name = "addNfcJapanFelica" }.of(instance).invoke(whiteListAll)
+                    if (!disableCustom) firstMethodOrNull { name = "getCustomizeWhiteList" }?.of(instance)
+                        ?.invoke(whiteListAll)
+                    firstMethodOrNull { name = "addNfcJapanFelica" }?.of(instance)?.invoke(whiteListAll)
         //                    whiteListAll?.add("com.oplus.upgradeguide")
                     result = null
                 }

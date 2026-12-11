@@ -54,18 +54,18 @@ object HookFloatMirageWindow : YukiBaseHooker() {
             //宿主在任务进入可调整大小的分屏 / 小窗状态时回调，借此记下 taskId 与对应 Task
             //Source FlexibleTaskController
             "com.android.server.wm.FlexibleTaskController".toClass().resolve().apply {
-                firstMethod { name = "notifyFlexibleTaskEvent" }.hook {
+                firstMethodOrNull { name = "notifyFlexibleTaskEvent" }?.hook {
                     before {
                         taskId = firstArg().get<Int>() ?: 0
-                        val mAtms = firstField { type = ActivityTaskManagerService }.of(instance)
-                            .get() ?: return@before
-                        val mRootWindowContainer = mAtms.asResolver().firstField {
+                        val mAtms = firstFieldOrNull { type = ActivityTaskManagerService }?.of(instance)
+                            ?.get() ?: return@before
+                        val mRootWindowContainer = mAtms.asResolver().firstFieldOrNull {
                             type = RootWindowContainer;superclass()
-                        }.get() ?: return@before
-                        task = mRootWindowContainer.asResolver().firstMethod {
+                        }?.get() ?: return@before
+                        task = mRootWindowContainer.asResolver().firstMethodOrNull {
                             name = "anyTaskForId"
                             parameterCount = 1
-                        }.invoke(taskId) ?: return@before
+                        }?.invoke(taskId) ?: return@before
                     }
                 }
             }
@@ -74,25 +74,25 @@ object HookFloatMirageWindow : YukiBaseHooker() {
             //Source OplusFlexibleDCSManager
             "com.android.server.wm.OplusFlexibleDCSManager".toClass().resolve().apply {
                 (firstMethodOrNull { name = "onFloatHandleEnter" }
-                    ?: firstMethod { name = "startMinimize" }).hook {
+                    ?: firstMethodOrNull { name = "startMinimize" })?.hook {
                     after {
                         val info = firstArg().get() ?: return@after
-                        val curTaskId = info.asResolver().firstField { name = "taskId" }.get<Int>()
+                        val curTaskId = info.asResolver().firstFieldOrNull { name = "taskId" }?.get<Int>()
                             ?: -1
-                        val curUserId = info.asResolver().firstField { name = "userId" }.get<Int>()
+                        val curUserId = info.asResolver().firstFieldOrNull { name = "userId" }?.get<Int>()
                             ?: 0
 
                         if (taskId != curTaskId) return@after
                         if (task == null) return@after
 
-                        val taskInfo = task.asResolver().firstMethod {
+                        val taskInfo = task.asResolver().firstMethodOrNull {
                             name = "getTaskInfo"
                             returnType = classOf<RunningTaskInfo>()
-                        }.invoke<RunningTaskInfo>() ?: return@after
+                        }?.invoke<RunningTaskInfo>() ?: return@after
 
-                        val baseIntent = taskInfo.asResolver().firstField {
+                        val baseIntent = taskInfo.asResolver().firstFieldOrNull {
                             type = Intent::class;superclass()
-                        }.get<Intent>() ?: return@after
+                        }?.get<Intent>() ?: return@after
 
                         baseIntent.putExtra("TASKINFO_UID", curUserId)
 
@@ -104,10 +104,10 @@ object HookFloatMirageWindow : YukiBaseHooker() {
             //挂起期间拦下退后台，别让任务真的被移走
             //Source OplusMirageWindowManagerService
             "com.android.server.wm.OplusMirageWindowManagerService".toClass().resolve().apply {
-                firstMethod { name = "moveTaskToBack" }.hook {
+                firstMethodOrNull { name = "moveTaskToBack" }?.hook {
                     before {
                         val curTask = firstArg().get() ?: return@before
-                        val mTaskId = curTask.asResolver().firstField { name = "mTaskId" }.get<Int>()
+                        val mTaskId = curTask.asResolver().firstFieldOrNull { name = "mTaskId" }?.get<Int>()
                             ?: -1
                         if (taskId == mTaskId) result = null
                     }
@@ -124,21 +124,21 @@ object HookFloatMirageWindow : YukiBaseHooker() {
             //把启动请求改投到 mirage 虚拟屏上，实现多个应用同时后台运行
             //Source OplusMirageWindowManagerService
             "com.android.server.wm.OplusMirageWindowManagerService".toClass().resolve().apply {
-                firstMethod { name = "startActivityToMirageDisplay" }.hook {
+                firstMethodOrNull { name = "startActivityToMirageDisplay" }?.hook {
                     before {
                         val parcelable = firstArg().get<Parcelable>()
                         val displayId = arg(1).get<Int>() ?: 0
                         val startOptions = lastArg().get<Bundle>()
 
-                        val mAtms = firstField { type = activityTaskManagerService }.of(instance)
-                            .get() ?: return@before
-                        val context = mAtms.asResolver().firstField { type = Context::class }
-                            .get<Context>() ?: return@before
+                        val mAtms = firstFieldOrNull { type = activityTaskManagerService }?.of(instance)
+                            ?.get() ?: return@before
+                        val context = mAtms.asResolver().firstFieldOrNull { type = Context::class }
+                            ?.get<Context>() ?: return@before
 
                         val options = startOptions?.let {
-                            ActivityOptions::class.resolve().firstMethod {
+                            ActivityOptions::class.resolve().firstMethodOrNull {
                                 name = "fromBundle";parameters(Bundle::class)
-                            }.invoke<ActivityOptions>(startOptions)
+                            }?.invoke<ActivityOptions>(startOptions)
                         } ?: ActivityOptions.makeBasic()
                         options.setLaunchDisplayId(displayId)
 
@@ -151,9 +151,9 @@ object HookFloatMirageWindow : YukiBaseHooker() {
                                     is Intent -> intent = parcelable
                                     is PendingIntent -> {
                                         pendingIntent = parcelable
-                                        intent = pendingIntent.asResolver().firstMethod {
+                                        intent = pendingIntent.asResolver().firstMethodOrNull {
                                             name = "getIntent";emptyParameters()
-                                        }.invoke<Intent?>()
+                                        }?.invoke<Intent?>()
                                     }
                                 }
 
@@ -167,13 +167,13 @@ object HookFloatMirageWindow : YukiBaseHooker() {
                                                 if (uid > 0 && uid.toString().startsWith("999")) {
                                                     val userHandle =
                                                         UserHandle.getUserHandleForUid(uid)
-                                                    context.asResolver().firstMethod {
+                                                    context.asResolver().firstMethodOrNull {
                                                         name = "startActivityAsUser"
                                                         parameters(
                                                             Intent::class, Bundle::class,
                                                             UserHandle::class
                                                         )
-                                                    }.invoke(intent, options.toBundle(), userHandle)
+                                                    }?.invoke(intent, options.toBundle(), userHandle)
                                                 } else {
                                                     context.startActivity(
                                                         intent, options.toBundle()
@@ -189,8 +189,8 @@ object HookFloatMirageWindow : YukiBaseHooker() {
 
                                         }
                                     } else {
-                                        firstField { name = "mRealCarDisplayId" }.of(instance)
-                                            .set(displayId)
+                                        firstFieldOrNull { name = "mRealCarDisplayId" }?.of(instance)
+                                            ?.set(displayId)
                                     }
                                 }
                                 OplusMirageDisplayManagerUtils(hostClassLoader!!).apply {
@@ -546,7 +546,7 @@ object FloatHandleForeground : YukiBaseHooker() {
     override fun onHook() {
         "com.android.server.wm.TaskFragment".toClass().resolve().apply {
             //Source TaskFragment.startPausing
-            firstMethod { name = "startPausing";parameterCount = 5 }.hook {
+            firstMethodOrNull { name = "startPausing";parameterCount = 5 }?.hook {
                 before {
                     val task = arg(2).get<Any?>()?.asResolver()
                         ?.firstFieldOrNull { name = "task" }?.get<Any?>() ?: return@before
@@ -554,9 +554,9 @@ object FloatHandleForeground : YukiBaseHooker() {
                     if (taskId < 0) return@before
                     val floating = runCatching {
                         "com.android.server.wm.FloatHandleController".toClass().resolve()
-                            .firstMethod { name = "getInstance";emptyParameters() }
-                            .invoke<Any?>()?.asResolver()
-                            ?.firstMethod { name = "isInFloatingList";parameterCount = 1 }
+                            .firstMethodOrNull { name = "getInstance";emptyParameters() }
+                            ?.invoke<Any?>()?.asResolver()
+                            ?.firstMethodOrNull { name = "isInFloatingList";parameterCount = 1 }
                             ?.invoke<Boolean>(taskId) == true
                     }.getOrDefault(false)
                     if (floating) result = false
@@ -565,7 +565,7 @@ object FloatHandleForeground : YukiBaseHooker() {
         }
         "com.android.server.wm.ActivityRecord".toClass().resolve().apply {
             //Source ActivityRecord.setState
-            firstMethod { name = "setState";parameterCount = 2 }.hook {
+            firstMethodOrNull { name = "setState";parameterCount = 2 }?.hook {
                 before {
                     val task = instance.asResolver()
                         .firstFieldOrNull { name = "task" }?.get<Any?>() ?: return@before
@@ -575,9 +575,9 @@ object FloatHandleForeground : YukiBaseHooker() {
                         "PAUSED", "STOPPING", "STOPPED" -> {
                             val floating = runCatching {
                                 "com.android.server.wm.FloatHandleController".toClass().resolve()
-                                    .firstMethod { name = "getInstance";emptyParameters() }
-                                    .invoke<Any?>()?.asResolver()
-                                    ?.firstMethod { name = "isInFloatingList";parameterCount = 1 }
+                                    .firstMethodOrNull { name = "getInstance";emptyParameters() }
+                                    ?.invoke<Any?>()?.asResolver()
+                                    ?.firstMethodOrNull { name = "isInFloatingList";parameterCount = 1 }
                                     ?.invoke<Boolean>(taskId) == true
                             }.getOrDefault(false)
                             if (floating) result = null
@@ -586,7 +586,7 @@ object FloatHandleForeground : YukiBaseHooker() {
                 }
             }
             //Source ActivityRecord.addToStopping
-            firstMethod { name = "addToStopping";parameterCount = 2 }.hook {
+            firstMethodOrNull { name = "addToStopping";parameterCount = 2 }?.hook {
                 before {
                     val task = instance.asResolver()
                         .firstFieldOrNull { name = "task" }?.get<Any?>() ?: return@before
@@ -594,9 +594,9 @@ object FloatHandleForeground : YukiBaseHooker() {
                     if (taskId < 0) return@before
                     val floating = runCatching {
                         "com.android.server.wm.FloatHandleController".toClass().resolve()
-                            .firstMethod { name = "getInstance";emptyParameters() }
-                            .invoke<Any?>()?.asResolver()
-                            ?.firstMethod { name = "isInFloatingList";parameterCount = 1 }
+                            .firstMethodOrNull { name = "getInstance";emptyParameters() }
+                            ?.invoke<Any?>()?.asResolver()
+                            ?.firstMethodOrNull { name = "isInFloatingList";parameterCount = 1 }
                             ?.invoke<Boolean>(taskId) == true
                     }.getOrDefault(false)
                     if (floating) result = null

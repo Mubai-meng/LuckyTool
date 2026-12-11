@@ -10,14 +10,14 @@ object RemoveFlashlightOpenNotification : YukiBaseHooker() {
     override fun onHook() {
         //Source FlashlightNotification
         VariousClass(
-            "com.oplusos.systemui.flashlight.FlashlightNotification", //C13
-            "com.oplus.systemui.statusbar.notification.flashlight.FlashlightNotification", //C14
+            "com.oplus.systemui.notification.flashlight.FlashlightNotification", //C13
+            "com.oplus.systemui.notification.flashlight.FlashlightNotification", //C14
             "com.oplus.systemui.notification.flashlight.FlashlightNotification" //C15.0.1
         ).toClass().resolve().apply {
-            firstMethod {
+            firstMethodOrNull {
                 name { it.startsWith("sendNotification") }
                 parameterCount = 1
-            }.intercept { null }
+            }?.intercept { null }
         }
     }
 }

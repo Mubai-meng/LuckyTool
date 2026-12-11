@@ -38,11 +38,11 @@ class SearchboxDefaultSearchLocalTab(val dexKitBridge: DexKitBridge) : YukiBaseH
                 checkDataList("getDefaultTabId")
 
                 single().className.toClass().resolve().apply {
-                    firstMethod {
+                    firstMethodOrNull {
                         name = single().methodName
                         emptyParameters()
                         returnType = String::class
-                    }.intercept { "local" }
+                    }?.intercept { "local" }
                 }
             }
         }

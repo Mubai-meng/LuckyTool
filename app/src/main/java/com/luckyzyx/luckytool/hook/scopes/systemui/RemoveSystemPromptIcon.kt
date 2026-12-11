@@ -20,7 +20,7 @@ object RemoveSystemPromptIcon : YukiBaseHooker() {
                 "com.oplusos.systemui.statusbar.policy.SystemPromptController", //C13
                 "com.oplus.systemui.statusbar.controller.SystemPromptController" //C14
             ).toClass().resolve().apply {
-                firstMethod { name = "updatePromptIcon" }.intercept { null }
+                firstMethodOrNull { name = "updatePromptIcon" }?.intercept { null }
             }
         }
     }

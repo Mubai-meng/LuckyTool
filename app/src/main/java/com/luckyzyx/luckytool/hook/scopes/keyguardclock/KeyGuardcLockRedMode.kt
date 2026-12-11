@@ -34,10 +34,10 @@ class KeyGuardcLockRedMode(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
             }.apply {
                 checkDataList("KeyGuardcLockRedMode Field")
                 single().className.toClass(initialize = true).resolve().apply {
-                    firstField {
+                    firstFieldOrNull {
                         name = single().fieldName
                         type = Boolean::class
-                    }.set(
+                    }?.set(
                         when (redMode) {
                             "1" -> true
                             "2" -> false

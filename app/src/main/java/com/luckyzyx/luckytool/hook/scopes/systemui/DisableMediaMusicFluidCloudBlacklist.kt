@@ -10,14 +10,14 @@ object DisableMediaMusicFluidCloudBlacklist : YukiBaseHooker() {
     override fun onHook() {
         //Source OplusMediaDataModelImpl
         "com.oplus.systemui.media.model.OplusMediaDataModelImpl".toClass().resolve().apply {
-            firstMethod {
+            firstMethodOrNull {
                 name = "setMediaControlBlackList"
                 parameters(List::class)
-            }.hook {
+            }?.hook {
                 before {
-                    val manager = firstField {
+                    val manager = firstFieldOrNull {
                         type = OplusMediaControlManager::class
-                    }.of(instance).get<OplusMediaControlManager>() ?: return@before
+                    }?.of(instance)?.get<OplusMediaControlManager>() ?: return@before
                     manager.setMediaControlDenyList(listOf(""))
                     result = null
                 }

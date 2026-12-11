@@ -44,10 +44,10 @@ class RemoveAntiRootDialog(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
                 checkDataList("$LOG_NAME find displayDialog")
                 single().className.toClass().resolve().apply {
                     //跳过原实现即不再向 Handler 投递弹窗消息，binder 调用方仍拿到正常返回
-                    firstMethod {
+                    firstMethodOrNull {
                         name = single().methodName
                         parameters(Int::class)
-                    }.intercept { null }
+                    }?.intercept { null }
                 }
             }
         }

@@ -69,10 +69,10 @@ class LauncherLayoutRowColume(val dexKitBridge: DexKitBridge) : YukiBaseHooker()
             }.apply { checkDataList("LauncherLayoutRowColume isSupportLayout") }.singleOrNull() ?: return
 
             //返回自定义的行列数组合
-            supportLayout.className.toClass().resolve().firstMethod {
+            supportLayout.className.toClass().resolve().firstMethodOrNull {
                 name = supportLayout.methodName
                 emptyParameters()
-            }.hook {
+            }?.hook {
                 before {
                     result = ArrayList<Pair<Int, Pair<Int, Int>>>().apply {
                         for (col in 4..maxColumns) {
@@ -85,20 +85,20 @@ class LauncherLayoutRowColume(val dexKitBridge: DexKitBridge) : YukiBaseHooker()
             }
 
             //放行所有行列数组合
-            isSupportLayout.className.toClass().resolve().firstMethod {
+            isSupportLayout.className.toClass().resolve().firstMethodOrNull {
                 name = isSupportLayout.methodName
                 parameters(Int::class, Int::class)
                 returnType = Boolean::class
-            }.intercept { true }
+            }?.intercept { true }
 
             //Source InvariantDeviceProfile
             //getPredefinedDeviceProfiles 按 idp_grid_name 过滤网格选项, 官方列表里没有的组合会被过滤空
             //然后回落到 canBeDefault 的默认网格, 于是点应用后行列数又变回去; 这里把回落出来的网格改写成用户选择的组合
-            "com.android.launcher3.InvariantDeviceProfile".toClass().resolve().firstMethod {
+            "com.android.launcher3.InvariantDeviceProfile".toClass().resolve().firstMethodOrNull {
                 name = "getPredefinedDeviceProfiles"
                 parameterCount = 4
                 returnType = ArrayList::class
-            }.hook {
+            }?.hook {
                 after {
                     val gridName = args[1] as? String ?: return@after
                     val gridShape = gridName.split("_by_")
@@ -157,11 +157,11 @@ class LauncherLayoutRowColume(val dexKitBridge: DexKitBridge) : YukiBaseHooker()
             }.apply { checkDataList("LauncherLayoutRowColume getLogicCellX") }.singleOrNull() ?: return
 
             //列数超过 4 时按 4 处理
-            getLogicCellX.className.toClass().resolve().firstMethod {
+            getLogicCellX.className.toClass().resolve().firstMethodOrNull {
                 name = getLogicCellX.methodName
                 parameterCount = 1
                 returnType = Int::class
-            }.hook {
+            }?.hook {
                 after {
                     val res = result<Int>() ?: return@after
                     if (res > 4) result = 4
@@ -177,8 +177,8 @@ class LauncherLayoutRowColume(val dexKitBridge: DexKitBridge) : YukiBaseHooker()
 
             //Source UiConfig
             "com.android.launcher.UiConfig".toClass().resolve().apply {
-                firstMethod { name = "isSupportLayout" }.intercept { true }
-                firstMethod { name = "getSupportLayout" }.hook {
+                firstMethodOrNull { name = "isSupportLayout" }?.intercept { true }
+                firstMethodOrNull { name = "getSupportLayout" }?.hook {
                     before {
                         result = ArrayList<Pair<Int, Pair<Int, Int>>>().apply {
                             for (col in 4..maxColumns) {
@@ -193,10 +193,10 @@ class LauncherLayoutRowColume(val dexKitBridge: DexKitBridge) : YukiBaseHooker()
 
             //Source IconFallenUtils
             "com.android.launcher.iconfallen.IconFallenUtils".toClass().resolve().apply {
-                firstMethod {
+                firstMethodOrNull {
                     name = "getLogicCellX"
                     returnType = Int::class
-                }.hook {
+                }?.hook {
                     after {
                         val res = result<Int>() ?: return@after
                         if (res > 4) result = 4
@@ -210,23 +210,23 @@ class LauncherLayoutRowColume(val dexKitBridge: DexKitBridge) : YukiBaseHooker()
         override fun onHook() {
             //Source UiConfig
             "com.android.launcher.UiConfig".toClass().resolve().apply {
-                firstMethod { name = "isSupportLayout" }.intercept { true }
+                firstMethodOrNull { name = "isSupportLayout" }?.intercept { true }
             }
             val maxRows = preferences(ModulePrefs).getInt("launcher_layout_max_rows", 6)
             val maxColumns = preferences(ModulePrefs).getInt("launcher_layout_max_columns", 4)
             //Source ToggleBarLayoutAdapter
             "com.android.launcher.togglebar.adapter.ToggleBarLayoutAdapter".toClass().resolve()
                 .apply {
-                    firstMethod { name = "initToggleBarLayoutConfigs" }.hook {
+                    firstMethodOrNull { name = "initToggleBarLayoutConfigs" }?.hook {
                         before {
-                            firstField {
+                            firstFieldOrNull {
                                 name = "MIN_MAX_COLUMN"
                                 type = ArrayClass(Int::class)
-                            }.get<IntArray>()?.set(1, maxColumns)
-                            firstField {
+                            }?.get<IntArray>()?.set(1, maxColumns)
+                            firstFieldOrNull {
                                 name = "MIN_MAX_ROW"
                                 type = ArrayClass(Int::class)
-                            }.get<IntArray>()?.set(1, maxRows)
+                            }?.get<IntArray>()?.set(1, maxRows)
                         }
                     }
                 }

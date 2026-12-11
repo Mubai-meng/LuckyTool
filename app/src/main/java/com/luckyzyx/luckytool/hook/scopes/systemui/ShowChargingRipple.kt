@@ -13,12 +13,12 @@ object ShowChargingRipple : YukiBaseHooker() {
     override fun onHook() {
         //Source WiredChargingRippleController -> flag_charging_ripple
         VariousClass(
-            "com.android.systemui.statusbar.charging.WiredChargingRippleController", //C13
+            "com.android.systemui.charging.WiredChargingRippleController", //C13
             "com.android.systemui.charging.WiredChargingRippleController" //C14
         ).toClass().resolve().apply {
             firstConstructor().hook {
                 after {
-                    firstField { name = "rippleEnabled" }.of(instance).set(true)
+                    firstFieldOrNull { name = "rippleEnabled" }?.of(instance)?.set(true)
                 }
             }
 
@@ -26,7 +26,7 @@ object ShowChargingRipple : YukiBaseHooker() {
         if (SDK >= A14) return
         //Sourcee FeatureFlags -> flag_charging_ripple
         "com.android.systemui.statusbar.FeatureFlags".toClass().resolve().apply {
-            firstMethod { name = "isChargingRippleEnabled" }.intercept { true }
+            firstMethodOrNull { name = "isChargingRippleEnabled" }?.intercept { true }
         }
     }
 }

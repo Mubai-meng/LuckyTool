@@ -40,7 +40,7 @@ class HookOPlusUninstallAppProgress(val dexKitBridge: DexKitBridge) : YukiBaseHo
     @SuppressLint("DiscouragedApi")
     fun hookAutoDone(initView: MethodData) {
         initView.className.toClass().resolve().apply {
-            firstMethod { name = initView.methodName }.hook {
+            firstMethodOrNull { name = initView.methodName }?.hook {
                 after {
                     val activity = instance<Activity>()
                     activity.findViewById<Button>(

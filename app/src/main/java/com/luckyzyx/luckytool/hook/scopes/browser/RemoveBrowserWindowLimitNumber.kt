@@ -24,11 +24,11 @@ class RemoveBrowserWindowLimitNumber(val dexKitBridge: DexKitBridge) : YukiBaseH
         }.apply {
             checkDataList("RemoveBrowserWindowLimitNumber")
             single().className.toClass().resolve().apply {
-                firstMethod {
+                firstMethodOrNull {
                     name = single().methodName
                     emptyParameters()
                     returnType = Int::class
-                }.intercept { 999 }
+                }?.intercept { 999 }
             }
         }
     }

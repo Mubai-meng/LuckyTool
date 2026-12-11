@@ -38,11 +38,11 @@ class RemoveOShareCloseCountDown(val dexKitBridge: DexKitBridge) : YukiBaseHooke
                 }.apply {
                     checkDataList("OShareFeatureConfig getSwitchTimeOut")
                     single().className.toClass().resolve().apply {
-                        firstMethod {
+                        firstMethodOrNull {
                             name = single().name
                             parameters(Context::class)
                             returnType = Long::class
-                        }.intercept { 0L }
+                        }?.intercept { 0L }
                     }
                 }
             }
@@ -66,9 +66,9 @@ class RemoveOShareCloseCountDown(val dexKitBridge: DexKitBridge) : YukiBaseHooke
                 }.apply {
                     checkDataList("SpUtils updateLastTurnOnTime")
                     single().className.toClass().resolve().apply {
-                        firstMethod {
+                        firstMethodOrNull {
                             parameters(Context::class, Long::class)
-                        }.hook {
+                        }?.hook {
                             before {
                                 lastArg().set(0L)
                             }

@@ -9,7 +9,7 @@ object RemoveAodNotificationWhitelist : YukiBaseHooker() {
     override fun onHook() {
         //Source NotificationView -> BaseView
         "com.oplus.egview.widget.BaseView".toClass().resolve().apply {
-            firstMethod { name = "isExpRegion" }.intercept { true }
+            firstMethodOrNull { name = "isExpRegion" }?.intercept { true }
         }
     }
 }

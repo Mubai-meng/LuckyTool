@@ -67,9 +67,9 @@ class ShowMoreApkPackageInformation(val dexKitBridge: DexKitBridge) : YukiBaseHo
         }.singleOrNull() ?: return
 
         //参数下标在 hook 建立时就能确定，不必每次渲染都扫一遍参数表
-        val apkInfoArgIndex = loadApkInfo.paramTypeNames.indexOf(apkInfoClazz.replace('.', '/'))
-        val sourceInfoArgIndex =
-            loadApkInfo.paramTypeNames.indexOf(sourceInfoClazz.replace('.', '/'))
+        //paramTypeNames 是 DexKit 的类名点分格式，不能转成描述符的斜杠格式再比
+        val apkInfoArgIndex = loadApkInfo.paramTypeNames.indexOf(apkInfoClazz)
+        val sourceInfoArgIndex = loadApkInfo.paramTypeNames.indexOf(sourceInfoClazz)
         if (apkInfoArgIndex < 0 || sourceInfoArgIndex < 0) {
             YLog.warn(
                 "ShowMoreApkPackageInformation: loadApkInfo 参数不匹配 " +
@@ -111,10 +111,10 @@ class ShowMoreApkPackageInformation(val dexKitBridge: DexKitBridge) : YukiBaseHo
 
         //Source ApkInfoView
         apkInfoViewClazz.toClass().resolve().apply {
-            firstMethod {
+            firstMethodOrNull {
                 name = loadApkInfo.name
                 parameterCount = loadApkInfo.paramCount
-            }.hook {
+            }?.hook {
                 after {
                     val apkInfoView = instance<LinearLayout>()
                     val context = apkInfoView.context

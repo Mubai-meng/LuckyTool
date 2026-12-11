@@ -17,13 +17,13 @@ object DisableHeadphoneHighVolumeWarning : YukiBaseHooker() {
             "com.oplusos.systemui.volume.VolumeDialogImplEx", //C13
             "com.oplus.systemui.volume.OplusVolumeDialogImpl" //C14
         ).toClass().resolve().apply {
-            firstMethod { name = "init" }.hook {
+            firstMethodOrNull { name = "init" }?.hook {
                 after {
-                    val mContext = firstField { name = "mContext" }.of(instance).get<Context>()
+                    val mContext = firstFieldOrNull { name = "mContext" }?.of(instance)?.get<Context>()
                         ?: return@after
                     val audioManager = mContext.getSystemService(classOf<AudioManager>())
                         ?: return@after
-                    audioManager.asResolver().firstMethod { name = "disableSafeMediaVolume" }.invoke()
+                    audioManager.asResolver().firstMethodOrNull { name = "disableSafeMediaVolume" }?.invoke()
                 }
             }
         }

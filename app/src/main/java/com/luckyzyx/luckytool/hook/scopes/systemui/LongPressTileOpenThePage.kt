@@ -24,9 +24,9 @@ object LongPressTileOpenThePage : YukiBaseHooker() {
         override fun onHook() {
             //QSTileImpl
             "com.android.systemui.qs.tileimpl.QSTileImpl".toClass().resolve().apply {
-                firstMethod { name = "longClick";parameterCount = 1 }.hook {
+                firstMethodOrNull { name = "longClick";parameterCount = 1 }?.hook {
                     before {
-                        firstField { name = "mHandler" }.of(instance).get<Handler>()
+                        firstFieldOrNull { name = "mHandler" }?.of(instance)?.get<Handler>()
                             ?.obtainMessage(4, 0, 0, WeakReference(firstArg().get()))
                             ?.sendToTarget()
                         result = null
@@ -40,9 +40,9 @@ object LongPressTileOpenThePage : YukiBaseHooker() {
         override fun onHook() {
             //QSTileImpl
             "com.android.systemui.qs.tileimpl.QSTileImpl".toClass().resolve().apply {
-                firstMethod { name = "longClick";parameterCount = 1 }.hook {
+                firstMethodOrNull { name = "longClick";parameterCount = 1 }?.hook {
                     before {
-                        firstField { name = "mClickHandler" }.of(instance).get<Handler>()
+                        firstFieldOrNull { name = "mClickHandler" }?.of(instance)?.get<Handler>()
                             ?.sendEmptyMessage(4)
                         result = null
                     }
@@ -58,10 +58,10 @@ object LongPressTileOpenThePage : YukiBaseHooker() {
                 "com.oplusos.systemui.qs.tiles.OplusCellularTile", //C13
                 "com.oplus.systemui.qs.tiles.OplusCellularTile" //C14
             ).toClass().resolve().apply {
-                firstMethod { name = "getLongClickIntent" }.hook {
+                firstMethodOrNull { name = "getLongClickIntent" }?.hook {
                     before {
                         val mLockSimState =
-                            firstField { name = "mLockSimState" }.of(instance).get<Boolean>()
+                            firstFieldOrNull { name = "mLockSimState" }?.of(instance)?.get<Boolean>()
                                 ?: false
                         if (mLockSimState) return@before
                         val intent = Intent("android.settings.NETWORK_OPERATOR_SETTINGS")

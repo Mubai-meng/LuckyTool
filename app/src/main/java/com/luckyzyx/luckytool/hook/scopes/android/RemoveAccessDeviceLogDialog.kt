@@ -13,11 +13,11 @@ object RemoveAccessDeviceLogDialog : YukiBaseHooker() {
 
         //Source LogcatManagerService
         "com.android.server.logcat.LogcatManagerService".toClass().resolve().apply {
-            firstMethod { name = "processNewLogAccessRequest" }.hook {
+            firstMethodOrNull { name = "processNewLogAccessRequest" }?.hook {
                 before {
                     if (!isEnable) return@before
                     val client = firstArg().get() ?: return@before
-                    firstMethod { name = "onAccessApprovedForClient" }.of(instance).invoke(client)
+                    firstMethodOrNull { name = "onAccessApprovedForClient" }?.of(instance)?.invoke(client)
                     result = null
                 }
             }

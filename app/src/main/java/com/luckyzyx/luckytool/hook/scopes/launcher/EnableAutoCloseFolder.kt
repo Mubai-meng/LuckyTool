@@ -17,10 +17,10 @@ object EnableAutoCloseFolder : YukiBaseHooker() {
         //Source AbstractFloatingView
         val floatingViewClass = "com.android.launcher3.AbstractFloatingView".toClass()
         floatingViewClass.resolve().apply {
-            firstMethod {
+            firstMethodOrNull {
                 name = "closeOpenViews"
                 parameterCount = 4
-            }.hook {
+            }?.hook {
                 before {
                     val activityContext = firstArg().get() ?: return@before
                     val animate = arg(1).get<Boolean>() ?: false
@@ -29,18 +29,18 @@ object EnableAutoCloseFolder : YukiBaseHooker() {
                     // 调用方没要求关文件夹时不做处理
                     if ((type and FOLDER_TYPE) == 0) return@before
 
-                    val dragLayer = activityContext.asResolver().firstMethod {
+                    val dragLayer = activityContext.asResolver().firstMethodOrNull {
                         name = "getDragLayer"; superclass()
-                    }.invoke<ViewGroup>() ?: return@before
+                    }?.invoke<ViewGroup>() ?: return@before
                     dragLayer.children.forEachIndexed { _, view ->
                         if (view::class isNotSubclassOf floatingViewClass) return@forEachIndexed
-                        val isOfType = view.asResolver().firstMethod {
+                        val isOfType = view.asResolver().firstMethodOrNull {
                             name = "isOfType"; superclass()
-                        }.invoke<Boolean>(FOLDER_TYPE) ?: false
+                        }?.invoke<Boolean>(FOLDER_TYPE) ?: false
                         if (isOfType) {
-                            view.asResolver().firstMethod {
+                            view.asResolver().firstMethodOrNull {
                                 name = "close"; parameterCount = 1; superclass()
-                            }.invoke(animate)
+                            }?.invoke(animate)
                         }
                     }
                 }

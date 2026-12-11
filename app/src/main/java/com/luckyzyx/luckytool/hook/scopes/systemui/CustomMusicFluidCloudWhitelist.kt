@@ -19,11 +19,11 @@ object CustomMusicFluidCloudWhitelist : YukiBaseHooker() {
                 (firstMethodOrNull {
                     name = "getRusWhiteList"
                     returnType = List::class
-                } ?: firstMethod {
+                } ?: firstMethodOrNull {
                     name = "parsePackageListFromStringSet"
                     parameters(Set::class)
                     returnType = List::class
-                }).hook {
+                })?.hook {
                     after {
                         val originalList = result<java.util.ArrayList<String>>() ?: return@after
                         if (disabled) {

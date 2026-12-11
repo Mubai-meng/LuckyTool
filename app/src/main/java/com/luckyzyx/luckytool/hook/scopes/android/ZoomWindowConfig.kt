@@ -59,10 +59,10 @@ class ZoomWindowConfig : YukiBaseHooker() {
         override fun onHook() {
             //Source OplusZoomWindowConfig
             "com.android.server.wm.OplusZoomWindowConfig".toClass().resolve().apply {
-                firstMethod {
+                firstMethodOrNull {
                     name = "isSupportZoomMode"
                     parameters(String::class, Int::class, String::class, Bundle::class)
-                }.hook {
+                }?.hook {
                     before {
                         when (mode) {
                             "1" -> result = false
@@ -119,10 +119,10 @@ class ZoomWindowConfig : YukiBaseHooker() {
 
             //Source FlexibleWindowManagerService
             "com.android.server.wm.FlexibleWindowManagerService".toClassOrNull()?.resolve()?.apply {
-                firstMethod {
+                firstMethodOrNull {
                     name = "getMaxWinNum"
                     returnType = Int::class
-                }.hook {
+                }?.hook {
                     after {
 //                        val scenario = firstArg().get<Int>() ?: 0
 //                        val num = result<Int>() ?: -1

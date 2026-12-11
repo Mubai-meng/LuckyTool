@@ -14,7 +14,7 @@ object RemoveChargingCompleted : YukiBaseHooker() {
             "com.oplusos.systemui.notification.power.OplusPowerNotificationWarnings",
             "com.oplus.systemui.statusbar.notification.power.OplusPowerNotificationWarnings" //C14
         ).toClass().resolve().apply {
-            firstMethod { name = "showChargeErrorDialog";parameterCount = 1 }.hook {
+            firstMethodOrNull { name = "showChargeErrorDialog";parameterCount = 1 }?.hook {
                 before {
                     if ((firstArg().get<Int>() ?: 0) == 7) result = null
                 }

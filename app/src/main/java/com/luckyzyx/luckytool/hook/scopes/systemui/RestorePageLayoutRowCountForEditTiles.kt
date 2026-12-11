@@ -22,14 +22,14 @@ object RestorePageLayoutRowCountForEditTiles : YukiBaseHooker() {
             if (osCode < 34) {
                 firstConstructor { parameterCount = 2 }.hook {
                     after {
-                        firstField { name = "mMoreFunctionLabel" }.of(instance).get<View>()
+                        firstFieldOrNull { name = "mMoreFunctionLabel" }?.of(instance)?.get<View>()
                             ?.isVisible = false
                     }
                 }
             }
-            firstMethod { name = "updateResources" }.hook {
+            firstMethodOrNull { name = "updateResources" }?.hook {
                 after {
-                    firstField { name = "mRecyclerViewTop" }.of(instance).get<View>()?.apply {
+                    firstFieldOrNull { name = "mRecyclerViewTop" }?.of(instance)?.get<View>()?.apply {
                         layoutParams = (layoutParams as LinearLayout.LayoutParams).apply {
                             height = (height / 3) * 4
                         }

@@ -27,11 +27,11 @@ object HookDeviceProfileOption : YukiBaseHooker() {
             method { name = "initGrid" }.hookAll {
                 after {
                     if (enableFolder) {
-                        firstField { name = "numFolderRows" }.of(instance).set(folderRow)
-                        firstField { name = "numFolderColumns" }.of(instance).set(folderColumn)
+                        firstFieldOrNull { name = "numFolderRows" }?.of(instance)?.set(folderRow)
+                        firstFieldOrNull { name = "numFolderColumns" }?.of(instance)?.set(folderColumn)
                     }
                     if (enableDrawer) {
-                        firstField { name = "numAllAppsColumns" }.of(instance).set(drawerColumn)
+                        firstFieldOrNull { name = "numAllAppsColumns" }?.of(instance)?.set(drawerColumn)
                     }
                 }
             }
@@ -42,14 +42,14 @@ object HookDeviceProfileOption : YukiBaseHooker() {
             firstConstructor { parameterCount { it in 2..3 } }.hook {
                 after {
                     if (enableFolder) {
-                        firstField { name = "numFolderRows" }.of(instance).set(folderRow)
-                        firstField { name = "numFolderColumns" }.of(instance).set(folderColumn)
+                        firstFieldOrNull { name = "numFolderRows" }?.of(instance)?.set(folderRow)
+                        firstFieldOrNull { name = "numFolderColumns" }?.of(instance)?.set(folderColumn)
                         if (syncPreview && folderColumn > 3) {
-                            firstField { name = "numFolderPreview" }.of(instance).set(folderColumn)
+                            firstFieldOrNull { name = "numFolderPreview" }?.of(instance)?.set(folderColumn)
                         }
                     }
                     if (enableDrawer) {
-                        firstField { name = "numAllAppsColumns" }.of(instance).set(drawerColumn)
+                        firstFieldOrNull { name = "numAllAppsColumns" }?.of(instance)?.set(drawerColumn)
                     }
                 }
             }
@@ -62,19 +62,19 @@ object HookDeviceProfileOption : YukiBaseHooker() {
                 after {
                     if (enableFolder) {
 //                        field { name = "numFolderRows" }.get(instance).set(3)
-                        (firstFieldOrNull { name = "numFolderRows" } ?: firstField {
+                        (firstFieldOrNull { name = "numFolderRows" } ?: firstFieldOrNull {
                             name = "numFolderRows"; superclass()
-                        }).of(instance).set(folderRow)
-                        (firstFieldOrNull { name = "numFolderColumns" } ?: firstField {
+                        })?.of(instance)?.set(folderRow)
+                        (firstFieldOrNull { name = "numFolderColumns" } ?: firstFieldOrNull {
                             name = "numFolderColumns"; superclass()
-                        }).of(instance).set(folderColumn)
+                        })?.of(instance)?.set(folderColumn)
                         if (syncPreview && folderColumn > 3) {
-                            firstField { name = "numFolderPreview" }.of(instance).set(folderColumn)
+                            firstFieldOrNull { name = "numFolderPreview" }?.of(instance)?.set(folderColumn)
                         }
                     }
                     if (enableDrawer) {
-                        firstField { name = "numAllAppsColumns"; superclass() }.of(instance)
-                            .set(drawerColumn)
+                        firstFieldOrNull { name = "numAllAppsColumns"; superclass() }?.of(instance)
+                            ?.set(drawerColumn)
                     }
                 }
             }
@@ -85,16 +85,16 @@ object HookDeviceProfileOption : YukiBaseHooker() {
             firstMethodOrNull { name = "getPreviewRow" }?.hook {
                 before {
                     if (!(enableFolder && syncPreview)) return@before
-                    val spanX = firstField { name = "spanX"; superclass() }.of(instance).get<Int>()
-                    val spanY = firstField { name = "spanY"; superclass() }.of(instance).get<Int>()
+                    val spanX = firstFieldOrNull { name = "spanX"; superclass() }?.of(instance)?.get<Int>()
+                    val spanY = firstFieldOrNull { name = "spanY"; superclass() }?.of(instance)?.get<Int>()
                     if (spanX == 1 && spanY == 1) result = folderRow
                 }
             }
             firstMethodOrNull { name = "getPreviewColumn" }?.hook {
                 before {
                     if (!(enableFolder && syncPreview)) return@before
-                    val spanX = firstField { name = "spanX"; superclass() }.of(instance).get<Int>()
-                    val spanY = firstField { name = "spanY"; superclass() }.of(instance).get<Int>()
+                    val spanX = firstFieldOrNull { name = "spanX"; superclass() }?.of(instance)?.get<Int>()
+                    val spanY = firstFieldOrNull { name = "spanY"; superclass() }?.of(instance)?.get<Int>()
                     if (spanX == 1 && spanY == 1) result = folderColumn
                 }
             }
@@ -102,7 +102,7 @@ object HookDeviceProfileOption : YukiBaseHooker() {
 
         //Source AllAppsParam
         "com.android.launcher.layoutparam.AllAppsParam".toClassOrNull()?.resolve()?.apply {
-            firstMethod { name = "getNumAllAppsColumns" }.hook {
+            firstMethodOrNull { name = "getNumAllAppsColumns" }?.hook {
                 before {
                     if (enableDrawer) result = drawerColumn
                 }

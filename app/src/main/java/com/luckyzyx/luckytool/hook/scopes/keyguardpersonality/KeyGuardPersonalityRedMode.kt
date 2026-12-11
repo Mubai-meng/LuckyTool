@@ -19,10 +19,10 @@ object KeyGuardPersonalityRedMode : YukiBaseHooker() {
             "com.oplus.keyguard.clock.digital.widget.MyCustomizedTextView"
         ).forEach { className ->
             className.toClass().resolve().apply {
-                firstMethod {
+                firstMethodOrNull {
                     name = "setRedOneEnable"
                     parameters(Boolean::class)
-                }.intercept {
+                }?.intercept {
                     when (redMode) {
                         "1" -> proceed(arrayOf<Any?>(true))
                         "2" -> proceed(arrayOf<Any?>(false))

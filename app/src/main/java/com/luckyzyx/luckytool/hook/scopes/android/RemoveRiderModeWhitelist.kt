@@ -20,21 +20,21 @@ object RemoveRiderModeWhitelist : YukiBaseHooker() {
         "com.android.server.OplusRiderModeService".toClass().resolve().apply {
             fun patchService(service: Any?) {
                 if (service == null) return
-                firstField { name = "mRiderPackages" }.of(service).set(
+                firstFieldOrNull { name = "mRiderPackages" }?.of(service)?.set(
                     object : HashSet<String>() {
                         override fun contains(element: String): Boolean = true
                     },
                 )
             }
 
-            firstMethod { name = "getInstance" }.hook {
+            firstMethodOrNull { name = "getInstance" }?.hook {
                 after {
                     patchService(result<Any>())
                 }
             }
 
             //getInstance 在 hook 生效前已执行时单例已存在，直接从静态字段取到再补丁
-            patchService(firstField { name = "sOplusRiderModeService" }.get())
+            patchService(firstFieldOrNull { name = "sOplusRiderModeService" }?.get())
         }
 
         //Source OplusFeatureRiderMode
@@ -42,22 +42,22 @@ object RemoveRiderModeWhitelist : YukiBaseHooker() {
         //显示后处理管线在部分机型可能被裁剪，这里不存在就静默跳过，不影响上面的激活路径。
         "com.android.server.display.feature.postprocess.OplusFeatureRiderMode".toClassOrNull()
             ?.resolve()?.apply {
-                firstMethod {
+                firstMethodOrNull {
                     name = "onAppEnter"
                     parameters(String::class)
-                }.intercept {
+                }?.intercept {
                     val enterApp = firstArg<String>()
                     if (enterApp.isNullOrEmpty()) {
                         return@intercept proceed()
                     }
-                    val riderEnabled = firstField { name = "mIsRiderModeEnabled" }
-                        .of(instance).get<Boolean>() ?: false
+                    val riderEnabled = firstFieldOrNull { name = "mIsRiderModeEnabled" }
+                        ?.of(instance)?.get<Boolean>() ?: false
                     if (!riderEnabled) {
                         return@intercept proceed()
                     }
-                    firstField { name = "mRateType" }.of(instance).set(34)
-                    firstField { name = "mIsInRiderModeApp" }.of(instance).set(true)
-                    firstMethod { name = "updateBrightness" }.of(instance).invoke()
+                    firstFieldOrNull { name = "mRateType" }?.of(instance)?.set(34)
+                    firstFieldOrNull { name = "mIsInRiderModeApp" }?.of(instance)?.set(true)
+                    firstMethodOrNull { name = "updateBrightness" }?.of(instance)?.invoke()
                 }
             }
     }

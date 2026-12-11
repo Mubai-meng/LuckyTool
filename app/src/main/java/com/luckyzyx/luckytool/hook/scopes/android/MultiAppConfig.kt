@@ -55,17 +55,17 @@ object MultiAppConfig : YukiBaseHooker() {
 
             //Source OplusMultiAppConfig
             "com.oplus.multiapp.OplusMultiAppConfig".toClass().resolve().apply {
-                firstMethod { name = "getAllowedPkgList" }.hook {
+                firstMethodOrNull { name = "getAllowedPkgList" }?.hook {
                     before {
                         if (mode != "1" || list.isEmpty()) return@before
                         result = java.util.ArrayList(list)
                     }
                 }
                 if (osCode >= 38) {
-                    firstMethod { name = "getMaxCloneUserNum" }.intercept { if (limitUser) 10 else proceed() }
+                    firstMethodOrNull { name = "getMaxCloneUserNum" }?.intercept { if (limitUser) 10 else proceed() }
                 }
                 if (osCode >= 31) {
-                    firstMethod { name = "getMaxCreatedNum" }.intercept { if (limitApp) 1000 else proceed() }
+                    firstMethodOrNull { name = "getMaxCreatedNum" }?.intercept { if (limitApp) 1000 else proceed() }
                 }
             }
 
@@ -73,14 +73,14 @@ object MultiAppConfig : YukiBaseHooker() {
 
             //Source OplusMultiAppManagerService
 //            "com.android.server.am.OplusMultiAppManagerService".toClass().resolve().apply {
-//                firstMethod {
+//                firstMethodOrNull {
 //                    name = "isValidMultiAppUserId"
 //                    parameters(Int::class)
 //                    returnType = Boolean::class
 //                }.hook {
 //                    before {
 //                        val userId = firstArg().get<Int>() ?: 0
-//                        val maxNum = firstMethod { name = "getMaxCloneUserNum" }.of(instance)
+//                        val maxNum = firstMethodOrNull { name = "getMaxCloneUserNum" }?.of(instance)
 //                            .invoke<Int>() ?: return@before
 //                        result = if (userId !in 970..999) false
 //                        else maxNum == 0 || 999 - userId < maxNum
@@ -90,7 +90,7 @@ object MultiAppConfig : YukiBaseHooker() {
 
             //Source UserManagerService
 //            "com.android.server.pm.UserManagerService".toClass().resolve().apply {
-//                firstMethod { name = "isUserLimitReached" }.hook {
+//                firstMethodOrNull { name = "isUserLimitReached" }?.hook {
 //                    replaceToFalse()
 //                }
 //                firstMethod { name = "canAddMoreManagedProfiles" }.hook {
@@ -112,7 +112,7 @@ object MultiAppConfig : YukiBaseHooker() {
         override fun onHook() {
             //Source OplusMultiAppDataManager
             "com.android.server.pm.OplusMultiAppDataManager".toClass().resolve().apply {
-                firstMethod { name = "initBlackAppList" }.intercept { null }
+                firstMethodOrNull { name = "initBlackAppList" }?.intercept { null }
             }
         }
     }

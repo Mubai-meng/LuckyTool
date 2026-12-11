@@ -35,7 +35,7 @@ object PageIndicator : YukiBaseHooker() {
         if (removeDesktop || removeFolder) {
             "com.android.launcher.pageindicators.OplusPageIndicator".toClass().resolve().apply {
                 (firstMethodOrNull { name = "dispatchDraw"; parameters(Canvas::class) }
-                    ?: firstMethod { name = "onDraw"; parameters(Canvas::class) }).hook {
+                    ?: firstMethodOrNull { name = "onDraw"; parameters(Canvas::class) })?.hook {
                     before {
                         val view = instance<View>()
                         val parentView = if (view.parent != null) view.parent as View else return@before
@@ -82,16 +82,16 @@ object PageIndicator : YukiBaseHooker() {
 
         //Source BigFolderIcon
         "com.android.launcher3.folder.big.BigFolderIcon".toClassOrNull()?.resolve()?.apply {
-            firstMethod { name = "onScrollPageStart" }.hook {
+            firstMethodOrNull { name = "onScrollPageStart" }?.hook {
                 after {
-                    if (removeFolder) firstField { name = "indicator" }.of(instance)
-                        .get<View>()?.isVisible = false
+                    if (removeFolder) firstFieldOrNull { name = "indicator" }?.of(instance)
+                        ?.get<View>()?.isVisible = false
                 }
             }
-            firstMethod { name = "exposureForWorkspace" }.hook {
+            firstMethodOrNull { name = "exposureForWorkspace" }?.hook {
                 after {
-                    if (removeFolder) firstField { name = "indicator" }.of(instance)
-                        .get<View>()?.isVisible = false
+                    if (removeFolder) firstFieldOrNull { name = "indicator" }?.of(instance)
+                        ?.get<View>()?.isVisible = false
                 }
             }
         }

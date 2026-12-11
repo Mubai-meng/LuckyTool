@@ -9,12 +9,12 @@ object EnableCustomAppLanguage : YukiBaseHooker() {
     override fun onHook() {
         //Source AppLocaleUtil
         "com.android.settings.applications.AppLocaleUtil".toClass().resolve().apply {
-            firstMethod { name = "canDisplayLocaleUi" }.intercept { true }
+            firstMethodOrNull { name = "canDisplayLocaleUi" }?.intercept { true }
         }
         //Source AppLocalePreferenceController
         "com.android.settings.applications.appinfo.AppLocalePreferenceController".toClass()
             .resolve().apply {
-            firstMethod { name = "getAvailabilityStatus" }.intercept { 0 }
+            firstMethodOrNull { name = "getAvailabilityStatus" }?.intercept { 0 }
         }
     }
 }

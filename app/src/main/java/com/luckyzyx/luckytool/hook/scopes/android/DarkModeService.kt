@@ -46,10 +46,10 @@ object DarkModeService : YukiBaseHooker() {
 
         //Source OplusDarkModeServiceManager
         "com.android.server.OplusDarkModeServiceManager".toClass().resolve().apply {
-            firstMethod {
+            firstMethodOrNull {
                 name { it.startsWith("updateList") }
                 parameterCount = 1
-            }.hook {
+            }?.hook {
                 after {
                     if (!isEnable) return@after
                     val dataMap = ArrayMap<String, OplusDarkModeData>()
@@ -59,7 +59,7 @@ object DarkModeService : YukiBaseHooker() {
                             mCurType = it.curType
                         }
                     }
-                    firstField { name = "mRusAppMap" }.of(instance).set(dataMap.toMap())
+                    firstFieldOrNull { name = "mRusAppMap" }?.of(instance)?.set(dataMap.toMap())
 //                    field { name = "mOpenApp" }.get(instance).set(supportlist)
 //                    field { name = "mClickApp" }.get(instance).set(supportlist)
                 }

@@ -12,10 +12,10 @@ object RemoveTopAccountDisplay : YukiBaseHooker() {
         //Source UserPreferenceController
         "com.oplus.settings.feature.homepage.user.UserPreferenceController".toClass().resolve()
             .apply {
-                firstMethod {
+                firstMethodOrNull {
                     name = if (SDK >= A13) "checkAvailable"
                     else "getAvailabilityStatus"
-                }.intercept {
+                }?.intercept {
                     if (SDK >= A13) false else 3
                 }
             }

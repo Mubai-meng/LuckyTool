@@ -40,11 +40,11 @@ object LockScreenBottomButton : YukiBaseHooker() {
             //Source OplusFlashlightQuickAffordanceConfig
             "com.oplus.systemui.keyguard.data.quickaffordance.OplusFlashlightQuickAffordanceConfig".toClass()
                 .resolve().apply {
-                    firstMethod { name = "onTriggered" }.intercept {
+                    firstMethodOrNull { name = "onTriggered" }?.intercept {
                         val original = proceed()
                         if (!autoCloseScreen) return@intercept original
-                        val context = firstField { name = "context"; superclass() }.of(instance)
-                            .get<Context>() ?: return@intercept original
+                        val context = firstFieldOrNull { name = "context"; superclass() }?.of(instance)
+                            ?.get<Context>() ?: return@intercept original
                         closeScreen(context)
                         original
                     }
@@ -74,22 +74,22 @@ object LockScreenBottomButton : YukiBaseHooker() {
             "com.android.systemui.keyguard.ui.binder.KeyguardBottomAreaViewBinder".toClass()
                 .resolve().apply {
                     (firstMethodOrNull { name = "updateButton" }
-                        ?: firstMethod { name { it.endsWith("updateButton") } }).hook {
+                        ?: firstMethodOrNull { name { it.endsWith("updateButton") } })?.hook {
                         before {
                             val viewModel = args.find {
                                 it != null && it::class isSubclassOf ViewModel.toClass()
                             } ?: return@before
-                            val solt = viewModel.asResolver().firstField { name = "slotId" }
-                                .get<String>() ?: ""
+                            val solt = viewModel.asResolver().firstFieldOrNull { name = "slotId" }
+                                ?.get<String>() ?: ""
                             when (solt) {
                                 "bottom_start" -> if (rmLeft) {
-                                    viewModel.asResolver().firstField { name = "isVisible" }
-                                        .set(false)
+                                    viewModel.asResolver().firstFieldOrNull { name = "isVisible" }
+                                        ?.set(false)
                                 }
 
                                 "bottom_end" -> if (rmRight) {
-                                    viewModel.asResolver().firstField { name = "isVisible" }
-                                        .set(false)
+                                    viewModel.asResolver().firstFieldOrNull { name = "isVisible" }
+                                        ?.set(false)
                                 }
                             }
                         }
@@ -99,11 +99,11 @@ object LockScreenBottomButton : YukiBaseHooker() {
             //Source OplusFlashlightQuickAffordanceConfig
             "com.oplus.systemui.keyguard.data.quickaffordance.OplusFlashlightQuickAffordanceConfig".toClass()
                 .resolve().apply {
-                    firstMethod { name = "onTriggered" }.intercept {
+                    firstMethodOrNull { name = "onTriggered" }?.intercept {
                         val original = proceed()
                         if (rmLeft || !autoCloseScreen) return@intercept original
-                        val context = firstField { name = "context"; superclass() }.of(instance)
-                            .get<Context>() ?: return@intercept original
+                        val context = firstFieldOrNull { name = "context"; superclass() }?.of(instance)
+                            ?.get<Context>() ?: return@intercept original
                         closeScreen(context)
                         original
                     }
@@ -139,14 +139,14 @@ object LockScreenBottomButton : YukiBaseHooker() {
             //Source KeyguardBottomAreaView
             "com.android.systemui.statusbar.phone.KeyguardBottomAreaView".toClass().resolve()
                 .apply {
-                    firstMethod { name = "updateLeftAffordanceIcon" }.hook {
+                    firstMethodOrNull { name = "updateLeftAffordanceIcon" }?.hook {
                         after {
                             if (!useFlashLight) return@after
-                            firstMethod { name = "updateLeftAffordanceVisibility" }.of(instance)
-                                .invoke()
+                            firstMethodOrNull { name = "updateLeftAffordanceVisibility" }?.of(instance)
+                                ?.invoke()
                             val mFlashlightController =
-                                firstField { name = "mFlashlightController" }.of(instance).get()
-                            val isEnable = mFlashlightController?.asResolver()?.firstMethod {
+                                firstFieldOrNull { name = "mFlashlightController" }?.of(instance)?.get()
+                            val isEnable = mFlashlightController?.asResolver()?.firstMethodOrNull {
                                 name = "isEnabled"
                             }?.invoke<Boolean>() ?: false
                             val resId = if (isEnable) R.drawable.affordance_flashlight_on
@@ -154,53 +154,53 @@ object LockScreenBottomButton : YukiBaseHooker() {
                             val drawable = safeOfNull {
                                 module.resources.getDrawableCompat(resId, null)
                             }
-                            firstField { name = "mLeftAffordanceView"; superclass() }.of(instance)
-                                .get()?.asResolver()?.firstMethod {
+                            firstFieldOrNull { name = "mLeftAffordanceView"; superclass() }?.of(instance)
+                                ?.get()?.asResolver()?.firstMethodOrNull {
                                     name = "setImageDrawable"
                                     parameters(Drawable::class, Boolean::class)
                                     superclass()
                                 }?.invoke(drawable, !isEnable)
                         }
                     }
-                    firstMethod { name = "updateLeftAffordanceVisibility" }.hook {
+                    firstMethodOrNull { name = "updateLeftAffordanceVisibility" }?.hook {
                         after {
                             if (rmLeft) {
-                                firstField {
+                                firstFieldOrNull {
                                     name = "mLeftAffordanceView"; superclass()
-                                }.of(instance).get<View>()?.isVisible = false
+                                }?.of(instance)?.get<View>()?.isVisible = false
                                 return@after
                             }
                             if (useFlashLight) {
-                                firstField {
+                                firstFieldOrNull {
                                     name = "mLeftAffordanceView"; superclass()
-                                }.of(instance).get<ImageView>()?.isVisible = true
+                                }?.of(instance)?.get<ImageView>()?.isVisible = true
                             }
                         }
                     }
-                    firstMethod { name = "launchLeftAffordance" }.hook {
+                    firstMethodOrNull { name = "launchLeftAffordance" }?.hook {
                         before {
                             if (!useFlashLight) return@before
-                            firstMethod { name = "baseLaunchLeftAffordance"; superclass() }.of(
+                            firstMethodOrNull { name = "baseLaunchLeftAffordance"; superclass() }?.of(
                                 instance
-                            ).invoke()
+                            )?.invoke()
                             val mFlashlightController =
-                                firstField { name = "mFlashlightController" }.of(instance).get()
-                            val isEnable = mFlashlightController?.asResolver()?.firstMethod {
+                                firstFieldOrNull { name = "mFlashlightController" }?.of(instance)?.get()
+                            val isEnable = mFlashlightController?.asResolver()?.firstMethodOrNull {
                                 name = "isEnabled"
                             }?.invoke<Boolean>() ?: true
                             mFlashlightController?.asResolver()
-                                ?.firstMethod { name = "setFlashlight" }
+                                ?.firstMethodOrNull { name = "setFlashlight" }
                                 ?.invoke(!isEnable)
-                            firstMethod { name = "updateLeftAffordanceIcon" }.of(instance).invoke()
+                            firstMethodOrNull { name = "updateLeftAffordanceIcon" }?.of(instance)?.invoke()
                             if (autoCloseScreen) closeScreen(instance<ViewGroup>().context)
                             result = null
                         }
                     }
-                    firstMethod { name = "updateCameraVisibility" }.hook {
+                    firstMethodOrNull { name = "updateCameraVisibility" }?.hook {
                         before {
                             if (!rmRight) return@before
-                            firstField { name = "mRightAffordanceView"; superclass() }.of(instance)
-                                .get<ImageView>()?.isVisible = false
+                            firstFieldOrNull { name = "mRightAffordanceView"; superclass() }?.of(instance)
+                                ?.get<ImageView>()?.isVisible = false
                             result = null
                         }
                     }

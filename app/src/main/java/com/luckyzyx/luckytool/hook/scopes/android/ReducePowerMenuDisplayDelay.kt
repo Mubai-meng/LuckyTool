@@ -14,7 +14,7 @@ object ReducePowerMenuDisplayDelay : YukiBaseHooker() {
 
         //Source PhoneWindowManager -> PowerKeyRule -> super getVeryLongPressTimeoutMs
         "com.android.server.policy.SingleKeyGestureDetectorExtImpl".toClass().resolve().apply {
-            firstMethod { name = "modifyPressTimeout" }.hook {
+            firstMethodOrNull { name = "modifyPressTimeout" }?.hook {
                 after {
                     if (!isEnable) return@after
                     val pressType = firstArg().get<Int>() ?: return@after

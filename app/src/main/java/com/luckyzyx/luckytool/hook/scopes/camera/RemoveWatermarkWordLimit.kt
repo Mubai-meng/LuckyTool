@@ -38,14 +38,14 @@ class RemoveWatermarkWordLimit(val dexKitBridge: DexKitBridge) : YukiBaseHooker(
                 if (size == 2) {
                     forEach {
                         it.className.toClass().resolve().apply {
-                            firstMethod {
+                            firstMethodOrNull {
                                 name = "filter"
                                 parameters(
                                     CharSequence::class, Int::class, Int::class,
                                     Spanned::class, Int::class, Int::class
                                 )
                                 returnType = CharSequence::class
-                            }.hook {
+                            }?.hook {
                                 before {
                                     result = firstArg().get<CharSequence>() ?: return@before
                                 }
@@ -54,14 +54,14 @@ class RemoveWatermarkWordLimit(val dexKitBridge: DexKitBridge) : YukiBaseHooker(
                     }
                 } else {
                     single().className.toClass().resolve().apply {
-                        firstMethod {
+                        firstMethodOrNull {
                             name = "filter"
                             parameters(
                                 CharSequence::class, Int::class, Int::class,
                                 Spanned::class, Int::class, Int::class
                             )
                             returnType = CharSequence::class
-                        }.hook {
+                        }?.hook {
                             before {
                                 result = firstArg().get<CharSequence>() ?: return@before
                             }

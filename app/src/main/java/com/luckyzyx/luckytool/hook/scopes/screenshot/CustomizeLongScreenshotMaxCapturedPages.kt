@@ -30,17 +30,17 @@ class CustomizeLongScreenshotMaxCapturedPages(val dexKitBridge: DexKitBridge) : 
             checkDataList("CustomizeLongScreenshotMaxCapturedPages")
             single().name.toClass().resolve().apply {
                 //isCapturedPagesReachLimit
-                firstMethod {
+                firstMethodOrNull {
                     parameters(VagueType, Int::class)
                     parameterCount = 2
                     returnType = Boolean::class
-                }.intercept { false }
+                }?.intercept { false }
                 //trimToStitchLimit
-                firstMethod {
+                firstMethodOrNull {
                     parameters(VagueType, Int::class, Int::class)
                     parameterCount = 3
                     returnType = Int::class
-                }.intercept { -1 }
+                }?.intercept { -1 }
             }
         }
     }

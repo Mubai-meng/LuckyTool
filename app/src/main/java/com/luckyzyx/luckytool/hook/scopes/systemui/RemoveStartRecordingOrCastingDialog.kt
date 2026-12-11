@@ -10,11 +10,11 @@ object RemoveStartRecordingOrCastingDialog : YukiBaseHooker() {
         //Source MediaProjectionServiceHelper
         "com.android.systemui.mediaprojection.MediaProjectionServiceHelper".toClass().resolve()
             .apply {
-                firstMethod {
+                firstMethodOrNull {
                     name = "hasProjectionPermission"
                     parameters(Int::class, String::class)
                     returnType = Boolean::class
-                }.intercept { true }
+                }?.intercept { true }
             }
     }
 }

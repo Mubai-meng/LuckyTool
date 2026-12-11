@@ -18,29 +18,29 @@ object SetAppUpdateDotDisplayMode : YukiBaseHooker() {
 
         //Source PackageManagerServiceExtImpl
         "com.android.server.pm.PackageManagerServiceExtImpl".toClass().resolve().apply {
-            firstMethod {
+            firstMethodOrNull {
                 name = "handleSuccessAtEndInHPPI"
                 parameterCount = 6
-            }.hook {
+            }?.hook {
                 after {
                     val packName = arg(2).get<String>() ?: ""
                     val installSource = arg(3).get()
 
                     val isUpdate = arg(4).get<Boolean>() ?: false
-                    val marketList = firstField {
+                    val marketList = firstFieldOrNull {
                         name = "DEFAULT_MARKET_LIST";type = List::class
-                    }.get<List<String>>() ?: java.util.ArrayList()
+                    }?.get<List<String>>() ?: java.util.ArrayList()
 
                     val installerPackageName = installSource as? String
                         ?: installSource?.asResolver()
-                            ?.firstField { name = "mInstallerPackageName" }
+                            ?.firstFieldOrNull { name = "mInstallerPackageName" }
                             ?.get<String>() ?: ""
 
                     if (isUpdate || marketList.contains(installerPackageName)) {
                         if (mode == "1") {
-                            OplusPMHelper.toClass().resolve().firstMethod {
+                            OplusPMHelper.toClass().resolve().firstMethodOrNull {
                                 name = "addPkgToNotLaunchedList";parameters(String::class)
-                            }.invoke(packName)
+                            }?.invoke(packName)
                         }
                     }
                 }

@@ -34,21 +34,21 @@ class EnableGoogleAutoFill(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
             //Source OplusDefaultAutofillPicker
             "com.oplus.settings.feature.othersettings.input.OplusDefaultAutofillPicker".toClass()
                 .resolve().apply {
-                    firstMethod { name = "getCandidates" }.hook {
+                    firstMethodOrNull { name = "getCandidates" }?.hook {
                         before {
                             val list = ArrayList<Any>()
                             val context =
-                                firstMethod { name = "getContext";superclass() }.of(instance)
-                                    .invoke<Context>() ?: return@before
-                            val pm = firstField {
+                                firstMethodOrNull { name = "getContext";superclass() }?.of(instance)
+                                    ?.invoke<Context>() ?: return@before
+                            val pm = firstFieldOrNull {
                                 type = PackageManager::class;superclass()
-                            }.of(instance).get<PackageManager>() ?: return@before
-                            val allProviders = firstMethod {
+                            }?.of(instance)?.get<PackageManager>() ?: return@before
+                            val allProviders = firstMethodOrNull {
                                 name = "getAllProviders";superclass()
-                            }.of(instance).invoke<List<Any>>() ?: listOf()
-                            val users = firstMethod {
+                            }?.of(instance)?.invoke<List<Any>>() ?: listOf()
+                            val users = firstMethodOrNull {
                                 name = "getUser";superclass()
-                            }.of(instance).invoke<Int>() ?: 0
+                            }?.of(instance)?.invoke<Int>() ?: 0
                             //循环内每个 provider 都解析一次类与构造器是纯浪费，
                             //构造器与两个取值方法在循环外解析一次即可
                             val defaultAppInfoCtor = defaultAppInfoClazz.toClass().resolve()
@@ -61,11 +61,11 @@ class EnableGoogleAutoFill(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
                             allProviders.forEachIndexed { _, info ->
                                 val infoResolver = info.asResolver()
                                 val settingsSubtitle =
-                                    infoResolver.firstMethod { name = "getSettingsSubtitle" }
-                                        .invoke()
+                                    infoResolver.firstMethodOrNull { name = "getSettingsSubtitle" }
+                                        ?.invoke()
                                 val brandingService =
-                                    infoResolver.firstMethod { name = "getBrandingService" }
-                                        .invoke()
+                                    infoResolver.firstMethodOrNull { name = "getBrandingService" }
+                                        ?.invoke()
                                 val defaultAppInfo = defaultAppInfoCtor.create(
                                     context, pm, users, brandingService, settingsSubtitle, true
                                 )
@@ -134,29 +134,29 @@ class EnableGoogleAutoFill(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
             //Source OplusDefaultAutofillPicker
             "com.oplus.settings.feature.othersettings.input.OplusDefaultAutofillPicker".toClass()
                 .resolve().apply {
-                    firstMethod {
+                    firstMethodOrNull {
                         emptyParameters()
                         returnType = List::class
-                    }.hook {
+                    }?.hook {
                         before {
                             val list = ArrayList<Any>()
                             val context =
-                                firstMethod { name = "getContext";superclass() }.of(instance)
-                                    .invoke<Context>() ?: return@before
-                            val packageManager = firstField {
+                                firstMethodOrNull { name = "getContext";superclass() }?.of(instance)
+                                    ?.invoke<Context>() ?: return@before
+                            val packageManager = firstFieldOrNull {
                                 type = classOf<PackageManager>();superclass()
-                            }.of(instance).get<PackageManager>() ?: return@before
-                            val intent = firstField {
+                            }?.of(instance)?.get<PackageManager>() ?: return@before
+                            val intent = firstFieldOrNull {
                                 type = Intent::class;superclass()
-                            }.of(instance).get<Intent>() ?: return@before
+                            }?.of(instance)?.get<Intent>() ?: return@before
                             val users =
-                                UserHandle::class.resolve().firstMethod { name = "myUserId" }
-                                    .invoke<Int>() ?: 0
+                                UserHandle::class.resolve().firstMethodOrNull { name = "myUserId" }
+                                    ?.invoke<Int>() ?: 0
                             val queryIntentServicesAsUser =
-                                packageManager.asResolver().firstMethod {
+                                packageManager.asResolver().firstMethodOrNull {
                                     name = "queryIntentServicesAsUser"
                                     parameters(Intent::class, Int::class, Int::class)
-                                }.invoke<List<ResolveInfo>>(intent, 128, users) ?: return@before
+                                }?.invoke<List<ResolveInfo>>(intent, 128, users) ?: return@before
                             queryIntentServicesAsUser.forEachIndexed { _, resolveInfo ->
                                 val serviceInfo = resolveInfo.serviceInfo
                                 val permission = serviceInfo.permission

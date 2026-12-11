@@ -143,7 +143,7 @@ object WiFiDataIconRelated : YukiBaseHooker() {
             // 所以这两个标准要在宿主每次摆完槽位之后自己补上
             runCatching {
                 "com.oplus.systemui.statusbar.pipeline.OplusWifiSignalExImpl".toClass().resolve()
-                    .firstMethod { name = "bindEx"; parameterCount = 3 }.intercept {
+                    .firstMethodOrNull { name = "bindEx"; parameterCount = 3 }?.intercept {
                         val result = proceed()
                         arg<ViewGroup>(0)?.let { captureLeftViews(it) }
                         result
@@ -414,9 +414,9 @@ object WiFiDataIconRelated : YukiBaseHooker() {
                         ) {
                             val info = networkCapabilities.transportInfo as? WifiInfo ?: return
                             val isPrimary = runCatching {
-                                info.asResolver().firstMethod {
+                                info.asResolver().firstMethodOrNull {
                                     name = "isPrimary"; emptyParameters()
-                                }.invoke<Boolean>() ?: false
+                                }?.invoke<Boolean>() ?: false
                             }.onFailure {
                                 YLog.warn("wifi standard: isPrimary failed: " + it.message)
                             }.getOrDefault(false)
@@ -490,17 +490,17 @@ object WiFiDataIconRelated : YukiBaseHooker() {
                 "com.oplusos.systemui.statusbar.OplusStatusBarWifiView",
                 "com.oplus.systemui.statusbar.phone.signal.OplusStatusBarWifiViewExImpl"
             ).toClass().resolve().apply {
-                firstMethod { name = "initViewState" }.hook {
+                firstMethodOrNull { name = "initViewState" }?.hook {
                     after {
                         if (!removeInout) return@after
-                        firstField { name = "mWifiActivity" }.of(instance).get<View>()?.isVisible =
+                        firstFieldOrNull { name = "mWifiActivity" }?.of(instance)?.get<View>()?.isVisible =
                             false
                     }
                 }
-                firstMethod { name = "updateState" }.intercept {
+                firstMethodOrNull { name = "updateState" }?.intercept {
                     val original = proceed()
                     if (!removeInout) return@intercept original
-                    firstField { name = "mWifiActivity" }.of(instance).get<View>()?.isVisible =
+                    firstFieldOrNull { name = "mWifiActivity" }?.of(instance)?.get<View>()?.isVisible =
                         false
                     original
                 }

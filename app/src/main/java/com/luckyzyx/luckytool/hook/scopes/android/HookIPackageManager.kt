@@ -123,10 +123,10 @@ class HookIPackageManager : YukiBaseHooker() {
         override fun onHook() {
             //Source PackageManagerService
             "com.android.server.pm.PackageManagerService".toClass().resolve().apply {
-                firstMethod {
+                firstMethodOrNull {
                     name = "queryIntentActivities"
                     parameters(Intent::class, String::class, Int::class, Int::class)
-                }.hook {
+                }?.hook {
                     hookAfter()
                 }
             }
@@ -137,10 +137,10 @@ class HookIPackageManager : YukiBaseHooker() {
         override fun onHook() {
             //Source IPackageManagerBase
             "com.android.server.pm.IPackageManagerBase".toClass().resolve().apply {
-                firstMethod {
+                firstMethodOrNull {
                     name = "queryIntentActivities"
                     parameters(Intent::class, String::class, Long::class, Int::class)
-                }.hook {
+                }?.hook {
                     hookAfter()
                 }
             }

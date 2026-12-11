@@ -29,11 +29,11 @@ class DisableScreenshotPackageNameMd5Encrypt(val dexKitBridge: DexKitBridge) : Y
                 checkDataList("queryEncryptName")
 
                 single().className.toClass().resolve().apply {
-                    firstMethod {
+                    firstMethodOrNull {
                         name = single().methodName
                         parameters(String::class)
                         returnType = String::class
-                    }.hook {
+                    }?.hook {
                         before {
                             val packName = firstArg().get<String>() ?: ""
                             if (packName.isNotBlank()) result = packName

@@ -10,7 +10,7 @@ object RemoveSettingsBottomLaboratory : YukiBaseHooker() {
         //Source TopLevelLaboratoryPreferenceController
         "com.oplus.settings.feature.homepage.TopLevelLaboratoryPreferenceController".toClass()
             .resolve().apply {
-                firstMethod { name = "getAvailabilityStatus" }.intercept { 3 }
+                firstMethodOrNull { name = "getAvailabilityStatus" }?.intercept { 3 }
             }
     }
 }

@@ -9,8 +9,8 @@ object UnlockSomeHiddenOptions : YukiBaseHooker() {
     override fun onHook() {
         //Source SecrecyServiceHelper
         "com.oplus.engineermode.impl.SecrecyServiceHelper".toClass().resolve().apply {
-            firstMethod { name = "isSecrecySupported" }.intercept { true }
-            firstMethod { name = "getSecrecyState" }.intercept { false }
+            firstMethodOrNull { name = "isSecrecySupported" }?.intercept { true }
+            firstMethodOrNull { name = "getSecrecyState" }?.intercept { false }
         }
     }
 }

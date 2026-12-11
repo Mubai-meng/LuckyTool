@@ -36,10 +36,10 @@ class HookFunctionManager(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
         }.apply {
             checkDataList("HookFunctionManager")
             single().name.toClass().resolve().apply {
-                firstMethod {
+                firstMethodOrNull {
                     parameters(String::class)
                     returnType(Boolean::class)
-                }.hook {
+                }?.hook {
                     after {
                         when (firstArg().get<String>() ?: "") {
                             //姜文电影滤镜

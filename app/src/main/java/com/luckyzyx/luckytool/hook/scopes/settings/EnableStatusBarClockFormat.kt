@@ -10,7 +10,7 @@ object EnableStatusBarClockFormat : YukiBaseHooker() {
         //Source RmStatusbarClockPreferenceController
         "com.oplus.settings.feature.notification.controller.RmStatusbarClockPreferenceController".toClass()
             .resolve().apply {
-                firstMethod { name = "getAvailabilityStatus" }.intercept { 0 }
+                firstMethodOrNull { name = "getAvailabilityStatus" }?.intercept { 0 }
             }
     }
 }

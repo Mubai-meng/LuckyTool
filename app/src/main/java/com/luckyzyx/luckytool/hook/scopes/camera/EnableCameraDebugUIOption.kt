@@ -36,11 +36,11 @@ class EnableCameraDebugUIOption(val dexKitBridge: DexKitBridge) : YukiBaseHooker
             }.apply {
                 checkDataList("EnableCameraDebugUIOption ConfigSet")
                 single().className.toClass().resolve().apply {
-                    firstMethod {
+                    firstMethodOrNull {
                         name = single().methodName
                         emptyParameters()
                         returnType = Boolean::class
-                    }.intercept { true }
+                    }?.intercept { true }
                 }
             }
         }
@@ -72,18 +72,18 @@ class EnableCameraDebugUIOption(val dexKitBridge: DexKitBridge) : YukiBaseHooker
             }.apply {
                 checkDataList("EnableCameraDebugUIOption NetworkAuthentication")
                 single().className.toClass().resolve().apply {
-                    firstMethod {
+                    firstMethodOrNull {
                         name = single().methodName
                         parameters(Long::class)
                         returnType = Boolean::class
-                    }.intercept { false }
+                    }?.intercept { false }
                 }
             }
         }
 
         //Source CameraDebugActivity
         "com.oplus.camera.setting.CameraDebugActivity".toClass().resolve().apply {
-            firstMethod { name = "onCreate" }.hook {
+            firstMethodOrNull { name = "onCreate" }?.hook {
                 before {
                     val activity = instance<Activity>()
                     val sp = activity.getSharedPreferences("${activity.packageName}_preferences", Context.MODE_PRIVATE)

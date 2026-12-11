@@ -16,7 +16,7 @@ object RemoveVPNActiveNotification : YukiBaseHooker() {
             "com.android.server.connectivity.VpnExtImpl", //C12 C13 C14
             "com.android.server.connectivity.OplusVpnHelper"
         ).toClass().resolve().apply {
-            firstMethod { name = "showNotification" }.intercept { if (isEnable) null else proceed() }
+            firstMethodOrNull { name = "showNotification" }?.intercept { if (isEnable) null else proceed() }
         }
     }
 }

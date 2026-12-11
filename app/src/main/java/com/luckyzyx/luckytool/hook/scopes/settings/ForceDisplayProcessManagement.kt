@@ -14,12 +14,12 @@ object ForceDisplayProcessManagement : YukiBaseHooker() {
             "com.oplus.settings.feature.othersettings.controller.RunningApplicationsPreferenceController", //C13 C14
             "com.oplus.settings.feature.spfunction.RunningApplicationsPreferenceController" //C14.1
         ).toClass().resolve().apply {
-            firstMethod { name = "getAvailabilityStatus" }.intercept { 0 }
+            firstMethodOrNull { name = "getAvailabilityStatus" }?.intercept { 0 }
         }
         //Source RunningApplicationsNewPreferenceController
         "com.oplus.settings.feature.appmanager.controller.RunningApplicationsNewPreferenceController".toClass()
             .resolve().apply {
-                firstMethod { name = "getAvailabilityStatus" }.intercept { 0 }
+                firstMethodOrNull { name = "getAvailabilityStatus" }?.intercept { 0 }
             }
     }
 }

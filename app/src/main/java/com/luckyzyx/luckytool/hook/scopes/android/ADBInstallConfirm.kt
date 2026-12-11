@@ -16,7 +16,7 @@ object ADBInstallConfirm : YukiBaseHooker() {
             "com.android.server.pm.ColorPackageInstallInterceptManager", //A11
             "com.android.server.pm.OplusPackageInstallInterceptManager"
         ).toClass().resolve().apply {
-            firstMethod { name = "allowInterceptAdbInstallInInstallStage" }.intercept { if (isEnable) false else proceed() }
+            firstMethodOrNull { name = "allowInterceptAdbInstallInInstallStage" }?.intercept { if (isEnable) false else proceed() }
         }
     }
 }

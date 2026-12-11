@@ -16,26 +16,26 @@ object HookIris5Controller : YukiBaseHooker() {
         //Source Iris5MotionFluencySwitchController
         "com.oplus.settings.feature.display.controller.Iris5MotionFluencySwitchController".toClass()
             .resolve().apply {
-                firstMethod { name = "is2kReject" }.intercept { if (isVideoFrameInsertion) false else proceed() }
-                firstMethod { name = "isSupport120With2K" }.intercept { if (isVideoFrameInsertion) true else proceed() }
+                firstMethodOrNull { name = "is2kReject" }?.intercept { if (isVideoFrameInsertion) false else proceed() }
+                firstMethodOrNull { name = "isSupport120With2K" }?.intercept { if (isVideoFrameInsertion) true else proceed() }
             }
         //Source Iris5MotionFluencyController
         "com.oplus.settings.feature.display.controller.Iris5MotionFluencyController".toClass()
             .resolve().apply {
-                firstMethod { name = "is2kReject" }.intercept { if (isVideoFrameInsertion) false else proceed() }
-                firstMethod { name = "isSupport120With2K" }.intercept { if (isVideoFrameInsertion) true else proceed() }
+                firstMethodOrNull { name = "is2kReject" }?.intercept { if (isVideoFrameInsertion) false else proceed() }
+                firstMethodOrNull { name = "isSupport120With2K" }?.intercept { if (isVideoFrameInsertion) true else proceed() }
             }
         //Source Iris5VideoDisplayEnhancementController
         "com.oplus.settings.feature.display.controller.Iris5VideoDisplayEnhancementController".toClass()
             .resolve().apply {
-                firstMethod { name = "is2kReject" }.intercept { if (isVideoDisplayEnhancement) false else proceed() }
-                firstMethod { name = "isSupport120With2K" }.intercept { if (isVideoDisplayEnhancement) true else proceed() }
+                firstMethodOrNull { name = "is2kReject" }?.intercept { if (isVideoDisplayEnhancement) false else proceed() }
+                firstMethodOrNull { name = "isSupport120With2K" }?.intercept { if (isVideoDisplayEnhancement) true else proceed() }
             }
         //Source Iris5VideoSuperResolutionController
         "com.oplus.settings.feature.display.controller.Iris5VideoSuperResolutionController".toClass()
             .resolve().apply {
-                firstMethod { name = "is2kReject" }.intercept { if (isVideoSuperResolution) false else proceed() }
-                firstMethod { name = "isSupport120With2K" }.intercept { if (isVideoSuperResolution) true else proceed() }
+                firstMethodOrNull { name = "is2kReject" }?.intercept { if (isVideoSuperResolution) false else proceed() }
+                firstMethodOrNull { name = "isSupport120With2K" }?.intercept { if (isVideoSuperResolution) true else proceed() }
             }
     }
 }

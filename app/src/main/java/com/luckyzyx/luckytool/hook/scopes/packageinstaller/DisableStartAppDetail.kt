@@ -30,10 +30,10 @@ class DisableStartAppDetail(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
 
         if (reasonJudge != null) {
             reasonJudge.className.toClass().resolve().apply {
-                firstMethod {
+                firstMethodOrNull {
                     name = reasonJudge.methodName
                     returnType = Int::class
-                }.intercept { 9 }
+                }?.intercept { 9 }
             }
             return
         }
@@ -56,10 +56,10 @@ class DisableStartAppDetail(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
         }
 
         booleanJudge.className.toClass().resolve().apply {
-            firstMethod {
+            firstMethodOrNull {
                 name = booleanJudge.methodName
                 returnType = Boolean::class
-            }.intercept { false }
+            }?.intercept { false }
         }
     }
 }

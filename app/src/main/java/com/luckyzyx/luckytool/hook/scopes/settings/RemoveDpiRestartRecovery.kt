@@ -57,10 +57,10 @@ class RemoveDpiRestartRecovery(val dexKitBridge: DexKitBridge) : YukiBaseHooker(
                 }.apply {
                     checkDataList("RemoveDpiRestartRecovery Method")
                     single().className.toClass().resolve().apply {
-                        firstMethod {
+                        firstMethodOrNull {
                             name = single().methodName
                             parameters(Context::class, Boolean::class)
-                        }.intercept { null }
+                        }?.intercept { null }
                     }
                 }
             }

@@ -37,13 +37,13 @@ object BluetoothIconRelated : YukiBaseHooker() {
                 before {
                     if (!isHide) return@before
                     val isBluetoothEnabled = lastArg().get<Boolean>() ?: false
-                    val controller = firstField {
+                    val controller = firstFieldOrNull {
                         type = BluetoothController
                         if (SDK < A14) superclass()
-                    }.of(instance).get() ?: return@before
-                    val isBluetoothConnected = controller.asResolver().firstMethod {
+                    }?.of(instance)?.get() ?: return@before
+                    val isBluetoothConnected = controller.asResolver().firstMethodOrNull {
                         name = "isBluetoothConnected"
-                    }.invoke<Boolean>() ?: return@before
+                    }?.invoke<Boolean>() ?: return@before
                     val hasDevice = !ignoreWearables || hasNonWearableConnected(controller)
                     lastArg().set(isBluetoothEnabled && isBluetoothConnected && hasDevice)
                 }
@@ -51,32 +51,32 @@ object BluetoothIconRelated : YukiBaseHooker() {
                 (phoneStatusBarPolicy.resolve().optional().firstMethodOrNull {
                     name = "updateBluetooth"
                     emptyParameters()
-                } ?: phoneStatusBarPolicy.resolve().firstMethod {
+                } ?: phoneStatusBarPolicy.resolve().firstMethodOrNull {
                     name { it.contains("updateBluetooth") }
                     emptyParameters()
-                }).hook {
+                })?.hook {
                     before {
                         if (!isHide) return@before
                         val bluetoothController = (phoneStatusBarPolicy.resolve().optional()
                             .firstFieldOrNull { type = BluetoothController }
-                            ?: firstField { type = BluetoothController }).of(instance).get()
+                            ?: firstFieldOrNull { type = BluetoothController })?.of(instance)?.get()
                             ?: return@before
-                        val statusBarIconController = firstField { type = StatusBarIconController }
-                            .of(instance).get() ?: return@before
+                        val statusBarIconController = firstFieldOrNull { type = StatusBarIconController }
+                            ?.of(instance)?.get() ?: return@before
                         val slotBluetooth =
-                            firstField { name = "slotBluetooth" }.of(instance).get<String>()
-                        val isBluetoothEnabled = bluetoothController.asResolver().firstField {
+                            firstFieldOrNull { name = "slotBluetooth" }?.of(instance)?.get<String>()
+                        val isBluetoothEnabled = bluetoothController.asResolver().firstFieldOrNull {
                             name = "mEnabled"
-                        }.get<Boolean>() ?: false
-                        val bluetoothConnectionState = bluetoothController.asResolver().firstField {
+                        }?.get<Boolean>() ?: false
+                        val bluetoothConnectionState = bluetoothController.asResolver().firstFieldOrNull {
                             name = "mConnectionState"
-                        }.get<Int>()
+                        }?.get<Int>()
                         val isConnected = bluetoothConnectionState == 2 &&
                                 (!ignoreWearables || hasNonWearableConnected(bluetoothController))
                         if (isBluetoothEnabled && !isConnected) {
-                            statusBarIconController.asResolver().firstMethod {
+                            statusBarIconController.asResolver().firstMethodOrNull {
                                 name = "setIconVisibility"
-                            }.invoke(slotBluetooth, false)
+                            }?.invoke(slotBluetooth, false)
                             result = null
                         }
                     }

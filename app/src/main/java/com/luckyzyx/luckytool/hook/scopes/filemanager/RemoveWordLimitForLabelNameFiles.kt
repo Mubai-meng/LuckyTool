@@ -32,11 +32,11 @@ class RemoveWordLimitForLabelNameFiles(val dexKitBridge: DexKitBridge) : YukiBas
                 checkDataList("MaxCount")
 
                 single().className.toClass().resolve().apply {
-                    firstMethod {
+                    firstMethodOrNull {
                         name = single().methodName
                         emptyParameters()
                         returnType = Int::class
-                    }.intercept { 9999 }
+                    }?.intercept { 9999 }
                 }
             }
         }

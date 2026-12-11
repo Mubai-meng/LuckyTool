@@ -10,10 +10,10 @@ object RemoveLockScreenCloseNotificationButton : YukiBaseHooker() {
     override fun onHook() {
         //Source NotificationPanelViewExt
         VariousClass(
-            "com.oplusos.systemui.notification.extend.NotificationPanelViewExt",  //C12 C13
+            "com.oplus.systemui.notification.base.NotificationPanelViewExt",  //C12 C13
             "com.oplus.systemui.notification.extend.OplusNotificationCloseButtonImp"  //C14
         ).toClass().resolve().apply {
-            firstMethod { name = "setNotificationCloseButton" }.intercept { null }
+            firstMethodOrNull { name = "setNotificationCloseButton" }?.intercept { null }
         }
     }
 }

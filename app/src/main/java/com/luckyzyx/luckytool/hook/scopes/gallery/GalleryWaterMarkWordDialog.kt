@@ -47,14 +47,14 @@ class GalleryWaterMarkWordDialog(val dexKitBridge: DexKitBridge) : YukiBaseHooke
                 }.apply {
                     checkDataList("RemoveGalleryWaterMarkWordLimit")
                     single().className.toClass().resolve().apply {
-                        firstMethod {
+                        firstMethodOrNull {
                             name = "filter"
                             parameters(
                                 CharSequence::class, Int::class, Int::class,
                                 Spanned::class, Int::class, Int::class
                             )
                             returnType = CharSequence::class
-                        }.hook {
+                        }?.hook {
                             before {
                                 result = firstArg().get<CharSequence>() ?: return@before
                             }

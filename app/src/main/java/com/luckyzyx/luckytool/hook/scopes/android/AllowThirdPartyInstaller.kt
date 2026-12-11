@@ -23,17 +23,17 @@ object AllowThirdPartyInstaller : YukiBaseHooker() {
 
         //Source OplusDefaultAppPolicyManager
         "com.android.server.pm.OplusDefaultAppPolicyManager".toClass().resolve().apply {
-            firstMethod {
+            firstMethodOrNull {
                 name = "getForceAppBeforeChooseBestActivity"
                 parameterCount = 2
-            }.intercept {
+            }?.intercept {
                 if (enabled.get() && InstallerRoutingPolicy.matches(arg(0) as? Intent)) null
                 else proceed()
             }
-            firstMethod {
+            firstMethodOrNull {
                 name = "getDefaultAppAfterChooseBestActivity"
                 parameterCount { it in 3..4 }
-            }.intercept {
+            }?.intercept {
                 if (!enabled.get()) return@intercept proceed()
                 val intentIndex = method.parameterTypes.indexOf(classOf<Intent>())
                 val resultIndex = method.parameterTypes.indexOf(classOf<ResolveInfo>())
@@ -43,10 +43,10 @@ object AllowThirdPartyInstaller : YukiBaseHooker() {
                 ) arg(resultIndex) as? ResolveInfo
                 else proceed()
             }
-            firstMethod {
+            firstMethodOrNull {
                 name = "isGotDefaultAppBeforeAddPreferredActivity"
                 parameterCount = 5
-            }.intercept {
+            }?.intercept {
                 if (enabled.get() && InstallerRoutingPolicy.matches(arg(0) as? IntentFilter))
                     false
                 else proceed()

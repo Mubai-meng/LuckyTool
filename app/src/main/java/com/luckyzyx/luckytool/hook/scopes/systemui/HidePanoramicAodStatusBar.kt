@@ -14,21 +14,21 @@ object HidePanoramicAodStatusBar : YukiBaseHooker() {
 
         //Source KeyguardStatusBarViewExImpl
         "com.oplus.systemui.statusbar.phone.KeyguardStatusBarViewExImpl".toClass().resolve().apply {
-            firstMethod {
+            firstMethodOrNull {
                 name = "hookDozingState"
                 parameters(Boolean::class)
                 returnType = Boolean::class
-            }.hook {
+            }?.hook {
                 before {
-                    val context = firstField { type = Context::class }.of(instance).get<Context>()
+                    val context = firstFieldOrNull { type = Context::class }?.of(instance)?.get<Context>()
                         ?: return@before
-                    val aodDataInstance = aodData.resolve().firstMethod {
+                    val aodDataInstance = aodData.resolve().firstMethodOrNull {
                         name = "getInstance"
                         parameters(Context::class)
-                    }.invoke(context) ?: return@before
-                    val isPanoramicAod = aodDataInstance.asResolver().firstMethod {
+                    }?.invoke(context) ?: return@before
+                    val isPanoramicAod = aodDataInstance.asResolver().firstMethodOrNull {
                         name = "isPanoramicAod"
-                    }.invoke<Boolean>() ?: return@before
+                    }?.invoke<Boolean>() ?: return@before
                     if (arg(0).get<Boolean>() ?: false && isPanoramicAod) result = false
                 }
             }

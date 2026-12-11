@@ -14,22 +14,22 @@ object RemoveDeviceNameChangeLimit : YukiBaseHooker() {
         //Source PhoneNameVerifyUtil
         "com.oplus.settings.feature.deviceinfo.aboutphone.PhoneNameVerifyUtil".toClass().resolve()
             .apply {
-                firstMethod { name = "activeVerifyPhoneName" }.hook {
+                firstMethodOrNull { name = "activeVerifyPhoneName" }?.hook {
                     before {
                         val callback = lastArg().get() ?: return@before
-                        callback.asResolver().firstMethod { name = "onSuccess" }.invoke(null)
+                        callback.asResolver().firstMethodOrNull { name = "onSuccess" }?.invoke(null)
                         result = null
                     }
                 }
-                firstMethod { name = "timeScheduleVerifyPhoneName" }.intercept { null }
+                firstMethodOrNull { name = "timeScheduleVerifyPhoneName" }?.intercept { null }
             }
 
         //Source WirelessDeviceVerifyUtils
         "com.oplus.settings.utils.WirelessDeviceVerifyUtils".toClass().resolve().apply {
-            firstMethod { name = "activeVerifyPhoneName" }.hook {
+            firstMethodOrNull { name = "activeVerifyPhoneName" }?.hook {
                 before {
                     val callback = lastArg().get() ?: return@before
-                    callback.asResolver().firstMethod { name = "onSuccess" }.invoke(null)
+                    callback.asResolver().firstMethodOrNull { name = "onSuccess" }?.invoke(null)
                     result = null
                 }
             }
@@ -37,7 +37,7 @@ object RemoveDeviceNameChangeLimit : YukiBaseHooker() {
 
         //Source OplusDeviceInfoUtils
         "com.oplus.settings.utils.OplusDeviceInfoUtils".toClass().resolve().apply {
-            firstMethod { name = "getVerifyNameCondition" }.intercept { false }
+            firstMethodOrNull { name = "getVerifyNameCondition" }?.intercept { false }
         }
     }
 }

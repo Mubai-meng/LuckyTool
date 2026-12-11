@@ -25,16 +25,16 @@ class AutoUnlockRestrictedSettings(val dexKitBridge: DexKitBridge) : YukiBaseHoo
             //Source RestrictedPreferenceHelper
             "com.oplus.settings.widget.preference.RestrictedPreferenceHelper".toClass().resolve()
                 .apply {
-                    firstMethod {
+                    firstMethodOrNull {
                         name = "performClick"
                         emptyParameters()
                         returnType = Boolean::class
-                    }.hook {
+                    }?.hook {
                         before {
-                            val context = firstField { type = Context::class }.of(instance)
-                                .get<Context>() ?: return@before
-                            val intent = firstField { type = Intent::class }.of(instance)
-                                .get<Intent>() ?: return@before
+                            val context = firstFieldOrNull { type = Context::class }?.of(instance)
+                                ?.get<Context>() ?: return@before
+                            val intent = firstFieldOrNull { type = Intent::class }?.of(instance)
+                                ?.get<Intent>() ?: return@before
                             val packName =
                                 intent.getStringExtra("android.intent.extra.PACKAGE_NAME")
                                     ?: return@before
@@ -42,11 +42,11 @@ class AutoUnlockRestrictedSettings(val dexKitBridge: DexKitBridge) : YukiBaseHoo
 //                            ?: return@before
 //                            val uid = intent.getIntExtra("android.intent.extra.UID", -1)
                             EcmUtils(context).autoUnlockRestrictedSettings(packName)
-                            firstMethod {
+                            firstMethodOrNull {
                                 name = "setDisabledByEcm"
                                 parameters(Intent::class)
                                 returnType = Boolean::class
-                            }.of(instance).invoke(null)
+                            }?.of(instance)?.invoke(null)
                             result = false
                         }
                     }
@@ -138,31 +138,31 @@ class AutoUnlockRestrictedSettings(val dexKitBridge: DexKitBridge) : YukiBaseHoo
                     ?: "packageName"
 
                 findMethod.className.toClass().resolve().apply {
-                    firstMethod {
+                    firstMethodOrNull {
                         name = findMethod.methodName
                         emptyParameters()
                         returnType = Boolean::class
-                    }.hook {
+                    }?.hook {
                         before {
                             val context =
-                                firstField { type = Context::class }.of(instance).get<Context>()
+                                firstFieldOrNull { type = Context::class }?.of(instance)?.get<Context>()
                                     ?: return@before
                             val disabledAdmin =
-                                firstField { name = admin.fieldName }.of(instance).get<Boolean>()
+                                firstFieldOrNull { name = admin.fieldName }?.of(instance)?.get<Boolean>()
                                     ?: false
-                            val disabledAppOps = firstField { name = appops.fieldName }.of(instance)
-                                .get<Boolean>() ?: false
+                            val disabledAppOps = firstFieldOrNull { name = appops.fieldName }?.of(instance)
+                                ?.get<Boolean>() ?: false
                             if (disabledAdmin) return@before
                             if (disabledAppOps) {
 //                                val uid =
-//                                    firstField { name = uidname }.of(instance).get<Int>() ?: -1
+//                                    firstFieldOrNull { name = uidname }?.of(instance)?.get<Int>() ?: -1
                                 val packName =
-                                    firstField { name = packname }.of(instance).get<String>() ?: ""
+                                    firstFieldOrNull { name = packname }?.of(instance)?.get<String>() ?: ""
                                 EcmUtils(context).autoUnlockRestrictedSettings(packName)
-                                firstMethod {
+                                firstMethodOrNull {
                                     parameters(Boolean::class)
                                     returnType = Boolean::class
-                                }.of(instance).invoke(limit)
+                                }?.of(instance)?.invoke(limit)
                                 result = limit
                             }
                         }

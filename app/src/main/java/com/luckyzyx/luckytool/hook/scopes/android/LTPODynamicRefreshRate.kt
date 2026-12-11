@@ -28,9 +28,9 @@ object LTPODynamicRefreshRate : YukiBaseHooker() {
                 before {
                     if (!ltpoMinOne) return@before
                     val bean = firstArg().get() ?: return@before
-                    val mNitsToMinFPS = bean.asResolver().firstField {
+                    val mNitsToMinFPS = bean.asResolver().firstFieldOrNull {
                         name = "mNitsToMinFPS"
-                    }.get<HashMap<Int, ArrayList<HashMap<Float, Float>>>>()
+                    }?.get<HashMap<Int, ArrayList<HashMap<Float, Float>>>>()
                     mNitsToMinFPS?.onEach { (fps, list) ->
                         list.forEach { map ->
                             map.keys.forEach {
@@ -45,35 +45,35 @@ object LTPODynamicRefreshRate : YukiBaseHooker() {
 
         //Source OPlusOnlineConfigManager
         "com.oplus.vrr.OPlusOnlineConfigManager".toClass().resolve().apply {
-            firstMethod { name = "createGameEvent" }.hook {
+            firstMethodOrNull { name = "createGameEvent" }?.hook {
                 after {
                     val bean = result<Any>() ?: return@after
 
 //                    val mPkgNames = bean.current().method { name = "getPkgNames" }.call()
 //                    YLog.info("GameEventBean ${mPkgNames.toString()}")
 
-                    val mBackLightBean = bean.asResolver().firstField { name = "mBackLightBean" }.get()
+                    val mBackLightBean = bean.asResolver().firstFieldOrNull { name = "mBackLightBean" }?.get()
                     if (mBackLightBean != null) {
-                        mBackLightBean.asResolver().firstField { name = "mEnable" }.set(false)
-                        mBackLightBean.asResolver().firstField { name = "mNitsToMinFPS" }
-                            .get<HashMap<Int, ArrayList<HashMap<Float, Float>>>>()?.clear()
+                        mBackLightBean.asResolver().firstFieldOrNull { name = "mEnable" }?.set(false)
+                        mBackLightBean.asResolver().firstFieldOrNull { name = "mNitsToMinFPS" }
+                            ?.get<HashMap<Int, ArrayList<HashMap<Float, Float>>>>()?.clear()
                     }
 
                     val mPwmBackLightBean =
-                        bean.asResolver().firstField { name = "mPwmBackLightBean" }.get()
+                        bean.asResolver().firstFieldOrNull { name = "mPwmBackLightBean" }?.get()
                     if (mPwmBackLightBean != null) {
-                        mPwmBackLightBean.asResolver().firstField { name = "mEnable" }.set(false)
-                        mPwmBackLightBean.asResolver().firstField { name = "mNitsToMinFPS" }
-                            .get<HashMap<Int, ArrayList<HashMap<Float, Float>>>>()?.clear()
+                        mPwmBackLightBean.asResolver().firstFieldOrNull { name = "mEnable" }?.set(false)
+                        mPwmBackLightBean.asResolver().firstFieldOrNull { name = "mNitsToMinFPS" }
+                            ?.get<HashMap<Int, ArrayList<HashMap<Float, Float>>>>()?.clear()
                     }
 
                     val mSinglePulseBackLightBean =
-                        bean.asResolver().firstField { name = "mBackLightBean" }.get()
+                        bean.asResolver().firstFieldOrNull { name = "mBackLightBean" }?.get()
                     if (mSinglePulseBackLightBean != null) {
-                        mSinglePulseBackLightBean.asResolver().firstField { name = "mEnable" }
-                            .set(false)
-                        mSinglePulseBackLightBean.asResolver().firstField { name = "mNitsToMinFPS" }
-                            .get<HashMap<Int, ArrayList<HashMap<Float, Float>>>>()?.clear()
+                        mSinglePulseBackLightBean.asResolver().firstFieldOrNull { name = "mEnable" }
+                            ?.set(false)
+                        mSinglePulseBackLightBean.asResolver().firstFieldOrNull { name = "mNitsToMinFPS" }
+                            ?.get<HashMap<Int, ArrayList<HashMap<Float, Float>>>>()?.clear()
                     }
                 }
             }

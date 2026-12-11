@@ -9,7 +9,7 @@ object RemoveFilterModelLimit : YukiBaseHooker() {
     override fun onHook() {
         //Source SystemUtil
         "com.oplus.ocs.camera.ipusdk.processunit.filter.list.SystemUtil".toClass().resolve().apply {
-            firstMethod { name = "isMarketNameContainSeriesNum" }.intercept { true }
+            firstMethodOrNull { name = "isMarketNameContainSeriesNum" }?.intercept { true }
         }
     }
 }

@@ -15,7 +15,7 @@ object ForceDisplayOfRingingStatusToggleTiles : YukiBaseHooker() {
             "com.oplusos.systemui.qs.helper.QSTileHostHelper",  //C13
             "com.oplus.systemui.qs.helper.QSTileHostHelper"  //C14 C15 C16
         ).toClass().resolve().apply {
-            firstMethod { name = "getDfltUnsupportedTileString" }.hook {
+            firstMethodOrNull { name = "getDfltUnsupportedTileString" }?.hook {
                 after {
                     val list = result<List<String>>() ?: return@after
                     val new = list.toMutableList().apply {
@@ -35,34 +35,34 @@ object ForceDisplayOfRingingStatusToggleTiles : YukiBaseHooker() {
             //修复实例为Null无法获取spec问题
             firstConstructor().hook {
                 after {
-                    firstMethod { name = "setTileSpec"; superclass() }.of(instance)
-                        .invoke("ringermode")
+                    firstMethodOrNull { name = "setTileSpec"; superclass() }?.of(instance)
+                        ?.invoke("ringermode")
                 }
             }
-            firstMethod { name = "isAvailable"; superclass() }.intercept { true }
+            firstMethodOrNull { name = "isAvailable"; superclass() }?.intercept { true }
         }
 
         //Source OplusQSFactoryImpl
         VariousClass(
-            "com.oplusos.systemui.qs.qstileimpl.OplusQSFactoryImpl",  //C13
+            "com.oplus.systemui.qs.tileimpl.OplusQSFactoryImpl",  //C13
             "com.oplus.systemui.qs.qstileimpl.OplusQSFactoryImpl",  //C14
             "com.oplus.systemui.qs.tileimpl.OplusQSFactoryImpl"  //C15 C16
         ).toClass().resolve().apply {
-            firstMethod {
+            firstMethodOrNull {
                 name = "createTile"
                 parameters(String::class)
-            }.hook {
+            }?.hook {
                 before {
                     val key = firstArg().get<String>() ?: ""
                     if (key == "ringermode") {
-                        val provider = firstField {
+                        val provider = firstFieldOrNull {
 //                            name = "mFlavorOneRingerModeTileProvider"
 //                            name = "mThreeStageRingerModeTileProvider"
                             name { it.contains("RingerModeTileProvider") }
-                        }.of(instance).get() ?: return@before
-                        result = provider.asResolver().firstMethod {
+                        }?.of(instance)?.get() ?: return@before
+                        result = provider.asResolver().firstMethodOrNull {
                             name = "get"; returnType = Any::class
-                        }.invoke()
+                        }?.invoke()
                     }
                 }
             }

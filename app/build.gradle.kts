@@ -18,6 +18,7 @@ fun ciVersionName(): String =
 
 android {
     namespace = gropify.project.groupName
+    buildToolsVersion = "37.0.0"
     compileSdk {
         version = release(gropify.project.android.compileSdk) {
             minorApiLevel = gropify.project.android.compileSdkMinor

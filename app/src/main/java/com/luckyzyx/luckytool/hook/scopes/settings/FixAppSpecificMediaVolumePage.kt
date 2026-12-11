@@ -30,11 +30,11 @@ class FixAppSpecificMediaVolumePage(val dexKitBridge: DexKitBridge) : YukiBaseHo
         }.apply {
             checkDataList("FixAppSpecificMediaVolumePage")
             single().className.toClass().resolve().apply {
-                firstMethod {
+                firstMethodOrNull {
                     //fromAssetSync
                     name = single().methodName
                     parameters(Context::class, String::class, String::class)
-                }.intercept {
+                }?.intercept {
                     val context = firstArg<Context>() ?: return@intercept proceed()
                     val path = arg<String>(1) ?: ""
                     val key = lastArg<String>() ?: ""
@@ -52,11 +52,11 @@ class FixAppSpecificMediaVolumePage(val dexKitBridge: DexKitBridge) : YukiBaseHo
                         val rawInputStream = safeOfNull {
                             module.resources.openRawResource(resId)
                         } ?: return@intercept proceed()
-                        firstMethod {
+                        firstMethodOrNull {
 //                                name = "fromJsonInputStreamSync"
                             parameters(InputStream::class, String::class)
                             returnType = method.returnType
-                        }.invoke(rawInputStream, key) ?: return@intercept proceed()
+                        }?.invoke(rawInputStream, key) ?: return@intercept proceed()
                     } else {
                         proceed()
                     }

@@ -18,7 +18,7 @@ object RemoveUSBConnectDialog : YukiBaseHooker() {
     override fun onHook() {
         //Source UsbService
         val usbService = VariousClass(
-            "com.coloros.systemui.notification.usb.UsbService", //A11
+            "com.oplus.systemui.usb.UsbService", //A11
             "com.oplusos.systemui.notification.usb.UsbService",
             "com.oplus.systemui.usb.UsbService" //C14 C15
         ).toClass().resolve()
@@ -57,18 +57,18 @@ object RemoveUSBConnectDialog : YukiBaseHooker() {
         //旧版本仍以 onUsbConnected 作为 USB 连接后的入口
         usbService.apply {
             (firstMethodOrNull { name = "onUsbConnected" }
-                ?: firstMethod { name { it.contains("onUsbConnected") } }).hook {
+                ?: firstMethodOrNull { name { it.contains("onUsbConnected") } })?.hook {
                 before {
                     val instance = instanceOrNull ?: firstArg().get()
                     val context = lastArg().get<Context>() ?: return@before
-                    firstMethod { name = "onUsbSelect" }.of(instance).invoke(1)
-                    firstMethod { name = "updateAdbNotification" }.of(instance).invoke(context)
-                    firstMethod { name = "updateUsbNotification" }.let {
+                    firstMethodOrNull { name = "onUsbSelect" }?.of(instance)?.invoke(1)
+                    firstMethodOrNull { name = "updateAdbNotification" }?.of(instance)?.invoke(context)
+                    firstMethodOrNull { name = "updateUsbNotification" }?.let {
                         val contextIndex = it.self.parameterTypes.indexOf(classOf<Context>())
                         if (contextIndex == 0) it.of(instance).invoke(context, 1)
                         else it.of(instance).invoke(1, context)
                     }
-                    firstMethod { name = "changeUsbConfig" }.let {
+                    firstMethodOrNull { name = "changeUsbConfig" }?.let {
                         val contextIndex = it.self.parameterTypes.indexOf(classOf<Context>())
                         if (contextIndex == 0) it.of(instance).invoke(context, 1)
                         else it.of(instance).invoke(1, context)
@@ -76,11 +76,11 @@ object RemoveUSBConnectDialog : YukiBaseHooker() {
                     result = null
                 }
             }
-            firstMethod { name = "updateUsbNotification" }.hook {
+            firstMethodOrNull { name = "updateUsbNotification" }?.hook {
                 before {
-                    firstField {
+                    firstFieldOrNull {
                         name { it.contains("NeedShowUsbDialog", true) }
-                    }.of(instance).set(false)
+                    }?.of(instance)?.set(false)
                 }
             }
         }

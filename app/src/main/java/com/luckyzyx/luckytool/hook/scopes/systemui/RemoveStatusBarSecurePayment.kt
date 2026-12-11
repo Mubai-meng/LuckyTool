@@ -20,10 +20,10 @@ object RemoveStatusBarSecurePayment : YukiBaseHooker() {
             //Source SecurePaymentRepository
             "com.oplus.systemui.statusbar.phone.dynamic.pipeline.data.securepayment.SecurePaymentRepository".toClass()
                 .resolve().apply {
-                    firstMethod {
+                    firstMethodOrNull {
                         name = "updateDetectionState"
                         parameters(Int::class)
-                    }.intercept { null }
+                    }?.intercept { null }
                 }
         }
     }
@@ -35,10 +35,10 @@ object RemoveStatusBarSecurePayment : YukiBaseHooker() {
                 "com.oplus.systemui.statusbar.phone.securepay.SecurePaymentControllerExImpl", //C12 C13
                 "com.oplus.systemui.statusbar.phone.dynamic.SecurePaymentController" //C14
             ).toClass().resolve().apply {
-                firstMethod {
+                firstMethodOrNull {
                     name = "handlePaymentDetectionMessage"
                     parameters(Message::class)
-                }.intercept { null }
+                }?.intercept { null }
             }
         }
     }

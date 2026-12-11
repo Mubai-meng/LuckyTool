@@ -15,12 +15,12 @@ object RecentTaskListClearButton : YukiBaseHooker() {
         //Source OplusClearAllPanelView
         "com.oplus.quickstep.views.OplusClearAllPanelView".toClass().resolve().apply {
             (firstMethodOrNull { name = "inflateIfNeeded" }
-                ?: firstMethod { name = "onFinishInflate" }).hook {
+                ?: firstMethodOrNull { name = "onFinishInflate" })?.hook {
                 after {
                     //C17字段名被混淆(mClearAllBtn -> f30408a), 按类型获取:
                     //C12.1-C17该字段类型均为 PressFeedbackButton 且在本类中唯一
-                    firstField { type = PressFeedbackButton }
-                        .of(instance).get<Button>()?.isVisible = false
+                    firstFieldOrNull { type = PressFeedbackButton }
+                        ?.of(instance)?.get<Button>()?.isVisible = false
                 }
             }
             //C17 setAlpha 在 alpha>0 时会重新 setVisibility(0) 撤销隐藏
@@ -30,8 +30,8 @@ object RecentTaskListClearButton : YukiBaseHooker() {
                 parameters(Float::class)
             }?.hook {
                 after {
-                    firstField { type = PressFeedbackButton }
-                        .of(instance).get<Button>()?.isVisible = false
+                    firstFieldOrNull { type = PressFeedbackButton }
+                        ?.of(instance)?.get<Button>()?.isVisible = false
                 }
             }
         }

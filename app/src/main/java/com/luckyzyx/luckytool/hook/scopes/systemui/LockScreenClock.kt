@@ -52,10 +52,10 @@ object LockScreenClock : YukiBaseHooker() {
             //Source KeyguardStyleClockControllerImpl
             "com.oplus.systemui.keyguard.clockstyle.KeyguardStyleClockControllerImpl".toClass()
                 .resolve().apply {
-                    firstMethod { name = "setKeyguardStyleClockVisibility" }.hook {
+                    firstMethodOrNull { name = "setKeyguardStyleClockVisibility" }?.hook {
                         before {
-                            firstField { name = "keyguardStyleClock" }.of(instance)
-                                .get<View>()?.isVisible = false
+                            firstFieldOrNull { name = "keyguardStyleClock" }?.of(instance)
+                                ?.get<View>()?.isVisible = false
                             result = null
                         }
                     }
@@ -68,35 +68,35 @@ object LockScreenClock : YukiBaseHooker() {
             //Source KeyguardClockSwitch
             "com.android.keyguard.KeyguardClockSwitch".toClass().resolve().apply {
                 if (SDK >= A14) {
-                    firstMethod { name = "onFinishInflate" }.hook {
+                    firstMethodOrNull { name = "onFinishInflate" }?.hook {
                         after {
-                            firstField { name = "mSmallClockFrame" }.of(instance)
-                                .get<View>()?.isVisible = false
+                            firstFieldOrNull { name = "mSmallClockFrame" }?.of(instance)
+                                ?.get<View>()?.isVisible = false
                         }
                     }
-                    firstMethod { name = "updateClockViews" }.hook {
+                    firstMethodOrNull { name = "updateClockViews" }?.hook {
                         after {
-                            firstField { name = "mSmallClockFrame" }.of(instance)
-                                .get<View>()?.isVisible = false
+                            firstFieldOrNull { name = "mSmallClockFrame" }?.of(instance)
+                                ?.get<View>()?.isVisible = false
                         }
                     }
                 } else {
-                    firstMethod { name = "onFinishInflate" }.hook {
+                    firstMethodOrNull { name = "onFinishInflate" }?.hook {
                         after {
-                            firstField { name = "mSmallClockFrame" }.of(instance)
-                                .get<View>()?.isVisible = false
+                            firstFieldOrNull { name = "mSmallClockFrame" }?.of(instance)
+                                ?.get<View>()?.isVisible = false
                         }
                     }
-                    firstMethod { name = "setClockPlugin" }.hook {
+                    firstMethodOrNull { name = "setClockPlugin" }?.hook {
                         after {
-                            firstField { name = "mSmallClockFrame" }.of(instance)
-                                .get<View>()?.isVisible = false
+                            firstFieldOrNull { name = "mSmallClockFrame" }?.of(instance)
+                                ?.get<View>()?.isVisible = false
                         }
                     }
                     firstMethodOrNull { name = "updateLockScreenMode" }?.hook {
                         after {
-                            firstField { name = "mSmallClockFrame" }.of(instance)
-                                .get<View>()?.isVisible = false
+                            firstFieldOrNull { name = "mSmallClockFrame" }?.of(instance)
+                                ?.get<View>()?.isVisible = false
                         }
                     }
                 }
@@ -120,11 +120,11 @@ object LockScreenClock : YukiBaseHooker() {
             //OPPO/Realme kgd_single_clock / kgd_dual_clock
             //Source SingleClockView kgd_single_clock
             val singleClockView = VariousClass(
-                "com.oplusos.systemui.keyguard.clock.SingleClockView", //C13
+                "com.oplus.systemui.shared.clocks.SingleClockView", //C13
                 "com.oplus.systemui.shared.clocks.SingleClockView" //C14
             ).toClass()
             singleClockView.resolve().apply {
-                firstMethod { name = "onFinishInflate" }.hook {
+                firstMethodOrNull { name = "onFinishInflate" }?.hook {
                     after {
                         if (!isCenter && !userTypeface) return@after
                         instance<ViewGroup>().apply {
@@ -144,18 +144,18 @@ object LockScreenClock : YukiBaseHooker() {
                 //C17 起方法名带 $1 后缀，按包含匹配兜底
                 (singleClockView.resolve().optional().firstMethodOrNull {
                     name = "updateKeyguardLandClock"
-                } ?: firstMethod { name { it.contains("updateKeyguardLandClock") } }).hook {
+                } ?: firstMethodOrNull { name { it.contains("updateKeyguardLandClock") } })?.hook {
                     after {
                         if (isCenter) instance<ViewGroup>().setPadding(0, 20.dp, 0, 0)
                     }
                 }
-                firstMethod { name = "updateTime" }.hook {
+                firstMethodOrNull { name = "updateTime" }?.hook {
                     after {
                         if (redMode == "0") return@after
                         val mTimeHour =
-                            firstField { name = "mTimeHour" }.of(instance).get<TextView>()
+                            firstFieldOrNull { name = "mTimeHour" }?.of(instance)?.get<TextView>()
                                 ?: return@after
-                        val mHour = firstField { name = "mHour" }.of(instance).get<String>()
+                        val mHour = firstFieldOrNull { name = "mHour" }?.of(instance)?.get<String>()
                         if (mHour.isNullOrBlank()) return@after
                         mTimeHour.setClockRed(mHour, redMode)
                     }
@@ -163,10 +163,10 @@ object LockScreenClock : YukiBaseHooker() {
             }
             //Source DualClockView kgd_dual_clock
             VariousClass(
-                "com.oplusos.systemui.keyguard.clock.DualClockView", //C13
+                "com.oplus.systemui.shared.clocks.DualClockView", //C13
                 "com.oplus.systemui.shared.clocks.DualClockView" //C14
             ).toClass().resolve().apply {
-                firstMethod { name = "onFinishInflate" }.hook {
+                firstMethodOrNull { name = "onFinishInflate" }?.hook {
                     after {
                         if (!userTypeface) return@after
                         instance<ViewGroup>().allViews.filter { it is TextView }
@@ -188,27 +188,27 @@ object LockScreenClock : YukiBaseHooker() {
                         when (type) {
                             "LocatedTime" -> {
                                 val mLocatedTimeHour =
-                                    firstField { name = "mLocatedTimeHour" }.of(view)
-                                        .get<TextView>() ?: return@after
+                                    firstFieldOrNull { name = "mLocatedTimeHour" }?.of(view)
+                                        ?.get<TextView>() ?: return@after
                                 val mLocatedTimeInfo =
-                                    firstField { name = "mLocatedTimeInfo" }.of(view).get()
+                                    firstFieldOrNull { name = "mLocatedTimeInfo" }?.of(view)?.get()
                                         ?: return@after
                                 val mHour =
-                                    mLocatedTimeInfo.asResolver().firstMethod { name = "getHour" }
-                                        .invoke<String>() ?: return@after
+                                    mLocatedTimeInfo.asResolver().firstMethodOrNull { name = "getHour" }
+                                        ?.invoke<String>() ?: return@after
                                 mLocatedTimeHour.setClockRed(mHour, redMode)
                             }
 
                             "ResidentTime" -> {
                                 val mResidentTimeHour =
-                                    firstField { name = "mResidentTimeHour" }.of(view)
-                                        .get<TextView>() ?: return@after
+                                    firstFieldOrNull { name = "mResidentTimeHour" }?.of(view)
+                                        ?.get<TextView>() ?: return@after
                                 val mResidentTimeInfo =
-                                    firstField { name = "mResidentTimeInfo" }.of(view).get()
+                                    firstFieldOrNull { name = "mResidentTimeInfo" }?.of(view)?.get()
                                         ?: return@after
                                 val mHour =
-                                    mResidentTimeInfo.asResolver().firstMethod { name = "getHour" }
-                                        .invoke<String>() ?: return@after
+                                    mResidentTimeInfo.asResolver().firstMethodOrNull { name = "getHour" }
+                                        ?.invoke<String>() ?: return@after
                                 mResidentTimeHour.setClockRed(mHour, redMode)
                             }
                         }
@@ -218,18 +218,18 @@ object LockScreenClock : YukiBaseHooker() {
             //OnePlus kgd_red_horizontal_single_clock / kgd_red_horizontal_dual_clock
             //Source RedTextClock
             VariousClass(
-                "com.oplusos.systemui.keyguard.clock.RedTextClock", //C13
+                "com.oplus.systemui.shared.clocks.RedTextClock", //C13
                 "com.oplus.systemui.shared.clocks.RedTextClock" //C14
             ).toClass().resolve().apply {
-                firstMethod { name = "onTimeChanged" }.hook {
+                firstMethodOrNull { name = "onTimeChanged" }?.hook {
                     after {
                         if (redMode == "0") return@after
                         val mShouldRunTicker =
-                            firstField { name = "mShouldRunTicker" }.of(instance).get<Boolean>()
+                            firstFieldOrNull { name = "mShouldRunTicker" }?.of(instance)?.get<Boolean>()
                                 ?: false
                         if (!mShouldRunTicker) return@after
-                        val format = firstField { name = "format" }.of(instance).get<String>()
-                        val mTime = firstField { name = "mTime" }.of(instance).get<Calendar>()
+                        val format = firstFieldOrNull { name = "format" }?.of(instance)?.get<String>()
+                        val mTime = firstFieldOrNull { name = "mTime" }?.of(instance)?.get<Calendar>()
                             ?: return@after
                         val mTimeHour = instance<TextView>()
                         val mHour = DateFormat.format(format, mTime) as String
@@ -239,11 +239,11 @@ object LockScreenClock : YukiBaseHooker() {
             }
             //Source RedHorizontalSingleClockView
             val redHorizontalSingleClockView = VariousClass(
-                "com.oplusos.systemui.keyguard.clock.RedHorizontalSingleClockView", //C13
+                "com.oplus.systemui.shared.clocks.RedHorizontalSingleClockView", //C13
                 "com.oplus.systemui.shared.clocks.RedHorizontalSingleClockView" //C14
             ).toClass()
             redHorizontalSingleClockView.resolve().apply {
-                firstMethod { name = "onFinishInflate" }.hook {
+                firstMethodOrNull { name = "onFinishInflate" }?.hook {
                     after {
                         if (!isCenter && !userTypeface) return@after
                         instance<ViewGroup>().apply {
@@ -261,15 +261,15 @@ object LockScreenClock : YukiBaseHooker() {
                     }
                 }
                 (optional().firstMethodOrNull { name = "setTextFont" }
-                    ?: firstMethod { name { it.contains("setTextFont") } })
-                    .intercept { if (userTypeface) null else proceed() }
+                    ?: firstMethodOrNull { name { it.contains("setTextFont") } })
+                    ?.intercept { if (userTypeface) null else proceed() }
             }
             //Source RedHorizontalDualClockView
             VariousClass(
                 "com.oplusos.systemui.keyguard.clock.RedHorizontalDualClockView", //C13
                 "com.oplus.systemui.shared.clocks.RedHorizontalDualClockView" //C14
             ).toClassOrNull()?.resolve()?.apply {
-                firstMethod { name = "onFinishInflate" }.hook {
+                firstMethodOrNull { name = "onFinishInflate" }?.hook {
                     after {
                         if (!userTypeface) return@after
                         instance<ViewGroup>().allViews.filter { it is TextView }
@@ -298,59 +298,59 @@ object LockScreenClock : YukiBaseHooker() {
                             else instance
                             when (type) {
                                 "LocateTime" -> {
-                                    val mLocatedTimeHour = view.asResolver().firstField {
+                                    val mLocatedTimeHour = view.asResolver().firstFieldOrNull {
                                         name = "mTvHorizontalLocateClockHour"
-                                    }.get<TextView>() ?: return@after
+                                    }?.get<TextView>() ?: return@after
                                     val mLocatedTimeInfo = lastArg().get() ?: return@after
                                     val mHour =
                                         mLocatedTimeInfo.asResolver()
-                                            .firstMethod { name = "getHour" }
-                                            .invoke<String>() ?: return@after
+                                            .firstMethodOrNull { name = "getHour" }
+                                            ?.invoke<String>() ?: return@after
                                     mLocatedTimeHour.setClockRed(mHour, redMode)
                                 }
 
                                 "ResidentTime" -> {
-                                    val mResidentTimeHour = view.asResolver().firstField {
+                                    val mResidentTimeHour = view.asResolver().firstFieldOrNull {
                                         name = "mTvHorizontalResidentClockHour"
-                                    }.get<TextView>() ?: return@after
+                                    }?.get<TextView>() ?: return@after
                                     val mResidentTimeInfo = lastArg().get() ?: return@after
                                     val mHour =
                                         mResidentTimeInfo.asResolver()
-                                            .firstMethod { name = "getHour" }
-                                            .invoke<String>() ?: return@after
+                                            .firstMethodOrNull { name = "getHour" }
+                                            ?.invoke<String>() ?: return@after
                                     mResidentTimeHour.setClockRed(mHour, redMode)
                                 }
                             }
                         }
                     }
                 } else {
-                    firstMethod { name = "updateLocateTime" }.hook {
+                    firstMethodOrNull { name = "updateLocateTime" }?.hook {
                         after {
                             if (!dualClock) return@after
                             val mContext =
-                                firstField { name = "mContext" }.of(instance).get<Context>()
+                                firstFieldOrNull { name = "mContext" }?.of(instance)?.get<Context>()
                                     ?: return@after
                             val mLocatedTimeHour =
-                                firstField { name = "mTvHorizontalLocateClockHour" }.of(instance)
-                                    .get<TextView>() ?: return@after
+                                firstFieldOrNull { name = "mTvHorizontalLocateClockHour" }?.of(instance)
+                                    ?.get<TextView>() ?: return@after
                             val mLocatedTimeInfo =
                                 WeatherInfoParseHelper(hostClassLoader!!).getLocalTimeInfo(mContext)
                                     ?: return@after
                             val mHour =
-                                mLocatedTimeInfo.asResolver().firstMethod { name = "getHour" }
-                                .invoke<String>() ?: return@after
+                                mLocatedTimeInfo.asResolver().firstMethodOrNull { name = "getHour" }
+                                ?.invoke<String>() ?: return@after
                             mLocatedTimeHour.setClockRed(mHour, redMode)
                         }
                     }
-                    firstMethod { name = "updateResidentTime" }.hook {
+                    firstMethodOrNull { name = "updateResidentTime" }?.hook {
                         after {
                             if (!dualClock) return@after
                             val mContext =
-                                firstField { name = "mContext" }.of(instance).get<Context>()
+                                firstFieldOrNull { name = "mContext" }?.of(instance)?.get<Context>()
                                     ?: return@after
                             val mResidentTimeHour =
-                                firstField { name = "mTvHorizontalResidentClockHour" }.of(instance)
-                                    .get<TextView>() ?: return@after
+                                firstFieldOrNull { name = "mTvHorizontalResidentClockHour" }?.of(instance)
+                                    ?.get<TextView>() ?: return@after
                             val info = ClockSwitchHelper(hostClassLoader!!).let {
                                 it.getInstance(mContext)
                                     ?.let { its -> it.getResidentWeatherInfo(its) }
@@ -358,20 +358,20 @@ object LockScreenClock : YukiBaseHooker() {
                                 ?: WeatherInfoParseHelper(hostClassLoader!!).weatherInfoClazz
                                     .createInstance(isPublic = false)
                             val timeZone =
-                                info.asResolver().firstMethod { name = "getTimeZone" }.invoke<String>()
+                                info.asResolver().firstMethodOrNull { name = "getTimeZone" }?.invoke<String>()
                                     ?: "0.0"
                             val mResidentTimeInfo =
                                 WeatherInfoParseHelper(hostClassLoader!!).getResidentTimeInfo(
                                     mContext, timeZone
                                 ) ?: return@after
                             val mHour =
-                                mResidentTimeInfo.asResolver().firstMethod { name = "getHour" }
-                                .invoke<String>() ?: return@after
+                                mResidentTimeInfo.asResolver().firstMethodOrNull { name = "getHour" }
+                                ?.invoke<String>() ?: return@after
                             mResidentTimeHour.setClockRed(mHour, redMode)
                         }
                     }
                 }
-                firstMethod { name = "setTextFont" }.intercept { if (userTypeface) null else proceed() }
+                firstMethodOrNull { name = "setTextFont" }?.intercept { if (userTypeface) null else proceed() }
             }
         }
     }

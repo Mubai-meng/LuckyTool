@@ -27,7 +27,7 @@ object HookADM : YukiBaseHooker() {
         override fun onHook() {
             //Search Beta / Pro -> EVENT_DISA / hua_voices
             "com.dv.get.Main".toClass().resolve().apply {
-                firstMethod { name = "onCreate" }.hook {
+                firstMethodOrNull { name = "onCreate" }?.hook {
                     after {
                         val activity = instance<Activity>()
                         val sp = activity.getSharedPreferences("${activity.packageName}_preferences", Context.MODE_PRIVATE)
@@ -67,11 +67,11 @@ object HookADM : YukiBaseHooker() {
                 }.apply {
                     checkDataList("UnlockAdmThreads")
                     single().name.toClass().resolve().apply {
-                        firstMethod {
+                        firstMethodOrNull {
                             name { it.contains("call") }
                             emptyParameters()
                             returnType = Int::class
-                        }.hook {
+                        }?.hook {
                             after {
 //                                val type = field { type = IntType }.get(instance).int()
                                 val res = result<Int>() ?: return@after

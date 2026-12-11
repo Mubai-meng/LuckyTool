@@ -13,7 +13,7 @@ object RemoveFolderNameInputLimit : YukiBaseHooker() {
         "com.android.launcher3.folder.OplusFolder".toClass().resolve().apply {
             firstConstructor().hook {
                 after {
-                    firstField { type = TextWatcher::class }.of(instance).set(object : TextWatcher {
+                    firstFieldOrNull { type = TextWatcher::class }?.of(instance)?.set(object : TextWatcher {
                         override fun afterTextChanged(s: Editable?) {
 
                         }

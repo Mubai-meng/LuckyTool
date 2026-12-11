@@ -53,28 +53,28 @@ object FullScreenGestureSideSlideBar : YukiBaseHooker() {
         val leftPath = preferences(ModulePrefs).getString("replace_side_slider_icon_on_left", "")
         val rightPath = preferences(ModulePrefs).getString("replace_side_slider_icon_on_right", "")
         VariousClass(
-            "com.oplusos.systemui.navbar.gesture.sidegesture.SideGestureNavView", //A11
-            "com.oplusos.systemui.navigationbar.gesture.sidegesture.SideGestureNavView",
-            "com.oplus.systemui.navigationbar.gesture.sidegesture.SideGestureNavView", //C14 C15
+            "com.oplus.systemui.navigationbar.gesture.sidegesture.view.SideGestureNavView", //A11
+            "com.oplus.systemui.navigationbar.gesture.sidegesture.view.SideGestureNavView",
+            "com.oplus.systemui.navigationbar.gesture.sidegesture.view.SideGestureNavView", //C14 C15
             "com.oplus.systemui.navigationbar.gesture.sidegesture.view.SideGestureNavView" //C16
         ).toClass().resolve().apply {
-            firstMethod { name = "onDraw";parameterCount = 1 }.intercept { if (removeView) null else proceed() }
+            firstMethodOrNull { name = "onDraw";parameterCount = 1 }?.intercept { if (removeView) null else proceed() }
             (optional().firstMethodOrNull { name = "initPaint" }
                 ?: firstConstructor()).hook {
                 after {
                     if (!removeBackground) return@after
-                    firstField {
+                    firstFieldOrNull {
                         name { it.contains("bezierPaint", true) }
                         type = Paint::class
-                    }.of(instance).get<Paint>()?.color = Color.TRANSPARENT
+                    }?.of(instance)?.get<Paint>()?.color = Color.TRANSPARENT
                 }
             }
-            firstMethod { name = "setBackIcon";parameters(Bitmap::class) }.hook {
+            firstMethodOrNull { name = "setBackIcon";parameters(Bitmap::class) }?.hook {
                 before {
                     if (!isReplace) return@before
-                    val type = firstField {
+                    val type = firstFieldOrNull {
                         name { it.contains("position", true) }
-                    }.of(instance).get<Int>() ?: return@before
+                    }?.of(instance)?.get<Int>() ?: return@before
                     val bitmap = iconFor(type, if (type == 0) leftPath else rightPath)
                     bitmap?.let { firstArg().set(it) }
                 }

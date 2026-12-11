@@ -14,15 +14,15 @@ object FixDefaultAppJumpProblem : YukiBaseHooker() {
         //Source DefaultAppManagerPreferenceController
         "com.oplus.settings.feature.appmanager.controller.DefaultAppManagerPreferenceController".toClass()
             .resolve().apply {
-                firstMethod { name = "handlePreferenceTreeClick" }.hook {
+                firstMethodOrNull { name = "handlePreferenceTreeClick" }?.hook {
                     before {
                         val preference = firstArg().get() ?: return@before
                         val key =
-                            preference.asResolver().firstMethod { name = "getKey";superclass() }
-                            .invoke<String>()
-                        val context = preference.asResolver().firstField {
+                            preference.asResolver().firstMethodOrNull { name = "getKey";superclass() }
+                            ?.invoke<String>()
+                        val context = preference.asResolver().firstFieldOrNull {
                             type = Context::class;superclass()
-                        }.get<Context>() ?: return@before
+                        }?.get<Context>() ?: return@before
                         if (key == "default_apps_manager") {
                             val intent = Intent("action.oplusos.safecenter.DefaultAppListActivity")
                             safeOfNull { context.startActivity(intent) }

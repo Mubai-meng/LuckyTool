@@ -101,12 +101,12 @@ object CustomizeDeviceOTACardBackground : YukiBaseHooker() {
         //Source AboutDeviceOtaUpdatePreference
         "com.oplus.settings.widget.preference.AboutDeviceOtaUpdatePreference".toClass().resolve()
             .apply {
-                firstMethod { name = "onBindViewHolder" }.hook {
+                firstMethodOrNull { name = "onBindViewHolder" }?.hook {
                     after {
                         val holder = firstArg().get() ?: return@after
                         val itemView =
-                            holder.asResolver().firstField { name = "itemView"; superclass() }
-                                .get<View>() ?: return@after
+                            holder.asResolver().firstFieldOrNull { name = "itemView"; superclass() }
+                                ?.get<View>() ?: return@after
                         if (itemView is RelativeLayout) {
                             val topId = idOf(itemView.context, "about_device_top_bg")
                             val maskId = idOf(itemView.context, "about_device_top_video_mask")
@@ -185,10 +185,10 @@ object CustomizeDeviceOTACardBackground : YukiBaseHooker() {
                     //而官方的 OnCompletionListener 是 R8 生成的匿名类，类名不可靠，
                     //所以拦框架注册点 MediaPlayer.setOnCompletionListener，用组合监听器包住官方回调
                     "android.media.MediaPlayer".toClass().resolve().apply {
-                        firstMethod {
+                        firstMethodOrNull {
                             name = "setOnCompletionListener"
                             parameterCount = 1
-                        }.intercept {
+                        }?.intercept {
                             val official = arg<MediaPlayer.OnCompletionListener>(0)
                             //官方的 clearListenersQuietly 会注册 null，直接放过
                             if (official == null) return@intercept proceed()
@@ -236,14 +236,14 @@ object CustomizeDeviceOTACardBackground : YukiBaseHooker() {
                     }
                 }
                 if (false) {
-                    firstMethod { name = "isSupportTopVideo" }.intercept { false }
-                    firstMethod { name = "isSupportEasterEggVideo" }.intercept { false }
-                    firstMethod { name = "applyVideoTransform" }.hook {
+                    firstMethodOrNull { name = "isSupportTopVideo" }?.intercept { false }
+                    firstMethodOrNull { name = "isSupportEasterEggVideo" }?.intercept { false }
+                    firstMethodOrNull { name = "applyVideoTransform" }?.hook {
                         before {
                             firstArg().set(null)
                         }
                     }
-                    firstMethod { name = "getColorOSVideoPath" }.intercept {
+                    firstMethodOrNull { name = "getColorOSVideoPath" }?.intercept {
                         "/sdcard/DNA/1.mp4"
                     }
                 }
@@ -254,13 +254,13 @@ object CustomizeDeviceOTACardBackground : YukiBaseHooker() {
         //Source DeviceInfoFragment
         if (false) "com.oplus.settings.feature.deviceinfo.aboutphone.DeviceInfoFragment".toClass()
             .resolve().apply {
-                firstMethod {
+                firstMethodOrNull {
                     name = "onCreateOptionsMenu"
                     parameters(Menu::class, MenuInflater::class)
-                }.hook {
+                }?.hook {
                     after {
-                        val context = firstMethod { name = "getContext"; superclass() }
-                            .of(instance).invoke<Context>() ?: return@after
+                        val context = firstMethodOrNull { name = "getContext"; superclass() }
+                            ?.of(instance)?.invoke<Context>() ?: return@after
                         val menu = firstArg().get<Menu>() ?: return@after
                         val menuInflater = lastArg().get<MenuInflater>() ?: return@after
                         val menuId = context.resources.getIdentifier(
@@ -270,13 +270,13 @@ object CustomizeDeviceOTACardBackground : YukiBaseHooker() {
                         menuInflater.inflate(menuId, menu)
                     }
                 }
-                firstMethod {
+                firstMethodOrNull {
                     name = "onOptionsItemSelected"
                     parameters(MenuItem::class)
                     returnType = Boolean::class
-                }.intercept {
-                    val context = firstMethod { name = "getContext"; superclass() }
-                        .of(instance).invoke<Context>() ?: return@intercept proceed()
+                }?.intercept {
+                    val context = firstMethodOrNull { name = "getContext"; superclass() }
+                        ?.of(instance)?.invoke<Context>() ?: return@intercept proceed()
                     val menuItem = firstArg<MenuItem>() ?: return@intercept proceed()
                     val shareId = context.resources.getIdentifier(
                         "about_share", "id",
@@ -295,7 +295,7 @@ object CustomizeDeviceOTACardBackground : YukiBaseHooker() {
         //Source ShareAboutPhoneActivity parent_relativeLayout
         "com.oplus.settings.feature.deviceinfo.aboutphone.ShareAboutPhoneActivity".toClass()
             .resolve().apply {
-                firstMethod { name = "updateOsVersion" }.hook {
+                firstMethodOrNull { name = "updateOsVersion" }?.hook {
                     after {
                         val activity = instance<Activity>()
                         val relativeLayout =

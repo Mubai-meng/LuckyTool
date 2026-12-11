@@ -37,37 +37,37 @@ object EnableVideoMemcFrameInsertion : YukiBaseHooker() {
             "com.android.server.display.memc.OplusMemcHelper", //C14
             "com.android.server.display.feature.vrr.memc.OplusMemcHelper" //C16
         ).toClass().resolve().apply {
-            firstMethod { name = "init" }.hook {
+            firstMethodOrNull { name = "init" }?.hook {
                 after {
                     if (!isEnable) return@after
                     init(configPackages, configActivitys)
                 }
             }
-            firstMethod { name = "getConfigAppList" }.hook {
+            firstMethodOrNull { name = "getConfigAppList" }?.hook {
                 after {
                     if (!isEnable || configAppList.isEmpty()) return@after
                     result = configAppList
                 }
             }
-            firstMethod { name = "getAppScreenRateMap" }.hook {
+            firstMethodOrNull { name = "getAppScreenRateMap" }?.hook {
                 after {
                     if (!isEnable || appScreenRate.isEmpty()) return@after
                     result = appScreenRate
                 }
             }
-            firstMethod { name = "getSdr2hdrCommandMap" }.hook {
+            firstMethodOrNull { name = "getSdr2hdrCommandMap" }?.hook {
                 after {
                     if (!isEnable || sdr2hdrCommand.isEmpty()) return@after
                     result = sdr2hdrCommand
                 }
             }
-            firstMethod { name = "getConfigActivityList" }.hook {
+            firstMethodOrNull { name = "getConfigActivityList" }?.hook {
                 after {
                     if (!isEnable || configActivityList.isEmpty()) return@after
                     result = configActivityList
                 }
             }
-            firstMethod { name = "getMemcCommandMap" }.hook {
+            firstMethodOrNull { name = "getMemcCommandMap" }?.hook {
                 after {
                     if (!isEnable || configMemcCommand.isEmpty()) return@after
                     result = configMemcCommand

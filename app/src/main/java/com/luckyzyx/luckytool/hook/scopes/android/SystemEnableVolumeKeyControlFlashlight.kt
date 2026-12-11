@@ -3,6 +3,7 @@ package com.luckyzyx.luckytool.hook.scopes.android
 import android.content.Context
 import com.highcapable.kavaref.KavaRef.Companion.resolve
 import com.highcapable.yukihookapi.extension.kavaref.hook
+import com.highcapable.yukihookapi.extension.kavaref.toClass
 import com.highcapable.yukihookapi.extension.kavaref.toClassOrNull
 import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
 import com.luckyzyx.luckytool.utils.ModulePrefs
@@ -15,10 +16,10 @@ object SystemEnableVolumeKeyControlFlashlight : YukiBaseHooker() {
 
         //Source OplusScreenOffTorchHelper
         "com.android.server.power.OplusScreenOffTorchHelper".toClassOrNull()?.resolve()?.apply {
-            firstMethod {
+            firstMethodOrNull {
                 name = "getInstance"
                 parameters(Context::class)
-            }.hook {
+            }?.hook {
                 after {
                     if (!isEnable) return@after
                     val context = firstArg().get<Context>() ?: return@after

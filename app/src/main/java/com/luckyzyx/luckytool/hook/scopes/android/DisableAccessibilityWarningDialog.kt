@@ -16,8 +16,8 @@ object DisableAccessibilityWarningDialog : YukiBaseHooker() {
                 parameters(Boolean::class, Int::class)
             }?.hook {
                 after {
-                    val mConfig = firstField { name = "mConfig" }.of(instance).get() ?: return@after
-                    mConfig.asResolver().firstField { name = "enabled" }.set(false)
+                    val mConfig = firstFieldOrNull { name = "mConfig" }?.of(instance)?.get() ?: return@after
+                    mConfig.asResolver().firstFieldOrNull { name = "enabled" }?.set(false)
                 }
             }
             firstMethodOrNull {
@@ -26,8 +26,8 @@ object DisableAccessibilityWarningDialog : YukiBaseHooker() {
             }?.hook {
                 before {
                     val mConfig =
-                        firstField { name = "mConfig" }.of(instance).get() ?: return@before
-                    mConfig.asResolver().firstField { name = "enabled" }.set(false)
+                        firstFieldOrNull { name = "mConfig" }?.of(instance)?.get() ?: return@before
+                    mConfig.asResolver().firstFieldOrNull { name = "enabled" }?.set(false)
                 }
             }
             firstMethodOrNull {
@@ -35,8 +35,8 @@ object DisableAccessibilityWarningDialog : YukiBaseHooker() {
                 parameters("java.io.InputStream")
             }?.hook {
                 after {
-                    val mConfig = firstField { name = "mConfig" }.of(instance).get() ?: return@after
-                    mConfig.asResolver().firstField { name = "enabled" }.set(false)
+                    val mConfig = firstFieldOrNull { name = "mConfig" }?.of(instance)?.get() ?: return@after
+                    mConfig.asResolver().firstFieldOrNull { name = "enabled" }?.set(false)
                 }
             }
         }

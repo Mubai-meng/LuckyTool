@@ -26,16 +26,16 @@ object BackDuringAppLaunch : YukiBaseHooker() {
     override fun onHook() {
         //Source QuickBackInputPolicy (C17)
         QUICK_BACK.toClass().resolve().apply {
-            firstMethod {
+            firstMethodOrNull {
                 name = "shouldTriggerBackKeyEvent"
                 parameterCount = 1
                 returnType = Boolean::class
-            }.intercept { false }
-            firstMethod {
+            }?.intercept { false }
+            firstMethodOrNull {
                 name = "interceptKeyEventToLauncherIfNeed"
                 parameters(KeyEvent::class)
                 returnType = Boolean::class
-            }.intercept {
+            }?.intercept {
                 val event = firstArg() as? KeyEvent ?: return@intercept proceed()
                 if (event.keyCode == KeyEvent.KEYCODE_BACK) false else proceed()
             }
@@ -43,11 +43,11 @@ object BackDuringAppLaunch : YukiBaseHooker() {
 
         //Source BackNavigationController.getAnimatablePrevActivities (C17)
         BACK_NAV.toClass().resolve().apply {
-            firstMethod {
+            firstMethodOrNull {
                 name = "getAnimatablePrevActivities"
                 parameterCount = 3
                 returnType = Boolean::class
-            }.intercept {
+            }?.intercept {
                 //原实现已经判定完，补上的列表要带回去给调用者
                 proceed().also {
                     runCatching { fillPreviousActivity(firstArg(), arg(1), arg(2)) }
@@ -68,51 +68,51 @@ object BackDuringAppLaunch : YukiBaseHooker() {
         val prevActivities = out as? ArrayList<Any?> ?: return
         if (prevActivities.isNotEmpty()) return
 
-        val wrapper = task.asResolver().firstMethod {
+        val wrapper = task.asResolver().firstMethodOrNull {
             name = "getWrapper"
             superclass()
-        }.invoke<Any>() ?: return
-        val taskExt = wrapper.asResolver().firstMethod {
+        }?.invoke<Any>() ?: return
+        val taskExt = wrapper.asResolver().firstMethodOrNull {
             name = "getExtImpl"
             superclass()
-        }.invoke<Any>() ?: return
-        if (taskExt.asResolver().firstMethod {
+        }?.invoke<Any>() ?: return
+        if (taskExt.asResolver().firstMethodOrNull {
                 name = "isAnimatableInRemoteOrRecentTransition"
                 superclass()
-            }.invoke<Boolean>() != true
+            }?.invoke<Boolean>() != true
         ) return
 
-        val taskFragment = current.asResolver().firstMethod {
+        val taskFragment = current.asResolver().firstMethodOrNull {
             name = "getTaskFragment"
             superclass()
-        }.invoke<Any>()
-        if (taskFragment != null && taskFragment.asResolver().firstMethod {
+        }?.invoke<Any>()
+        if (taskFragment != null && taskFragment.asResolver().firstMethodOrNull {
                 name = "asTask"
                 superclass()
-            }.invoke<Any>() == null
+            }?.invoke<Any>() == null
         ) return
 
-        val finishing = current.asResolver().firstField {
+        val finishing = current.asResolver().firstFieldOrNull {
             name = "finishing"
             superclass()
         }
-        val notFinishing = Predicate<Any?> { it != null && finishing.copy().of(it).get<Boolean>() != true }
-        val previous = task.asResolver().firstMethod {
+        val notFinishing = Predicate<Any?> { it != null && finishing?.copy()?.of(it)?.get<Boolean>() != true }
+        val previous = task.asResolver().firstMethodOrNull {
             name = "getActivity"
             parameters(Predicate::class, VagueType, Boolean::class, Boolean::class)
             superclass()
-        }.invoke<Any>(notFinishing, current, false, true) ?: return
+        }?.invoke<Any>(notFinishing, current, false, true) ?: return
 
-        taskExt.asResolver().firstMethod {
+        taskExt.asResolver().firstMethodOrNull {
             name = "setAnimatableInRemoteOrRecentTransition"
             parameters(Boolean::class)
             superclass()
-        }.invoke(false)
-        BACK_NAV.toClass().resolve().firstMethod {
+        }?.invoke(false)
+        BACK_NAV.toClass().resolve().firstMethodOrNull {
             name = "addPreviousAdjacentActivityIfExist"
             parameterCount = 2
             superclass()
-        }.invoke(previous, prevActivities)
+        }?.invoke(previous, prevActivities)
         prevActivities.add(previous)
     }
 }

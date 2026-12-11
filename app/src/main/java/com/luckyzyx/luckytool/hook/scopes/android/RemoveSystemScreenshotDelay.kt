@@ -12,10 +12,10 @@ object RemoveSystemScreenshotDelay : YukiBaseHooker() {
 
         //Source PhoneWindowManager
         "com.android.server.policy.PhoneWindowManager".toClass().resolve().apply {
-            firstMethod {
+            firstMethodOrNull {
                 name = "getScreenshotChordLongPressDelay"
                 returnType = Long::class
-            }.intercept { if (isEnable) 0L else proceed() }
+            }?.intercept { if (isEnable) 0L else proceed() }
         }
     }
 }

@@ -56,7 +56,7 @@ class VoipRecorderWhitelist(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
 
         //Source OplusVoipRecorderService
         oplusVoipRecorderService.toClass(initialize = true).resolve().apply {
-            firstMethod { name = "onCreate" }.hook {
+            firstMethodOrNull { name = "onCreate" }?.hook {
                 before {
                     field { type = ArrayList::class }.forEachIndexed { _, field ->
                         val list =
@@ -71,9 +71,9 @@ class VoipRecorderWhitelist(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
                     }
                 }
             }
-            firstMethod { emptyParameters();returnType = Boolean::class }.hook {
+            firstMethodOrNull { emptyParameters();returnType = Boolean::class }?.hook {
                 after {
-                    val packName = firstField { type = String::class }.get<String>() ?: ""
+                    val packName = firstFieldOrNull { type = String::class }?.get<String>() ?: ""
                     if (appList.contains(packName)) result = true
                 }
             }
@@ -100,9 +100,9 @@ class VoipRecorderWhitelist(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
                 method { emptyParameters();returnType = String::class }.hookAll {
                     after {
                         val fileName = result<String>() ?: return@after
-                        val packName = oplusVoipRecorderService.toClass().resolve().firstField {
+                        val packName = oplusVoipRecorderService.toClass().resolve().firstFieldOrNull {
                             type = String::class
-                        }.get<String>() ?: ""
+                        }?.get<String>() ?: ""
                         val appName = apps.find { it.packName == packName }?.appName ?: return@after
                         result = fileName.replace(filePrefix, appName)
                     }
@@ -166,17 +166,17 @@ class VoipRecorderWhitelist(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
             checkDataList("HookVoipRecorder Util")
 
             single().name.toClass().resolve().apply {
-                firstMethod {
+                firstMethodOrNull {
                     parameters(List::class)
                     returnType = List::class
-                }.hook {
+                }?.hook {
                     before {
                         val list = ArrayList<Any>()
                         var prefsValue = ""
 
-                        val context = audioApplication.toClass().resolve().firstField {
+                        val context = audioApplication.toClass().resolve().firstFieldOrNull {
                             type = Context::class
-                        }.get<Context>() ?: return@before
+                        }?.get<Context>() ?: return@before
                         val prefs = context.getSharedPreferences(
                             context.packageName + "_preferences", Context.MODE_PRIVATE
                         )
@@ -190,9 +190,9 @@ class VoipRecorderWhitelist(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
                             val switchApp = switchAppClazz.toClass().resolve().firstConstructor {
                                 parameters(String::class, Boolean::class)
                             }.create(it.packName, existApp).apply {
-                                asResolver().firstField {
+                                asResolver().firstFieldOrNull {
                                     name = appNameField;type = String::class
-                                }.set(it.appName)
+                                }?.set(it.appName)
                                 val wxIcon = safeOfNull {
                                     context.resources.getIdentifier(
                                         "icon_wechat",
@@ -200,12 +200,12 @@ class VoipRecorderWhitelist(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
                                         this@VoipRecorderWhitelist.packageName
                                     )
                                 } ?: return@forEachIndexed
-                                asResolver().firstField { type = Int::class }.set(wxIcon)
+                                asResolver().firstFieldOrNull { type = Int::class }?.set(wxIcon)
 //                                    val isInstalled = PackageUtils(context.packageManager)
 //                                        .getPackageInfo(it.packName, 0) != null
-                                asResolver().firstField {
+                                asResolver().firstFieldOrNull {
                                     name = appStatusField;type = Boolean::class
-                                }.set(true)
+                                }?.set(true)
                             }
 
                             list.add(switchApp)

@@ -26,12 +26,12 @@ object ForceShowToastIcon : YukiBaseHooker() {
             val packNameIndex = constructor.self.parameterTypes.indexOf(classOf<String>())
             constructor.hook {
                 after {
-                    val context = firstField { type = Context::class }.of(instance)
-                        .get<Context>() ?: return@after
+                    val context = firstFieldOrNull { type = Context::class }?.of(instance)
+                        ?.get<Context>() ?: return@after
                     val packName = arg(packNameIndex).get<String>() ?: ""
                     if (packName.isEmpty()) return@after
-                    val mIconView = firstField { type = ImageView::class }.of(instance)
-                        .get<ImageView>() ?: return@after
+                    val mIconView = firstFieldOrNull { type = ImageView::class }?.of(instance)
+                        ?.get<ImageView>() ?: return@after
                     val icon = iconCache[packName] ?: run {
                         val loaded = runCatching {
                             PackageUtils(context.packageManager).getApplicationIcon(packName)

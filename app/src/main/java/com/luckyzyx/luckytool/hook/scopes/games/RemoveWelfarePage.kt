@@ -17,15 +17,15 @@ class RemoveWelfarePage(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
         val mainPanelView = "business.mainpanel.MainPanelView".toClassOrNull()
         if (mainPanelView == null) {
             "business.mainpanel.main.MainPanelFragment".toClass().resolve().apply {
-                firstMethod { name = "addRadioButton" }.hook {
+                firstMethodOrNull { name = "addRadioButton" }?.hook {
                     before {
                         if ((firstArg().get<String>() ?: "") == "welfare") result = null
                     }
                 }
-                firstMethod { name = "initView" }.hook {
+                firstMethodOrNull { name = "initView" }?.hook {
                     after {
-                        firstField { name = "navButtonMap" }.of(instance)
-                            .get<HashMap<String, Any>>()
+                        firstFieldOrNull { name = "navButtonMap" }?.of(instance)
+                            ?.get<HashMap<String, Any>>()
                             ?.remove("welfare")
                     }
                 }
@@ -49,12 +49,12 @@ class RemoveWelfarePage(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
             }.apply {
                 checkDataList("RemoveWelfarePage NavigationRadioButton")
                 single().className.toClass().resolve().apply {
-                    firstMethod {
+                    firstMethodOrNull {
                         parameters(VagueType, Boolean::class, Boolean::class)
                         returnType = Void.TYPE
-                    }.hook {
+                    }?.hook {
                         before {
-                            val type = firstField { name = single().fieldName }.of(instance).get()
+                            val type = firstFieldOrNull { name = single().fieldName }?.of(instance)?.get()
                             if (type == "welfare") instance<View>().isVisible = false
                         }
                     }
@@ -65,11 +65,11 @@ class RemoveWelfarePage(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
 
         //Source MainPanelView
         mainPanelView.resolve().apply {
-            firstMethod {
+            firstMethodOrNull {
                 parameters { it[0] == classOf<List<*>>() && it[1] == classOf<Boolean>() }
                 parameterCount { it in 2..3 }
                 returnType = Void.TYPE
-            }.hook {
+            }?.hook {
                 before {
                     val list = firstArg().get<List<Any>>() ?: emptyList()
                     val first = list.getOrNull(0) ?: return@before

@@ -14,7 +14,7 @@ object HideLockScreenStatusBarDisplay : YukiBaseHooker() {
             "com.android.systemui.statusbar.phone.KeyguardStatusBarView",  //C12.1 C13.1
             "com.android.systemui.statusbar.phone.KeyguardStatusBarView"  //C14
         ).toClass().resolve().apply {
-            firstMethod { name = "setVisibility" }.hook {
+            firstMethodOrNull { name = "setVisibility" }?.hook {
                 before {
                     firstArg().set(View.INVISIBLE)
                 }

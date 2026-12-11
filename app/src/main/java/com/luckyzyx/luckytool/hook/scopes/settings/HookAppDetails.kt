@@ -50,19 +50,19 @@ object HookAppDetails : YukiBaseHooker() {
 
             //Source AppInfoFeature
             "com.oplus.settings.feature.appmanager.AppInfoFeature".toClass().resolve().apply {
-                firstMethod {
+                firstMethodOrNull {
                     name = "setAppLabelAndIcon"
                     parameterCount = 1
-                }.hook {
+                }?.hook {
                     after {
-                        val mRootView = firstField { name = "mRootView" }.of(instance).get<View>()
+                        val mRootView = firstFieldOrNull { name = "mRootView" }?.of(instance)?.get<View>()
                             ?: return@after
                         val appButtonsPreferenceController = firstArg().get() ?: return@after
                         val instrumentedPreferenceFragment = appButtonsPreferenceController
-                            .asResolver().firstField { name = "mFragment" }.get() ?: return@after
-                        val packageInfo = instrumentedPreferenceFragment.asResolver().firstField {
+                            .asResolver().firstFieldOrNull { name = "mFragment" }?.get() ?: return@after
+                        val packageInfo = instrumentedPreferenceFragment.asResolver().firstFieldOrNull {
                             type = PackageInfo::class
-                        }.get<PackageInfo>() ?: return@after
+                        }?.get<PackageInfo>() ?: return@after
                         val appInfo = packageInfo.applicationInfo
 
                         val context = mRootView.context
@@ -143,17 +143,17 @@ object HookAppDetails : YukiBaseHooker() {
             //Source AppInfoDashboardFragment
             "com.android.settings.applications.appinfo.AppInfoDashboardFragment".toClass().resolve()
                 .apply {
-                    firstMethod { name = "onCreateOptionsMenu" }.hook {
+                    firstMethodOrNull { name = "onCreateOptionsMenu" }?.hook {
                         after {
                             val menu = firstArg().get<Menu>() ?: return@after
 //                        val menuInflater = lastArg().get<MenuInflater>() ?: return@after
-                            val context = firstMethod {
+                            val context = firstMethodOrNull {
                                 name = "getContext"
                                 superclass()
-                            }.of(instance).invoke<Context>() ?: return@after
+                            }?.of(instance)?.invoke<Context>() ?: return@after
 
-                            val packageInfo = firstField { type = PackageInfo::class }.of(instance)
-                                .get<PackageInfo>() ?: return@after
+                            val packageInfo = firstFieldOrNull { type = PackageInfo::class }?.of(instance)
+                                ?.get<PackageInfo>() ?: return@after
 
                             if (quickMarket) {
                                 val openMarketLabel = safeOf("Open Market") {
@@ -171,14 +171,14 @@ object HookAppDetails : YukiBaseHooker() {
                             }
                         }
                     }
-                    firstMethod { name = "onOptionsItemSelected" }.intercept {
+                    firstMethodOrNull { name = "onOptionsItemSelected" }?.intercept {
                         val menuItem = firstArg<MenuItem>() ?: return@intercept proceed()
-                        val context = firstMethod {
+                        val context = firstMethodOrNull {
                             name = "getContext"
                             superclass()
-                        }.of(instance).invoke<Context>() ?: return@intercept proceed()
-                        val packageInfo = firstField { type = PackageInfo::class }.of(instance)
-                            .get<PackageInfo>() ?: return@intercept proceed()
+                        }?.of(instance)?.invoke<Context>() ?: return@intercept proceed()
+                        val packageInfo = firstFieldOrNull { type = PackageInfo::class }?.of(instance)
+                            ?.get<PackageInfo>() ?: return@intercept proceed()
                         val packName = packageInfo.packageName
 
                         when (menuItem.itemId) {

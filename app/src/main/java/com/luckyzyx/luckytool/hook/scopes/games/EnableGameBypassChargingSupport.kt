@@ -9,7 +9,7 @@ object EnableGameBypassChargingSupport : YukiBaseHooker() {
     override fun onHook() {
         //Source COSAExportedImpl
         "com.oplus.cosa.exported.COSAExportedImpl".toClass().resolve().apply {
-            firstMethod { name = "getBypassChargingDeviceSupport" }.intercept { 2 }
+            firstMethodOrNull { name = "getBypassChargingDeviceSupport" }?.intercept { 2 }
         }
     }
 }

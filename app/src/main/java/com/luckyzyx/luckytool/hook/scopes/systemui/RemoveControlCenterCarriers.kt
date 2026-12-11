@@ -13,7 +13,7 @@ object RemoveControlCenterCarriers : YukiBaseHooker() {
                 parameterCount = 3
             }.hook {
                 after {
-                    firstField { name = "mCarrierTextCallback" }.of(instance).set(null)
+                    firstFieldOrNull { name = "mCarrierTextCallback" }?.of(instance)?.set(null)
                 }
             }
         }

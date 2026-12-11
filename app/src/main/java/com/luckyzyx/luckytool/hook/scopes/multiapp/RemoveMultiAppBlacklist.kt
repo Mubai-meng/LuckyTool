@@ -9,7 +9,7 @@ object RemoveMultiAppBlacklist : YukiBaseHooker() {
     override fun onHook() {
         //Source MultiAppBlackListUpdateHelper
         "com.oplus.multiapp.utils.MultiAppBlackListUpdateHelper".toClass().resolve().apply {
-            firstMethod { name = "loadMultiappBlackListConfig" }.intercept { null }
+            firstMethodOrNull { name = "loadMultiappBlackListConfig" }?.intercept { null }
         }
     }
 }

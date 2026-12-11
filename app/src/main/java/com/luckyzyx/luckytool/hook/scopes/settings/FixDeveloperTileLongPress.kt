@@ -38,7 +38,7 @@ object FixDeveloperTileLongPress : YukiBaseHooker() {
 
     override fun onHook() {
         TILE_LONG_CLICK_ACTIVITY.toClass().resolve().apply {
-            firstMethod { name = "onCreate" }.intercept {
+            firstMethodOrNull { name = "onCreate" }?.intercept {
                 // 原实现按自己的列表启动目标页并 finish()，接管只能排在其后
                 val result = proceed()
                 openTileTarget(instance<Activity>())

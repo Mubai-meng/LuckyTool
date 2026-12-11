@@ -52,39 +52,39 @@ object EnableRandomTextOnAod : YukiBaseHooker() {
                     }
                 }
             }
-            firstMethod { name = "getCustomView" }.hook {
+            firstMethodOrNull { name = "getCustomView" }?.hook {
                 before {
                     val viewBean = firstArg().get() ?: return@before
                     val mViewType =
-                        viewBean.asResolver().firstMethod { name = "getViewType" }.invoke<String>()
+                        viewBean.asResolver().firstMethodOrNull { name = "getViewType" }?.invoke<String>()
                     if (mViewType != "AodTextView") return@before
 
                     val mMethodBeanList =
-                        viewBean.asResolver().firstField { name = "mMethodBeanList" }
-                        .get<List<Any>>() ?: listOf()
+                        viewBean.asResolver().firstFieldOrNull { name = "mMethodBeanList" }
+                        ?.get<List<Any>>() ?: listOf()
                     val textMethod = mMethodBeanList.find {
-                        it.asResolver().firstMethod { name = "getXmlAttribute" }
-                            .invoke<String>() == "text" &&
-                                it.asResolver().firstMethod { name = "getMethodName" }
-                                    .invoke<String>() == "setText"
+                        it.asResolver().firstMethodOrNull { name = "getXmlAttribute" }
+                            ?.invoke<String>() == "text" &&
+                                it.asResolver().firstMethodOrNull { name = "getMethodName" }
+                                    ?.invoke<String>() == "setText"
                     }
                     if (textMethod != null) {
 
                         when (mode) {
                             "1" -> {
                                 if (yiyanTextArrayCache.isNotEmpty()) {
-                                    textMethod.asResolver().firstMethod { name = "setXmlValue" }
-                                        .invoke(yiyanTextArrayCache.shuffled().first())
-                                    textMethod.asResolver().firstMethod { name = "setValue" }
-                                        .invoke(yiyanTextArrayCache.shuffled().first())
+                                    textMethod.asResolver().firstMethodOrNull { name = "setXmlValue" }
+                                        ?.invoke(yiyanTextArrayCache.shuffled().first())
+                                    textMethod.asResolver().firstMethodOrNull { name = "setValue" }
+                                        ?.invoke(yiyanTextArrayCache.shuffled().first())
                                 }
                             }
 
                             "2" -> if (yiyanTextCache.isNotBlank()) {
-                                textMethod.asResolver().firstMethod { name = "setXmlValue" }
-                                    .invoke(yiyanTextCache)
-                                textMethod.asResolver().firstMethod { name = "setValue" }
-                                    .invoke(yiyanTextCache)
+                                textMethod.asResolver().firstMethodOrNull { name = "setXmlValue" }
+                                    ?.invoke(yiyanTextCache)
+                                textMethod.asResolver().firstMethodOrNull { name = "setValue" }
+                                    ?.invoke(yiyanTextCache)
                             }
                         }
                     }

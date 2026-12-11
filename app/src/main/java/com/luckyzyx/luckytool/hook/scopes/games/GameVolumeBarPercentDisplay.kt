@@ -20,21 +20,21 @@ object GameVolumeBarPercentDisplay : YukiBaseHooker() {
         //横屏与游戏内的音量条由游戏助手自己绘制，与 SystemUI 的 OplusVolumeSeekBar 不是同一套实现，
         //所以百分比要在两边各挂一次；这里挂最外层 draw，条体矩形取宿主自己的背景矩形
         "business.module.volume.appearance.widget.GameVolumeSeekBar".toClass().resolve().apply {
-            firstMethod {
+            firstMethodOrNull {
                 name = "draw"
                 parameters(Canvas::class)
-            }.hook {
+            }?.hook {
                 after {
                     val view = instance<View>()
                     val canvas = firstArg().get<Canvas>() ?: return@after
-                    val progress = firstMethod { name = "getProgress"; superclass() }
-                        .of(instance).invoke<Int>() ?: return@after
-                    val max = firstMethod { name = "getMax"; superclass() }.of(instance)
-                        .invoke<Int>() ?: return@after
+                    val progress = firstMethodOrNull { name = "getProgress"; superclass() }
+                        ?.of(instance)?.invoke<Int>() ?: return@after
+                    val max = firstMethodOrNull { name = "getMax"; superclass() }?.of(instance)
+                        ?.invoke<Int>() ?: return@after
                     val barRect = runCatching {
                         Rect().also {
-                            firstMethod { name = "copyBackgroundRect"; parameters(Rect::class) }
-                                .of(instance).invoke<Unit>(it)
+                            firstMethodOrNull { name = "copyBackgroundRect"; parameters(Rect::class) }
+                                ?.of(instance)?.invoke<Unit>(it)
                         }
                     }.getOrNull()?.takeIf { !it.isEmpty }
                     view.drawVolumeBarPercent(canvas, progress, max, barRect, color)

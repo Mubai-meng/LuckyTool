@@ -10,7 +10,7 @@ object RestoreRainfallCloudMapPage : YukiBaseHooker() {
         //Source IndexOperationsManager
         "com.oplus.weather.indexoperations.IndexOperationsManager".toClassOrNull()?.resolve()
             ?.apply {
-                firstMethod { name = "supportIndexOperationsFeature" }.intercept { false }
+                firstMethodOrNull { name = "supportIndexOperationsFeature" }?.intercept { false }
             }
     }
 }

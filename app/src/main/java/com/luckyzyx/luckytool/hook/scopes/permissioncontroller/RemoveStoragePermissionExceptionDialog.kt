@@ -39,11 +39,11 @@ class RemoveStoragePermissionExceptionDialog(val dexKitBridge: DexKitBridge) : Y
                 checkDataList("RemoveStoragePermissionExceptionDialog findMethod")
 
                 single().className.toClass().resolve().apply {
-                    firstMethod {
+                    firstMethodOrNull {
                         name = single().name
                         parameters(Activity::class)
                         returnType = Void.TYPE
-                    }.intercept { null }
+                    }?.intercept { null }
                 }
             }
         }

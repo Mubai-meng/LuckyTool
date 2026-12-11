@@ -77,10 +77,10 @@ class HookInstallAppProgress(val dexKitBridge: DexKitBridge) : YukiBaseHooker() 
         var activity: Activity? = null
 
         onCreate.className.toClass().resolve().apply {
-            firstMethod {
+            firstMethodOrNull {
                 name = onCreate.methodName
                 parameters(Bundle::class)
-            }.intercept {
+            }?.intercept {
                 activity = instance<Activity>()
                 proceed()
                 if (removeAds) activity?.removeViews()
@@ -88,7 +88,7 @@ class HookInstallAppProgress(val dexKitBridge: DexKitBridge) : YukiBaseHooker() 
             }
         }
         handleMessage.className.toClass().resolve().apply {
-            firstMethod { name = handleMessage.methodName }.intercept {
+            firstMethodOrNull { name = handleMessage.methodName }?.intercept {
                 val message = firstArg<Message>()
                 proceed()
                 //回调所在的 Handler 只持有页面实例，没有页面本身可用的解析入口

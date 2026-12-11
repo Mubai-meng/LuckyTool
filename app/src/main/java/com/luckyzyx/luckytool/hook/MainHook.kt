@@ -70,6 +70,7 @@ import com.luckyzyx.luckytool.hook.scopes.otherapp.HookADM
 import com.luckyzyx.luckytool.hook.scopes.otherapp.HookAlphaBackupPro
 import com.luckyzyx.luckytool.hook.scopes.otherapp.HookFakeGpsJoyStick
 import com.luckyzyx.luckytool.hook.scopes.otherapp.HookKsWeb
+import com.luckyzyx.luckytool.hook.utils.KavaRefLogFilter
 import java.io.File
 
 @YukiHookLibXposedEntry(
@@ -179,6 +180,9 @@ class MainHook : YukiHookXposedModule {
 
     override fun onHook() = encase {
         if (isMasterEnabled()) return@encase
+
+        //先把 KavaRef 的探测噪音降下去，再加载各 hooker
+        KavaRefLogFilter.install()
 
         //系统框架
         loadSystem(HookAndroid)

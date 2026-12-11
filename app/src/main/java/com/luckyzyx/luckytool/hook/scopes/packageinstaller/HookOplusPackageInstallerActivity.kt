@@ -77,7 +77,7 @@ class HookOplusPackageInstallerActivity(val dexKitBridge: DexKitBridge) : YukiBa
 
                 if (checkToScanRisk != null && initiateInstall != null) {
                     hookSkipScanRisk(checkToScanRisk, initiateInstall)
-                } else YLog.error("HookOplusPackageInstallerActivity: skip_apk_scan hook not applied")
+                } else YLog.warn("HookOplusPackageInstallerActivity: skip_apk_scan hook not applied")
             }
 
             if (allowReplace) {
@@ -97,7 +97,7 @@ class HookOplusPackageInstallerActivity(val dexKitBridge: DexKitBridge) : YukiBa
 
                 if (showVersionDialog != null && startInstallFlow != null) {
                     hookAllowReplace(showVersionDialog, startInstallFlow)
-                } else YLog.error("HookOplusPackageInstallerActivity: allow_downgrade_install hook not applied")
+                } else YLog.warn("HookOplusPackageInstallerActivity: allow_downgrade_install hook not applied")
             }
 
             if (autoInstall) {
@@ -127,7 +127,7 @@ class HookOplusPackageInstallerActivity(val dexKitBridge: DexKitBridge) : YukiBa
                     startInstallConfirm != null -> hookAutoClickOk(startInstallConfirm)
                     initiateInstall != null && startInstall != null ->
                         hookAutoClickOnInitiate(initiateInstall, startInstall)
-                    else -> YLog.error(
+                    else -> YLog.warn(
                         "HookOplusPackageInstallerActivity: auto_click_install_button hook not applied " +
                             "(initiateInstall=${initiateInstall != null}, startInstall=${startInstall != null})"
                     )

@@ -83,6 +83,9 @@ object IconPackResolver {
     @Volatile
     private var packReady = false
 
+    /** 已打过自检日志的包名：SystemUI 会反复绑定通知行，同一个包只报一次 */
+    private val reported = HashSet<String>()
+
     private var preparing = false
 
     /**
@@ -108,6 +111,7 @@ object IconPackResolver {
                         packIcons = packResources?.let { parseAppFilter(it, pack) }
                     }
                     cache.clear()
+                    reported.clear()
                     packReady = true
                 }
                 logSelfCheck(context, pack)
@@ -148,7 +152,9 @@ object IconPackResolver {
             .getOrNull()
         synchronized(cache) { cache[key] = resolved?.second }
         //每个应用每轮只打一次，用来判断某个包到底命中哪一层
-        YLog.info("$TAG 自检 $pkg → ${resolved?.first ?: "三层均未命中，回退原图标"}")
+        val firstReport = synchronized(reported) { reported.add(pkg) }
+        val detail = "$TAG 自检 $pkg → ${resolved?.first ?: "三层均未命中，回退原图标"}"
+        if (firstReport) YLog.info(detail) else YLog.debug(detail)
         return resolved?.second
     }
 

@@ -51,7 +51,7 @@ class DisableStartAppDetail(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
                 usingStrings("count_canceled_by_app_detail", "com.oplus.appdetail")
             }
         }.singleOrNull() ?: run {
-            YLog.error("DisableStartAppDetail: judge method not found, hook not applied")
+            YLog.warn("DisableStartAppDetail: judge method not found, hook not applied")
             return
         }
 

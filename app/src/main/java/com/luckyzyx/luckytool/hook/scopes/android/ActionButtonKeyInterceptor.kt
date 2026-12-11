@@ -9,12 +9,12 @@ import android.os.Looper
 import android.os.ServiceManager
 import android.os.SystemClock
 import android.provider.Settings
-import android.util.Log
 import android.view.KeyEvent
 import com.highcapable.kavaref.KavaRef.Companion.resolve
 import com.highcapable.yukihookapi.extension.kavaref.intercept
 import com.highcapable.yukihookapi.extension.kavaref.toClass
 import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
+import com.highcapable.yukihookapi.hook.log.YLog
 import com.luckyzyx.luckytool.utils.ModulePrefs
 import com.oplus.os.ILinearmotorVibratorService
 import com.oplus.os.LinearmotorVibrator
@@ -86,23 +86,23 @@ object ActionButtonKeyInterceptor : YukiBaseHooker() {
     //四类操作动作封装（各自维护状态并记录日志，后续可替换为实际动作）
     private val mSingleTapRunnable = Runnable {
         mSingleTapPending = false
-        Log.d(TAG, "快捷键单击 singleTap")
+        YLog.debug("$TAG 快捷键单击 singleTap")
     }
 
     private val mDoubleTapRunnable = Runnable {
         mPendingDoubleTap = false
         mLastTapUpTime = 0L
-        Log.d(TAG, "快捷键双击 doubleTap")
+        YLog.debug("$TAG 快捷键双击 doubleTap")
     }
 
     private val mLongPressRunnable = Runnable {
         mLongPressFired = true
-        Log.d(TAG, "快捷键长按 longPress")
+        YLog.debug("$TAG 快捷键长按 longPress")
     }
 
     private val mSuperLongPressRunnable = Runnable {
         mSuperLongPressFired = true
-        Log.d(TAG, "快捷键超长按 superLongPress")
+        YLog.debug("$TAG 快捷键超长按 superLongPress")
     }
 
     //选项2：自定义响铃切换（超长按计时，每次按键创建新实例以捕获 context）
@@ -231,7 +231,7 @@ object ActionButtonKeyInterceptor : YukiBaseHooker() {
                 mSuperLongPressRunnable.run()
             }
             resetTapState()
-            Log.d(TAG, "按键时长 duration=${interval}ms")
+            YLog.debug("$TAG 按键时长 duration=${interval}ms")
         }
     }
 
@@ -268,7 +268,7 @@ object ActionButtonKeyInterceptor : YukiBaseHooker() {
                 linearmotorVibratorService = ILinearmotorVibratorService.Stub.asInterface(binder)
             }
         } catch (e: Throwable) {
-            Log.d(TAG, "initRingInjectService 获取异常", e)
+            YLog.warn("$TAG initRingInjectService 获取异常", e)
         }
     }
 
@@ -290,7 +290,7 @@ object ActionButtonKeyInterceptor : YukiBaseHooker() {
         }
         val current = audioService?.ringerModeInternal
         if (current == null) {
-            Log.d(TAG, "铃声模式获取失败")
+            YLog.warn("$TAG 铃声模式获取失败")
             return
         }
         val next = cycle.indexOf(current).let { index ->
@@ -300,7 +300,7 @@ object ActionButtonKeyInterceptor : YukiBaseHooker() {
             audioService?.setRingerModeInternal(next, "com.android.systemui")
             vibrateFeedback(context, next)
         } catch (e: Throwable) {
-            Log.e(TAG, "铃声模式切换失败", e)
+            YLog.error("$TAG 铃声模式切换失败", e)
         }
     }
 
@@ -324,9 +324,9 @@ object ActionButtonKeyInterceptor : YukiBaseHooker() {
                 setAsynchronous(true)
             }.build()
             linearmotorVibrator.vibrate(effect)
-            Log.d(TAG, "线性马达振动 effectId=$effectId")
+            YLog.debug("$TAG 线性马达振动 effectId=$effectId")
         } catch (e: Throwable) {
-            Log.d(TAG, "线性马达振动失败", e)
+            YLog.warn("$TAG 线性马达振动失败", e)
         }
     }
 

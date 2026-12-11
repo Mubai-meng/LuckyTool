@@ -24,7 +24,7 @@ class RemoveHealthRootCheck(private val dexKitBridge: DexKitBridge) : YukiBaseHo
 
         //两种签名都落空说明宿主又改了检测结构，必须留痕，否则功能静默失效
         if (check == null) {
-            YLog.error("RemoveHealthRootCheck -> findMethod isNullOrEmpty")
+            YLog.warn("RemoveHealthRootCheck -> findMethod isNullOrEmpty")
             return
         }
 

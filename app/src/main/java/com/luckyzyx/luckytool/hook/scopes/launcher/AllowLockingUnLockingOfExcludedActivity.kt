@@ -85,7 +85,7 @@ class AllowLockingUnLockingOfExcludedActivity(val dexKitBridge: DexKitBridge) : 
                 return
             }
         }
-        YLog.error("AllowLockingUnLockingOfExcludedActivity -> 签名与类名均未命中，跳过")
+        YLog.warn("AllowLockingUnLockingOfExcludedActivity -> 签名与类名均未命中，跳过")
     }
 
     /** 判断前去掉 EXCLUDE_FROM_RECENTS：已排除活动的判断因此与普通活动一致 */

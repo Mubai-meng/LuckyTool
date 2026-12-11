@@ -28,7 +28,7 @@ object KeepGoogleServicesNetwork : YukiBaseHooker() {
 
     override fun onHook() {
         val controller = runCatching { CONTROLLER_CLASS.toClass().resolve() }.onFailure {
-            YLog.error(msg = "KeepGoogleServicesNetwork -> $CONTROLLER_CLASS not found", e = it)
+            YLog.warn(msg = "KeepGoogleServicesNetwork -> $CONTROLLER_CLASS not found", e = it)
         }.getOrNull() ?: return
 
         //maybeInformListeners(boolean restricted, boolean listChanged, int reason)
@@ -48,12 +48,12 @@ object KeepGoogleServicesNetwork : YukiBaseHooker() {
         val entry = runCatching {
             method { parameters(*types); returnType = Void.TYPE }
         }.getOrElse {
-            YLog.error(msg = "KeepGoogleServicesNetwork -> ($signature) query failed", e = it)
+            YLog.warn(msg = "KeepGoogleServicesNetwork -> ($signature) query failed", e = it)
             emptyList()
         }.filterNot { it.self.isStatic }
 
         if (entry.size != 1) {
-            YLog.error(
+            YLog.warn(
                 msg = "KeepGoogleServicesNetwork -> ($signature) expected 1, found ${entry.size} " +
                         "[${entry.joinToString { it.self.name }}]"
             )

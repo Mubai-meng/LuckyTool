@@ -115,7 +115,7 @@ object LockScreenComponentStyle : YukiBaseHooker() {
                         ).apply {
                             removeIf { it == null }
                             if (isEmpty()) {
-                                YLog.error("Clock Providers is empty!")
+                                YLog.warn("Clock Providers is empty!")
                                 return@before
                             }
                         }
@@ -209,7 +209,7 @@ object LockScreenComponentStyle : YukiBaseHooker() {
                             redHorizontalSingleClock, redHorizontalDualClock
                         ).apply {
                             if (isEmpty()) {
-                                YLog.error("Clock Providers is empty!")
+                                YLog.warn("Clock Providers is empty!")
                                 return@after
                             }
                             forEach {

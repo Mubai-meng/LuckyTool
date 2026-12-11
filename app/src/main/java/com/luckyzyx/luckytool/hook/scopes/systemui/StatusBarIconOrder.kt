@@ -308,7 +308,7 @@ object StatusBarIconOrder : YukiBaseHooker() {
                         )
                         leftOrder = orders.first
                         rightOrder = orders.second
-                        YLog.debug("StatusBarIconOrder: startup apply left=${leftOrder} right=${rightOrder}")
+                        YLog.info("StatusBarIconOrder: startup apply left=${leftOrder} right=${rightOrder}")
                         runCatching { applyZones(refresh = true) }
                             .onFailure { YLog.debug("StatusBarIconOrder: startup apply failed -> $it") }
                     }
@@ -805,7 +805,7 @@ object StatusBarIconOrder : YukiBaseHooker() {
                 superclass()
             }
         if (resolver == null) {
-            YLog.debug("StatusBarIconOrder: refreshStatusBarIconList not found, restart SystemUI to apply")
+            YLog.warn("StatusBarIconOrder: refreshStatusBarIconList not found, restart SystemUI to apply")
             return
         }
         runCatching { resolver.copy().of(controller).invoke<Any?>() }

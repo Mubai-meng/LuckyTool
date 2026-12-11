@@ -42,7 +42,7 @@ class ForceEnableOplusKeyboardBlur(val dexKitBridge: DexKitBridge) : YukiBaseHoo
         // 总闸类里只有两个零参 boolean：b() 汇总全部条件，c() 读主题键，一起拦成 true
         val gateClass = findGateClass()
         if (gateClass == null) {
-            YLog.error("ForceEnableOplusKeyboardBlur -> gate class not found")
+            YLog.warn("ForceEnableOplusKeyboardBlur -> gate class not found")
             return
         }
         gateClass.toClass().resolve().apply {
@@ -93,7 +93,7 @@ class ForceEnableOplusKeyboardBlur(val dexKitBridge: DexKitBridge) : YukiBaseHoo
             }
         }.singleOrNull()
         if (renderMethod == null || viewRootManagerField == null) {
-            YLog.error("ForceEnableOplusKeyboardBlur -> blur render method or ViewRootManager field not found")
+            YLog.warn("ForceEnableOplusKeyboardBlur -> blur render method or ViewRootManager field not found")
             return
         }
 

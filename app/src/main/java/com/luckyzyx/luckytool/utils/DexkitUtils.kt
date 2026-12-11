@@ -42,13 +42,13 @@ object DexkitUtils {
         instance: String, onlyOne: Boolean = true, isDebug: Boolean = false
     ): ClassDataList {
         when {
-            isNullOrEmpty() -> YLog.error("$instance -> findClass isNullOrEmpty")
+            isNullOrEmpty() -> YLog.warn("$instance -> findClass isNullOrEmpty")
             size != 1 && (isDebug || onlyOne) -> {
                 if (isDebug) {
                     YLog.debug(
                         "$instance -> findClass size ($size) | onlyOne: $onlyOne"
                     )
-                } else YLog.error("$instance -> findClass size ($size)")
+                } else YLog.warn("$instance -> findClass size ($size)")
                 if (isDebug) forEachIndexed { index, it ->
                     YLog.debug("$instance -> findClass ($index) | ${it.name}")
                 }
@@ -73,13 +73,13 @@ object DexkitUtils {
         instance: String, onlyOne: Boolean = true, isDebug: Boolean = false
     ): MethodDataList {
         when {
-            isNullOrEmpty() -> YLog.error("$instance -> findMethod isNullOrEmpty")
+            isNullOrEmpty() -> YLog.warn("$instance -> findMethod isNullOrEmpty")
             size != 1 && (isDebug || onlyOne) -> {
                 if (isDebug) {
                     YLog.debug(
                         "$instance -> findMethod size ($size) | onlyOne: $onlyOne"
                     )
-                } else YLog.error("$instance -> findMethod size ($size)")
+                } else YLog.warn("$instance -> findMethod size ($size)")
                 if (isDebug) forEachIndexed { index, it ->
                     YLog.debug(
                         "$instance -> findMethod ($index) | ${it.className} | ${it.methodName}"
@@ -111,13 +111,13 @@ object DexkitUtils {
         instance: String, onlyOne: Boolean = true, isDebug: Boolean = false
     ): FieldDataList {
         when {
-            isNullOrEmpty() -> YLog.error("$instance -> findField isNullOrEmpty")
+            isNullOrEmpty() -> YLog.warn("$instance -> findField isNullOrEmpty")
             size != 1 && (isDebug || onlyOne) -> {
                 if (isDebug) {
                     YLog.debug(
                         "$instance -> findField size ($size) | onlyOne: $onlyOne"
                     )
-                } else YLog.error("$instance -> findField size ($size)")
+                } else YLog.warn("$instance -> findField size ($size)")
                 if (isDebug) forEachIndexed { index, it ->
                     YLog.debug(
                         "$instance -> findField ($index) | ${it.className} | ${it.fieldName} | ${it.typeName}"

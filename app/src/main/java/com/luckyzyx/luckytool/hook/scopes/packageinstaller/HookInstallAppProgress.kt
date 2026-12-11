@@ -64,7 +64,7 @@ class HookInstallAppProgress(val dexKitBridge: DexKitBridge) : YukiBaseHooker() 
         }.checkDataList("handleMessage").singleOrNull()
 
         if (onCreate == null || handleMessage == null) {
-            YLog.error(
+            YLog.warn(
                 "HookInstallAppProgress: hook not applied " +
                     "(onCreate=${onCreate != null}, handleMessage=${handleMessage != null})"
             )

@@ -49,7 +49,7 @@ object DeviceAdapter {
     fun logState() {
         val hit = current
         if (hit != null) {
-            YLog.debug(
+            YLog.info(
                 "DeviceAdapter: matched ${hit.name} (model=${Build.MODEL}, osCode=$oplusOsVersionCode)"
             )
         }

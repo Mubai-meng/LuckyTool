@@ -88,19 +88,33 @@ object StatusBarBatteryC17Adapter : YukiBaseHooker() {
         removePercent: Boolean, userTypeface: Boolean, useBoldFont: Boolean,
         customFontSize: Int, applyToIcon: Boolean
     ) {
-        val entryName = runCatching { resources.getResourceEntryName(id) }.getOrNull()
+        //allViews 会把整棵状态栏子视图都送进来，而 getResourceEntryName 是 native 资源查表，
+        //绑定回调随电量刷新反复执行，按 id 缓存名称。
+        val entryName = entryNames.getOrPut(id) {
+            runCatching { resources.getResourceEntryName(id) }.getOrNull() ?: ""
+        }
         when (entryName) {
             "battery_text" -> if (!applyToIcon) return
             "battery_percentage_view" -> {}
             else -> return
         }
-        if (removePercent) text = textToString().replace("%", "")
+        if (removePercent) {
+            val current = textToString()
+            if (current.contains('%')) text = current.replace("%", "")
+        }
         if (userTypeface) {
-            typeface = if (useBoldFont) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-            setTextSize(
-                TypedValue.COMPLEX_UNIT_DIP,
-                if (customFontSize == 0) 12F else customFontSize.toFloat() * 2
-            )
+            val targetTypeface = if (useBoldFont) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            if (typeface !== targetTypeface) typeface = targetTypeface
+            val target = if (customFontSize == 0) 12F else customFontSize.toFloat() * 2
+            if (textSize != TypedValue.applyDimension(
+                    TypedValue.COMPLEX_UNIT_DIP, target, resources.displayMetrics
+                )
+            ) {
+                setTextSize(TypedValue.COMPLEX_UNIT_DIP, target)
+            }
         }
     }
+
+    /** 视图 id → 资源名：绑定回调反复执行，不能每次都查资源表 */
+    private val entryNames = HashMap<Int, String>()
 }

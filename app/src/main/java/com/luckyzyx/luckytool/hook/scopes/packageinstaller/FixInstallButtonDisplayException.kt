@@ -1,40 +1,50 @@
 package com.luckyzyx.luckytool.hook.scopes.packageinstaller
 
 import com.highcapable.kavaref.KavaRef.Companion.resolve
-import com.highcapable.kavaref.KavaRef.MemberScope
 import com.highcapable.yukihookapi.extension.kavaref.hook
 import com.highcapable.yukihookapi.extension.kavaref.toClass
 import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
 import java.security.SecureRandom
 
 object FixInstallButtonDisplayException : YukiBaseHooker() {
+
+    /** SecureRandom 构造要读熵源做 seeding，每次 new 在热路径上是毫秒级开销 */
+    private val random = SecureRandom()
+
     override fun onHook() {
         //Source ConfusedButton
         "com.android.packageinstaller.oplus.view.ConfusedButton".toClass().resolve().apply {
+            //getText / getAccessibilityViewId 会被无障碍、布局、文本测量反复触发，
+            //成员在这里解析一次，回调里只做实例绑定
+            val setCts = firstMethodOrNull { name = "setCts" }
+            val randomField = firstFieldOrNull { type = SecureRandom::class }
+            if (setCts == null || randomField == null) return@apply
+            fun reset(instance: Any) {
+                setCts.of(instance).invoke(true)
+                randomField.of(instance).set(random)
+            }
             firstMethod { name = "getAccessibilityViewId" }.hook {
-                before { resetConfusedState(instance) }
+                before { reset(instance) }
             }
             firstMethodOrNull { name = "getText" }?.hook {
-                before { resetConfusedState(instance) }
+                before { reset(instance) }
             }
         }
         //Source ConfusedTextView
         "com.android.packageinstaller.oplus.view.ConfusedTextView".toClass().resolve().apply {
+            val setCts = firstMethodOrNull { name = "setCts" }
+            val randomField = firstFieldOrNull { type = SecureRandom::class }
+            if (setCts == null || randomField == null) return@apply
+            fun reset(instance: Any) {
+                setCts.of(instance).invoke(true)
+                randomField.of(instance).set(random)
+            }
             firstMethod { name = "getAccessibilityViewId" }.hook {
-                before { resetConfusedState(instance) }
+                before { reset(instance) }
             }
             firstMethodOrNull { name = "getText" }?.hook {
-                before { resetConfusedState(instance) }
+                before { reset(instance) }
             }
         }
-    }
-
-    /**
-     * 复位视图的 cts 状态：把 cts 置回 true 并换一个全新的随机数，
-     * 避免安装页底部按钮因异常状态而显示不出来。
-     */
-    private fun MemberScope<Any>.resetConfusedState(instance: Any) {
-        firstMethod { name = "setCts" }.of(instance).invoke(true)
-        firstField { type = SecureRandom::class }.of(instance).set(SecureRandom())
     }
 }

@@ -41,6 +41,32 @@ object CustomizeDeviceOTACardBackground : YukiBaseHooker() {
     private var backgroundPath = ""
     private var videoPath = ""
 
+    /** 宿主资源 id 按名字解析一次；getIdentifier 是 native 资源表查表，不能在每次 bind 时重做 */
+    private val idCache = HashMap<String, Int>()
+
+    private fun idOf(context: Context, name: String): Int =
+        idCache.getOrPut(name) { context.resources.getIdentifier(name, "id", context.packageName) }
+
+    /** 隐藏文本时要过滤的子视图名：原来是循环内每次新建 13 元素数组并线性比对 */
+    private val HIDE_IDS = setOf(
+        "logo_view",
+        "linearLayout",
+        "model_name",
+        "model_ai",
+        "model_description",
+        "coloros_logo",
+        "model_number",
+        "img_intent_ota",
+        "update_linear",
+        "lin_center",
+        "device_market_name",
+        "update_text",
+        "update_find",
+    )
+
+    /** 子视图 id → 资源名：getResourceEntryName 是资源表反查，不能在每次 bind 时重做 */
+    private val entryNames = HashMap<Int, String>()
+
     //解码大图很贵，按路径与文件修改时间缓存，避免每次 bind 都在主线程重复解码
     private var cachedBitmapPath = ""
     private var cachedBitmapModifiedTime = 0L
@@ -82,14 +108,8 @@ object CustomizeDeviceOTACardBackground : YukiBaseHooker() {
                             holder.asResolver().firstField { name = "itemView"; superclass() }
                                 .get<View>() ?: return@after
                         if (itemView is RelativeLayout) {
-                            val topId = itemView.resources.getIdentifier(
-                                "about_device_top_bg", "id",
-                                this@CustomizeDeviceOTACardBackground.packageName
-                            )
-                            val maskId = itemView.resources.getIdentifier(
-                                "about_device_top_video_mask", "id",
-                                this@CustomizeDeviceOTACardBackground.packageName
-                            )
+                            val topId = idOf(itemView.context, "about_device_top_bg")
+                            val maskId = idOf(itemView.context, "about_device_top_video_mask")
                             //引用要先记下来再决定要不要画图：没设背景图时下面会提前 return，
                             //但视频播完的收尾还要靠这些引用调官方实现
                             val bgView = itemView.findViewById<ImageView>(topId)
@@ -122,24 +142,10 @@ object CustomizeDeviceOTACardBackground : YukiBaseHooker() {
                             }
 
                             if (hideText) itemView.children.forEach {
-                                val id = safeOfNull { it.resources.getResourceEntryName(it.id) }
-                                    ?: return@forEach
-                                val hidelist = arrayOf(
-                                    "logo_view",
-                                    "linearLayout",
-                                    "model_name",
-                                    "model_ai",
-                                    "model_description",
-                                    "coloros_logo",
-                                    "model_number",
-                                    "img_intent_ota",
-                                    "update_linear",
-                                    "lin_center",
-                                    "device_market_name",
-                                    "update_text",
-                                    "update_find",
-                                )
-                                if (id in hidelist) it.isVisible = false
+                                val id = entryNames.getOrPut(it.id) {
+                                    safeOfNull { it.resources.getResourceEntryName(it.id) } ?: ""
+                                }
+                                if (id in HIDE_IDS) it.isVisible = false
                             }
                         }
                     }
@@ -292,37 +298,24 @@ object CustomizeDeviceOTACardBackground : YukiBaseHooker() {
                 firstMethod { name = "updateOsVersion" }.hook {
                     after {
                         val activity = instance<Activity>()
-                        val viewId = activity.resources.getIdentifier(
-                            "parent_relativeLayout", "id",
-                            this@CustomizeDeviceOTACardBackground.packageName
-                        )
-                        val relativeLayout = activity.findViewById<RelativeLayout>(viewId)
+                        val relativeLayout =
+                            activity.findViewById<RelativeLayout>(
+                                idOf(activity, "parent_relativeLayout")
+                            ) ?: (activity.findViewById<LinearLayout>(idOf(activity, "lin_button"))
+                                ?.parentOrNull<RelativeLayout>())
+                            ?: return@after
 
-                        val bitmap = BitmapFactory.decodeFile(backgroundPath) ?: return@after
+                        //解码走缓存，且在拿到目标容器之后再做，避免容器缺失时白解一张大图
+                        val bitmap = loadBackgroundBitmap(backgroundPath) ?: return@after
                         val drawableFactory = RoundedBitmapDrawableFactory.create(
                             relativeLayout.resources, bitmap
                         )
                         drawableFactory.cornerRadius = 12F.dp
 
-                        if (relativeLayout != null) {
-                            val topId = activity.resources.getIdentifier(
-                                "about_device_top_bg", "id",
-                                this@CustomizeDeviceOTACardBackground.packageName
-                            )
-                            activity.findViewById<View>(topId)?.let {
-                                relativeLayout.removeView(it)
-                            }
-
-                            relativeLayout.background = drawableFactory
-                        } else {
-                            val linId = activity.resources.getIdentifier(
-                                "lin_button", "id",
-                                this@CustomizeDeviceOTACardBackground.packageName
-                            )
-                            (activity.findViewById<LinearLayout>(linId)
-                                ?.parentOrNull<RelativeLayout>())
-                                ?.background = drawableFactory
-                        }
+                        //原来的顶部背景块整块移除，避免压在自定义图上
+                        activity.findViewById<View>(idOf(activity, "about_device_top_bg"))
+                            ?.let { relativeLayout.removeView(it) }
+                        relativeLayout.background = drawableFactory
                     }
                 }
             }

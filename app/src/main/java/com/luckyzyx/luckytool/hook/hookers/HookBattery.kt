@@ -19,11 +19,16 @@ object HookBattery : YukiBaseHooker() {
     override fun onHook() {
         loadHooker(HookGlobalFeatureConfig)
 
-        if (SDK < A13) try {
-            DexkitUtils.create(appInfo.sourceDir).close()
-        } catch (_: UnsatisfiedLinkError) {
-            return
+        //DexKit 要 mmap 并索引整个 dex，是电池进程每次启动的固定开销；
+        //所有需要它的开关都关着时直接跳过，不再无条件建一次 bridge
+        val needDexKit = preferences(ModulePrefs).let {
+            it.getBoolean("remove_high_performance_mode_notifications", false) ||
+                it.getBoolean("remove_app_high_battery_consumption_warning", false) ||
+                it.getBoolean("unlock_startup_limit", false) ||
+                it.getBoolean("remove_battery_temperature_control", false) ||
+                it.getBoolean("remove_battery_restrict_plugin", false)
         }
+        if (!needDexKit) return
 
         DexkitUtils.create(appInfo.sourceDir) { dexKitBridge ->
             loadHooker(HookGlobalFeatureProvider(dexKitBridge))

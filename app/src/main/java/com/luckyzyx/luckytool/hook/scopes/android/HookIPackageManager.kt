@@ -11,9 +11,7 @@ import com.highcapable.yukihookapi.hook.core.YukiHookCreator
 import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
 import com.highcapable.yukihookapi.hook.log.YLog
 import com.luckyzyx.luckytool.data.AppIntentInfo
-import com.luckyzyx.luckytool.enums.IntentType
 import com.luckyzyx.luckytool.utils.IntentPrefs
-import com.luckyzyx.luckytool.utils.IntentUtils.Companion.getIntentFilter
 import com.luckyzyx.luckytool.utils.getOSVersionCode
 import com.luckyzyx.luckytool.utils.safeOfNull
 import kotlinx.serialization.json.Json
@@ -25,10 +23,12 @@ class HookIPackageManager : YukiBaseHooker() {
 
     var isEnable = preferences(IntentPrefs).getBoolean("custom_config_app_intent_list", false)
 
-    val types = arrayOf(
-        IntentType.SINGLE_SHARE, IntentType.MULTI_SHARE, IntentType.PROCESS_TEXT,
-        IntentType.CONTENT, IntentType.FILE,
-        IntentType.HTTP_LINK, IntentType.HTTPS_LINK
+    /** 模块可隐藏的 action：与 IntentUtils.getIntentFilter 覆盖的类型一一对应 */
+    private val SUPPORTED_ACTIONS = setOf(
+        Intent.ACTION_SEND,
+        Intent.ACTION_SEND_MULTIPLE,
+        Intent.ACTION_PROCESS_TEXT,
+        Intent.ACTION_VIEW,
     )
 
     override fun onHook() {
@@ -53,7 +53,26 @@ class HookIPackageManager : YukiBaseHooker() {
                 allIntent.add(info)
             }
         }
+        rebuildIndex()
         YLog.debug("init app intent configs success -> ${allEnabledApps.size}")
+    }
+
+    /**
+     * `action` → 被隐藏的 `包名/Activity` 集合。
+     *
+     * `queryIntentActivities` 是全系统分享/打开链路的必经点，每次调用都跑 7 种类型的全量 filter
+     * 再加双重遍历，代价随配置条数线性增长；改成按 action 预建索引后查询退化为一次哈希查找。
+     * 只收录模块支持的四个 action，自定义 action 不参与隐藏（与按类型 filter 的口径一致）。
+     */
+    private val hiddenByAction = HashMap<String, MutableSet<String>>()
+
+    private fun rebuildIndex() {
+        hiddenByAction.clear()
+        allIntent.forEach { info ->
+            if (info.action !in SUPPORTED_ACTIONS) return@forEach
+            hiddenByAction.getOrPut(info.action) { HashSet() }
+                .add(info.packName + "/" + info.activity)
+        }
     }
 
     private fun initDataChannel() {
@@ -71,6 +90,7 @@ class HookIPackageManager : YukiBaseHooker() {
                     ?: return@forEachIndexed
                 allIntent.add(info)
             }
+            rebuildIndex()
             YLog.debug("update $its configs -> ${old.size} | ${new.size}")
         }
         dataChannel.wait<Pair<String, Boolean>>("custom_config_app_intent_list_update_apps") {
@@ -91,16 +111,10 @@ class HookIPackageManager : YukiBaseHooker() {
 
             val res = result<ParceledListSlice<ResolveInfo>>() ?: return@after
             val list = res.list ?: return@after
-            types.forEachIndexed { _, intentType ->
-                val filte = getIntentFilter(intentType)
-                val intents = allIntent.filter(filte)
-                list.removeIf {
-                    val packName = it.activityInfo.packageName
-                    val activity = it.activityInfo.name
-                    intents.find { info ->
-                        info.action == action && info.packName == packName && info.activity == activity
-                    } != null
-                }
+            val hidden = hiddenByAction[action] ?: return@after
+            list.removeIf { info ->
+                val activityInfo = info.activityInfo
+                (activityInfo.packageName + "/" + activityInfo.name) in hidden
             }
         }
     }

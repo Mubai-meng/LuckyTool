@@ -25,6 +25,8 @@ import java.io.File
 @SuppressLint("ViewConstructor")
 internal class ApkDetailsView(context: Context, private val moduleResources: Resources) :
     LinearLayout(context) {
+    /** 上一次 bind 的参数快照：相同参数直接跳过重建 */
+    private var lastBindKey: String? = null
     private val dark =
         resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
     private val primary =
@@ -47,6 +49,13 @@ internal class ApkDetailsView(context: Context, private val moduleResources: Res
         incoming: PackageInfo?,
         current: PackageInfo?
     ) {
+        //同一组参数重复 bind 时没必要整套重建：宿主在一次安装流程里会多次触发渲染，
+        //removeAllViews 后重新 new 十几个 TextView 是纯浪费
+        val bindKey = "$pkg|$versionName|$versionCode|$path|${incoming?.longVersionCode}|" +
+            "${current?.longVersionCode}|${current?.versionName}"
+        if (bindKey == lastBindKey && childCount > 0) return
+        lastBindKey = bindKey
+
         removeAllViews()
         val unknown = moduleResources.getString(R.string.apk_details_unknown)
         val newVersion = versionName.ifBlank { unknown }

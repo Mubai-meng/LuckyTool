@@ -51,6 +51,13 @@ object StatusBarBatteryInfoNotify : YukiBaseHooker() {
     private var isCharging: Boolean = false
     private var isWireless: Boolean = false
 
+    /** 包装类构造里要 VariousClass.load 做类查找，不能每次重建通知都 new 一个 */
+    private val batteryControllerUtils by lazy { BatteryControllerUtils(hostClassLoader) }
+    private val chargerUtils by lazy { IChargerUtils(hostClassLoader) }
+
+    /** getOSVersionCode 内部是反射取值，算一次就够 */
+    private val oplusOsCode by lazy { getOSVersionCode }
+
     //oplus battery
     private var chargerVoltage: Int = 0
     private var chargerTechnology: Int = 0
@@ -84,6 +91,14 @@ object StatusBarBatteryInfoNotify : YukiBaseHooker() {
     private const val CHANNEL_NAME = "LuckyTool"
 
     private var notifyPoster: NotificationPoster? = null
+
+    /** 复用的 RemoteViews：布局结构不变，每次只改文本 */
+    private var cachedRemoteViews: RemoteViews? = null
+
+    /** 电池图标只有 8 档，按资源 id 缓存 IconCompat */
+    private val iconCache = HashMap<Int, IconCompat>(8)
+
+    private var lastFontSize: Int = Int.MIN_VALUE
     private val channel = NotificationChannel(
         channelId = CHANNEL_ID, importance = NotificationImportance.DEFAULT
     ) {
@@ -141,19 +156,29 @@ object StatusBarBatteryInfoNotify : YukiBaseHooker() {
         }
 
         registerAppLifecycle {
-            //BatteryService
+            //BatteryService：放电时电量/温度微变都会触发，值没变就不重建通知
             registerReceiver(Intent.ACTION_BATTERY_CHANGED) { context: Context, _: Intent ->
                 initInfo()
+                if (!consumeChanged()) return@registerReceiver
                 initSend(context)
             }
             //OplusBatteryService
             registerReceiver("android.intent.action.ADDITIONAL_BATTERY_CHANGED") { context: Context, intent: Intent ->
-                chargerTechnology = intent.getIntExtra("chargertechnology", 0)
-                chargeWattage = intent.getIntExtra("chargewattage", 0)
-                ppsMode = intent.getIntExtra("pps_chg_mode", 0)
-                chargerWattageCpa = intent.getIntExtra("cpa_charge_wattage", 0)
+                val newTechnology = intent.getIntExtra("chargertechnology", 0)
+                val newWattage = intent.getIntExtra("chargewattage", 0)
+                val newPpsMode = intent.getIntExtra("pps_chg_mode", 0)
+                val newWattageCpa = intent.getIntExtra("cpa_charge_wattage", 0)
+                //这两个广播在充电时数秒一次，值没变就不重建通知（重建会触发 SystemUI 侧 inflate）
+                val changed = newTechnology != chargerTechnology || newWattage != chargeWattage ||
+                    newPpsMode != ppsMode || newWattageCpa != chargerWattageCpa
+                chargerTechnology = newTechnology
+                chargeWattage = newWattage
+                ppsMode = newPpsMode
+                chargerWattageCpa = newWattageCpa
+                if (!changed) return@registerReceiver
 
                 initInfo()
+                if (!consumeChanged()) return@registerReceiver
                 initSend(context)
             }
         }
@@ -242,8 +267,8 @@ object StatusBarBatteryInfoNotify : YukiBaseHooker() {
         showVolMode: String
     ) {
         //com.oplusos.systemui.keyguard.charginganim.ChargingTypeConstants C14.1-
-        val technology = BatteryControllerUtils(hostClassLoader!!).let {
-            if (getOSVersionCode >= 34) it.getTechnologyName(
+        val technology = batteryControllerUtils.let {
+            if (oplusOsCode >= 34) it.getTechnologyName(
                 chargerTechnology, usbFastChgType, ppsMode, isWireless
             )
             else it.getTechnologyNameOld(chargerTechnology, ppsMode, isWireless)
@@ -364,19 +389,31 @@ object StatusBarBatteryInfoNotify : YukiBaseHooker() {
             else "${updateTimeStr}: " + formatDate("HH:mm:ss")
         } else ""
 
-        val remoteViews =
-            RemoteViews(BuildConfig.APPLICATION_ID, R.layout.layout_battery_notify_view)
         val info = formatStringInfoLine(batteryInfo, chargeInfo, updateTime)
+
+        //RemoteViews 按实例复用：每次新建都会重新解析 layout 资源，并让 SystemUI 侧重新
+        //inflate 布局，而布局结构本身从不变化，只有文本与字号在变。
+        val remoteViews = cachedRemoteViews
+            ?: RemoteViews(BuildConfig.APPLICATION_ID, R.layout.layout_battery_notify_view)
+                .also { cachedRemoteViews = it }
         remoteViews.setTextViewText(R.id.battery_notify_tv, info)
-        remoteViews.setTextViewTextSize(
-            R.id.battery_notify_tv, TypedValue.COMPLEX_UNIT_SP, fontSize.toFloat()
-        )
-        val notify = Notification(context = context, channel = channel) {
-            smallIcon(
-                IconCompat.createWithResource(
-                    module.resources, BuildConfig.APPLICATION_ID, batteryIcon
-                )
+        if (fontSize != lastFontSize) {
+            lastFontSize = fontSize
+            remoteViews.setTextViewTextSize(
+                R.id.battery_notify_tv, TypedValue.COMPLEX_UNIT_SP, fontSize.toFloat()
             )
+        }
+
+        //图标按资源 id 缓存 IconCompat：IconCompat.createWithResource 每次都要做包名校验与资源解析
+        val icon = iconCache.getOrPut(batteryIcon) {
+            IconCompat.createWithResource(
+                module.resources, BuildConfig.APPLICATION_ID, batteryIcon
+            )
+        }
+        //Notification 包装器本身很轻（只包一个 builder），真正贵的是 RemoteViews 与 post 后的 inflate，
+        //所以复用 RemoteViews、同 NOTIFY_ID 重投递即可原地更新
+        val notify = Notification(context = context, channel = channel) {
+            smallIcon(icon)
             contentTitle = "BatteryInfo"
             contentText = info
             customContentView = remoteViews
@@ -387,9 +424,26 @@ object StatusBarBatteryInfoNotify : YukiBaseHooker() {
         notifyPoster = notify.asPoster().post(NOTIFY_ID)
     }
 
+    /**
+     * 参与展示的字段快照比对：全部未变时跳过通知重建。
+     *
+     * 广播本身很便宜，贵的是后面的跨进程 queryChargeInfo + RemoteViews/Notification 新建 + post。
+     * showUpdateTime 开启时需要刷新时间戳，这种情况下不短路。
+     */
+    private fun consumeChanged(): Boolean {
+        if (showUpdateTime) return true
+        val key = "$statusValue|$level|$level_sub|$temperature|$voltage|$voltage2" +
+            "|$electricCurrent|$plugged|$usbFastChgType|$chargerTechnology|$chargeWattage"
+        if (key == lastInfoKey) return false
+        lastInfoKey = key
+        return true
+    }
+
+    private var lastInfoKey: String? = null
+
     private fun getChargeInfo(): Properties {
         return try {
-            val queryChargeInfo = IChargerUtils(hostClassLoader!!).let {
+            val queryChargeInfo = chargerUtils.let {
                 if (oplusCharger == null) oplusCharger = it.getInstance()
                 it.queryChargeInfo(oplusCharger)
             } ?: ""

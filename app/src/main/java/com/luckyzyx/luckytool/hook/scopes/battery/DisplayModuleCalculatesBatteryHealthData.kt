@@ -1,6 +1,7 @@
 package com.luckyzyx.luckytool.hook.scopes.battery
 
 import android.annotation.SuppressLint
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -16,6 +17,12 @@ import com.luckyzyx.luckytool.utils.filterNumber
 import com.luckyzyx.luckytool.utils.safeOf
 
 object DisplayModuleCalculatesBatteryHealthData : YukiBaseHooker() {
+
+    /** 电池健康度读取结果的缓存时长 */
+    private const val HEALTH_TTL_MS = 60_000L
+
+    private var cachedHealth = -1
+    private var healthCachedAt = 0L
     @SuppressLint("SetTextI18n", "DiscouragedApi")
     override fun onHook() {
         val customCalcData =
@@ -41,7 +48,14 @@ object DisplayModuleCalculatesBatteryHealthData : YukiBaseHooker() {
                         dataView.text = "${customCalcData.filterNumber}%"
                     }
                     if (showCalcData) {
-                        val health = context.calcLocalHealth(true)
+                        //健康度变化极慢，但读 sysfs + 解析 PowerProfile 不便宜，
+                        //按时间窗缓存；isDebug 传默认值，避免 release 包也被强制打日志
+                        val now = SystemClock.elapsedRealtime()
+                        if (now - healthCachedAt > HEALTH_TTL_MS) {
+                            cachedHealth = context.calcLocalHealth()
+                            healthCachedAt = now
+                        }
+                        val health = cachedHealth
                         val tips = safeOf(" Calc") {
                             module.resources.getString(R.string.display_module_calculates_battery_health_data_tips)
                         }

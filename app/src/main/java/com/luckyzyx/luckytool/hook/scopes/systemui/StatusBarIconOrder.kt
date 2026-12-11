@@ -329,7 +329,8 @@ object StatusBarIconOrder : YukiBaseHooker() {
             ensureGroups()
             reconcile()
             if (refresh) refreshIcons()
-            // 布局跑完再打结构日志：这时 statusIcons 的宽度才是真实值
+            // 布局跑完再打结构日志：这时 statusIcons 的宽度才是真实值。
+            // 只有真的要看结构时才拼字符串，release 下 LogUtils 不发就不会执行到这里
             statusIconsView?.post { dumpStructure("applied(refresh=$refresh)") }
         }.onFailure { YLog.debug("StatusBarIconOrder: applyZones failed -> $it") }
     }
@@ -735,9 +736,13 @@ object StatusBarIconOrder : YukiBaseHooker() {
         }.onFailure { YLog.debug("StatusBarIconOrder: dumpStructure failed -> $it") }
     }
 
-    /** 宿主资源 id 只能按名字取（模块里没有 com.android.systemui 的 R） */
+    /** 宿主资源 id 只能按名字取（模块里没有 com.android.systemui 的 R）；getIdentifier 是 native 查表，按名字缓存 */
     private fun idOf(view: View, name: String): Int =
-        view.resources.getIdentifier(name, "id", view.context.packageName)
+        idCache.getOrPut(name) {
+            view.resources.getIdentifier(name, "id", view.context.packageName)
+        }
+
+    private val idCache = HashMap<String, Int>(8)
 
     /**
      * 图标 view 自报槽位名（`StatusIconDisplayable.getSlot()`）。

@@ -32,6 +32,7 @@ import android.os.UserManager
 import android.util.Pair
 import android.util.SizeF
 import android.util.TypedValue
+import android.util.LruCache
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -47,6 +48,7 @@ import dalvik.system.BaseDexClassLoader
 import java.io.File
 import java.io.FileOutputStream
 import java.lang.reflect.Constructor
+import java.lang.reflect.Method
 import java.lang.reflect.Proxy
 import java.util.Collections
 import java.util.WeakHashMap
@@ -78,9 +80,16 @@ object LockScreenThirdPartyWidgets : YukiBaseHooker() {
     private const val SIZE_1X1 = 10
     private const val SIZE_2X1 = 5
 
+    /** 卡片预览位图缓存上限（字节）：超过后按最近最少使用淘汰并回收 */
+    private const val PREVIEW_CACHE_MAX_BYTES = 8 * 1024 * 1024
+
     private val mainHandler = Handler(Looper.getMainLooper())
     private val hookedClassLoaders = Collections.synchronizedSet(Collections.newSetFromMap(WeakHashMap<ClassLoader, Boolean>()))
     private val managedHostViews = Collections.synchronizedSet(Collections.newSetFromMap(WeakHashMap<AppWidgetHostView, Boolean>()))
+
+    /** 已压平过圆角与背景的 hostView：弱引用集合，控件销毁后自动移除 */
+    private val flattenedHostViews =
+        Collections.synchronizedSet(Collections.newSetFromMap(WeakHashMap<AppWidgetHostView, Boolean>()))
     private var suppressDoubleClickSleep = false
 
     @Volatile
@@ -111,7 +120,24 @@ object LockScreenThirdPartyWidgets : YukiBaseHooker() {
     private val providerInfoCache = ConcurrentHashMap<ComponentName, AppWidgetProviderInfo>()
     private val iconCache = ConcurrentHashMap<String, Drawable>()
     private val iconUriCache = ConcurrentHashMap<String, String>()
-    private val previewCache = ConcurrentHashMap<String, Bitmap>()
+
+    /**
+     * 卡片预览位图：单张可达 600x400 ARGB_8888（≈960KB），SystemUI 进程长期存活，
+     * 必须按字节数封顶并在淘汰时回收，否则装的应用越多、预览过的卡片越多，内存只涨不降。
+     */
+    private val previewCache = object : LruCache<String, Bitmap>(PREVIEW_CACHE_MAX_BYTES) {
+        override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
+
+        override fun entryRemoved(
+            evicted: Boolean,
+            key: String,
+            oldValue: Bitmap,
+            newValue: Bitmap?,
+        ) {
+            if (evicted && oldValue !== newValue) oldValue.recycle()
+        }
+    }
+
     private val failedPreviewKeys = ConcurrentHashMap.newKeySet<String>()
     private val previewStaggerCounter = AtomicInteger(0)
     private val previewExecutor = Executors.newFixedThreadPool(2)
@@ -351,26 +377,60 @@ object LockScreenThirdPartyWidgets : YukiBaseHooker() {
             return cached
         }
 
-        val cardConfigClass = Class.forName("pantanal.app.bean.CardConfigInfo", false, cl)
-        val defaultCtor = findDefaultCardConfigCtor(cardConfigClass) ?: return emptyList()
+        //
+        //这个函数在 hook 的 before 里被调用（主线程）。重建要 Class.forName + 十几次 getMethod
+        //+ 逐包 getApplicationInfo + 写 PNG 图标，过期那一帧会全部压在主线程。
+        //所以改成：有旧结果就先返回旧的，重建丢到后台，完成后主线程下一次调用自然拿到新结果。
+        if (cached != null && cachedCatalogCl === cl) {
+            scheduleCatalogRebuild(cl, ctx)
+            return cached
+        }
 
-        val setType = cardConfigClass.getMethod("setType", Int::class.javaPrimitiveType)
-        val setSize = cardConfigClass.getMethod("setSize", Int::class.javaPrimitiveType)
-        val setGroupTitle = cardConfigClass.getMethod("setGroupTitle", String::class.java)
-        val setGroupIcon = cardConfigClass.getMethod("setGroupIcon", String::class.java)
-        val setName = cardConfigClass.getMethod("setName", String::class.java)
-        val setPackageName = cardConfigClass.getMethod("setPackageName", String::class.java)
-        val setComponentName = cardConfigClass.getMethod("setComponentName", String::class.java)
-        val setInstantCardUrl = cardConfigClass.getMethod("setInstantCardUrl", String::class.java)
-        val setMaterialPreview = cardConfigClass.getMethod("setMaterialPreview", String::class.java)
-        val setReservedFlag = cardConfigClass.getMethod("setReservedFlag", Int::class.javaPrimitiveType)
-        val setShowWhenLocked = cardConfigClass.getMethod("setShowWhenLocked", Boolean::class.javaPrimitiveType)
-        val setGroupId = cardConfigClass.getMethod("setGroupId", Int::class.javaPrimitiveType)
+        val built = buildCatalogNow(cl, ctx) ?: return emptyList()
+        cachedCatalog = built
+        cachedCatalogCl = cl
+        cachedCatalogTimeMs = SystemClock.elapsedRealtime()
+        return built
+    }
+
+    /** 后台重建标记：同一时刻只排一次，避免主线程每帧重复投递 */
+    @Volatile
+    private var catalogRebuilding = false
+
+    private fun scheduleCatalogRebuild(cl: ClassLoader, ctx: Context) {
+        if (catalogRebuilding) return
+        catalogRebuilding = true
+        runCatching {
+            previewExecutor.execute {
+                try {
+                    val rebuilt = buildCatalogNow(cl, ctx) ?: return@execute
+                    cachedCatalog = rebuilt
+                    cachedCatalogCl = cl
+                    cachedCatalogTimeMs = SystemClock.elapsedRealtime()
+                } finally {
+                    catalogRebuilding = false
+                }
+            }
+        }.onFailure {
+            catalogRebuilding = false
+            YLog.warn("$TAG: 排期目录重建失败: ${it.message}")
+        }
+    }
+
+    /** 真正的重建主体；反射 Method 按 CardConfigInfo 的类缓存，不每次 getMethod */
+    private fun buildCatalogNow(cl: ClassLoader, ctx: Context): List<Any>? {
+        val cardConfigClass = runCatching {
+            Class.forName("pantanal.app.bean.CardConfigInfo", false, cl)
+        }.getOrNull() ?: return null
+        val setters = cardConfigSetters(cardConfigClass) ?: return null
+        val defaultCtor = setters.ctor
 
         val pm = ctx.packageManager
         val allProviders = AppWidgetManager.getInstance(ctx).installedProviders
-        providerInfoCache.clear()
-        for (p in allProviders) providerInfoCache[p.provider] = p
+        //先算好再整体替换：后台重建时主线程会并发读这个缓存，中途 clear 会短暂查不到 provider
+        val freshProviders = HashMap<ComponentName, AppWidgetProviderInfo>(allProviders.size)
+        for (p in allProviders) freshProviders[p.provider] = p
+        providerInfoCache.putAll(freshProviders)
 
         val filtered = allProviders.filter { info ->
             val pkg = info.provider.packageName
@@ -417,24 +477,67 @@ object LockScreenThirdPartyWidgets : YukiBaseHooker() {
             if (!seenTypes.add(typeId)) continue
 
             val cfg = newDefaultCardConfig(defaultCtor)
-            setType.invoke(cfg, typeId)
-            setGroupId.invoke(cfg, groupId)
-            setSize.invoke(cfg, sizeCode)
-            setGroupTitle.invoke(cfg, appLabel)
-            setGroupIcon.invoke(cfg, groupIconUri)
-            setName.invoke(cfg, widgetLabel)
-            setPackageName.invoke(cfg, pkg)
-            setComponentName.invoke(cfg, info.provider.className)
-            setInstantCardUrl.invoke(cfg, url)
-            setMaterialPreview.invoke(cfg, groupIconUri)
-            setReservedFlag.invoke(cfg, 0)
-            setShowWhenLocked.invoke(cfg, true)
+            setters.setType.invoke(cfg, typeId)
+            setters.setGroupId.invoke(cfg, groupId)
+            setters.setSize.invoke(cfg, sizeCode)
+            setters.setGroupTitle.invoke(cfg, appLabel)
+            setters.setGroupIcon.invoke(cfg, groupIconUri)
+            setters.setName.invoke(cfg, widgetLabel)
+            setters.setPackageName.invoke(cfg, pkg)
+            setters.setComponentName.invoke(cfg, info.provider.className)
+            setters.setInstantCardUrl.invoke(cfg, url)
+            setters.setMaterialPreview.invoke(cfg, groupIconUri)
+            setters.setReservedFlag.invoke(cfg, 0)
+            setters.setShowWhenLocked.invoke(cfg, true)
             out.add(cfg)
         }
-        cachedCatalog = out
-        cachedCatalogCl = cl
-        cachedCatalogTimeMs = now
         return out
+    }
+
+    /** CardConfigInfo 的构造器与 setter；按类缓存，重建时不再重复 getMethod */
+    private class CardConfigSetters(
+        val ctor: Constructor<*>,
+        val setType: Method,
+        val setSize: Method,
+        val setGroupTitle: Method,
+        val setGroupIcon: Method,
+        val setName: Method,
+        val setPackageName: Method,
+        val setComponentName: Method,
+        val setInstantCardUrl: Method,
+        val setMaterialPreview: Method,
+        val setReservedFlag: Method,
+        val setShowWhenLocked: Method,
+        val setGroupId: Method,
+    )
+
+    private val cardConfigSettersCache = ConcurrentHashMap<Class<*>, CardConfigSetters>()
+
+    /** 取（必要时构建）CardConfigInfo 的构造器与 setter 集合 */
+    private fun cardConfigSetters(cardConfigClass: Class<*>): CardConfigSetters? {
+        cardConfigSettersCache[cardConfigClass]?.let { return it }
+        return runCatching {
+            val ctor = findDefaultCardConfigCtor(cardConfigClass) ?: return null
+            val built = CardConfigSetters(
+                ctor = ctor,
+                setType = cardConfigClass.getMethod("setType", Int::class.javaPrimitiveType),
+                setSize = cardConfigClass.getMethod("setSize", Int::class.javaPrimitiveType),
+                setGroupTitle = cardConfigClass.getMethod("setGroupTitle", String::class.java),
+                setGroupIcon = cardConfigClass.getMethod("setGroupIcon", String::class.java),
+                setName = cardConfigClass.getMethod("setName", String::class.java),
+                setPackageName = cardConfigClass.getMethod("setPackageName", String::class.java),
+                setComponentName = cardConfigClass.getMethod("setComponentName", String::class.java),
+                setInstantCardUrl = cardConfigClass.getMethod("setInstantCardUrl", String::class.java),
+                setMaterialPreview = cardConfigClass.getMethod("setMaterialPreview", String::class.java),
+                setReservedFlag = cardConfigClass.getMethod("setReservedFlag", Int::class.javaPrimitiveType),
+                setShowWhenLocked = cardConfigClass.getMethod("setShowWhenLocked", Boolean::class.javaPrimitiveType),
+                setGroupId = cardConfigClass.getMethod("setGroupId", Int::class.javaPrimitiveType),
+            )
+            cardConfigSettersCache[cardConfigClass] = built
+            built
+        }.onFailure {
+            YLog.warn("$TAG: 解析 CardConfigInfo setter 失败: ${it.message}")
+        }.getOrNull()
     }
 
     private fun createNativeCellView(
@@ -559,6 +662,9 @@ object LockScreenThirdPartyWidgets : YukiBaseHooker() {
     }
 
     private fun flattenWidgetCorners(hostView: AppWidgetHostView) {
+        //updateAppWidget 在时钟类 widget 上可能每分钟甚至更频繁，每次全子树遍历 + 资源查表代价不小。
+        //同一个 hostView 只需压平一次，内容更新不会重建视图树结构。
+        if (!flattenedHostViews.add(hostView)) return
         runCatching {
             hostView.setPadding(0, 0, 0, 0)
             if (hostView.childCount == 0) return
@@ -688,8 +794,14 @@ object LockScreenThirdPartyWidgets : YukiBaseHooker() {
     private fun sampleGlanceBackground(d: Drawable): kotlin.Pair<Int, Boolean>? {
         return runCatching {
             val size = 32
-            val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-            val canvas = Canvas(bmp)
+            //采样只用 5 个像素点，没必要每次都分配一张新位图；复用同一张画布即可
+            val bmp = sampleBitmap ?: Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+                .also {
+                    sampleBitmap = it
+                    sampleCanvas = Canvas(it)
+                }
+            val canvas = sampleCanvas ?: return null
+            canvas.drawColor(Color.TRANSPARENT, android.graphics.PorterDuff.Mode.CLEAR)
             val oldBounds = d.copyBounds()
             d.setBounds(0, 0, size, size)
             d.draw(canvas)
@@ -699,7 +811,6 @@ object LockScreenThirdPartyWidgets : YukiBaseHooker() {
             val q2 = bmp.getPixel(22, 10)
             val q3 = bmp.getPixel(10, 22)
             val q4 = bmp.getPixel(22, 22)
-            bmp.recycle()
             if (Color.alpha(q1) > 200 && q1 == q2 && q1 == q3 && q1 == q4) {
                 q1 to (center == q1)
             } else {
@@ -707,6 +818,10 @@ object LockScreenThirdPartyWidgets : YukiBaseHooker() {
             }
         }.getOrNull()
     }
+
+    /** 采样背景色用的复用画布：只在主线程使用 */
+    private var sampleBitmap: Bitmap? = null
+    private var sampleCanvas: Canvas? = null
 
     private fun createInteractionHandlerProxy(): Any? {
         return runCatching {
@@ -971,7 +1086,7 @@ object LockScreenThirdPartyWidgets : YukiBaseHooker() {
             scaleType = ImageView.ScaleType.FIT_CENTER
         }
 
-        val cached = previewCache[cacheKey]
+        val cached = previewCache.get(cacheKey)
         if (cached != null && !cached.isRecycled) {
             if (info.previewLayout != 0) container.background = null
             imageView.setImageBitmap(cached)
@@ -1002,7 +1117,7 @@ object LockScreenThirdPartyWidgets : YukiBaseHooker() {
                         runCatching { ctx.createPackageContext(pkg, 0).resources }
                         mainHandler.postDelayed({
                             if (!container.isAttachedToWindow) return@postDelayed
-                            val existing = previewCache[cacheKey]
+                            val existing = previewCache.get(cacheKey)
                             if (existing != null && !existing.isRecycled) {
                                 container.background = null
                                 imageView.layoutParams = FrameLayout.LayoutParams(
@@ -1042,7 +1157,7 @@ object LockScreenThirdPartyWidgets : YukiBaseHooker() {
                                 out
                             }.getOrNull()
                             if (bmp != null) {
-                                previewCache[cacheKey] = bmp
+                                previewCache.put(cacheKey, bmp)
                                 container.background = null
                                 imageView.layoutParams = FrameLayout.LayoutParams(
                                     ViewGroup.LayoutParams.MATCH_PARENT,
@@ -1077,7 +1192,7 @@ object LockScreenThirdPartyWidgets : YukiBaseHooker() {
                             out
                         }.getOrNull()
                         if (bmp != null) {
-                            previewCache[cacheKey] = bmp
+                            previewCache.put(cacheKey, bmp)
                             mainHandler.post {
                                 imageView.layoutParams = FrameLayout.LayoutParams(
                                     ViewGroup.LayoutParams.MATCH_PARENT,

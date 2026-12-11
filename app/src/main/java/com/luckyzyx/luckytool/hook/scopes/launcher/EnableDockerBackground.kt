@@ -10,6 +10,7 @@ import com.highcapable.yukihookapi.extension.kavaref.toClassOrNull
 import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
 import com.highcapable.yukihookapi.hook.log.YLog
 import com.luckyzyx.luckytool.utils.ModulePrefs
+import java.util.WeakHashMap
 
 object EnableDockerBackground : YukiBaseHooker() {
 
@@ -62,19 +63,39 @@ object EnableDockerBackground : YukiBaseHooker() {
             }
         }.onFailure { YLog.warn("dock 背景：接管刷新入口失败 $it") }
 
-        // 官方入口对直板机不可达，onDraw 检测到还没有背景时调官方方法补建
+        // 官方入口对直板机不可达，onDraw 检测到还没有背景时调官方方法补建。
+        // onDraw 是逐帧路径：反射读字段、清背景都会在滑动/翻页时每帧跑一遍，
+        // 所以这里先用一个逐实例状态拦住重复动作，只在「无背景」与「背景已建」之间切换时碰反射。
         hotseat.firstMethod { name = "onDraw"; parameterCount = 1 }.hook {
             before {
+                val state = hotseatStates[instance] ?: HOTSEAT_UNKNOWN
+                if (state == HOTSEAT_HAS_BACKGROUND) {
+                    // 已有背景：只用一个字段读确认它还在（宿主可能自己清过），不在就重新补建
+                    if (drawableOf(instance) != null) return@before
+                    hotseatStates[instance] = HOTSEAT_NO_BACKGROUND
+                }
+                // 无背景或首次遇到：读一次子视图数量，空 dock 直接清场，不建背景
                 val container = containerOf(instance) ?: return@before
                 if (container.childCount == 0) {
-                    if (drawableOf(instance) != null) clear(instance)
+                    if (drawableOf(instance) != null) {
+                        clear(instance)
+                    }
+                    hotseatStates[instance] = HOTSEAT_NO_BACKGROUND
                     return@before
                 }
-                if (drawableOf(instance) == null) {
-                    runCatching { setBackground.copy().of(instance).invoke() }
-                        .onFailure { YLog.error("生成 dock 背景失败", it) }
-                }
+                val built = runCatching {
+                    setBackground.copy().of(instance).invoke()
+                    true
+                }.onFailure { YLog.error("生成 dock 背景失败", it) }.getOrDefault(false)
+                if (built) hotseatStates[instance] = HOTSEAT_HAS_BACKGROUND
             }
         }
     }
+
+    private const val HOTSEAT_UNKNOWN = 0
+    private const val HOTSEAT_NO_BACKGROUND = 1
+    private const val HOTSEAT_HAS_BACKGROUND = 2
+
+    /** 热座实例 → 背景状态：避免 onDraw 每帧反射读字段；键弱引用，热座销毁后自动失效 */
+    private val hotseatStates = WeakHashMap<Any, Int>()
 }

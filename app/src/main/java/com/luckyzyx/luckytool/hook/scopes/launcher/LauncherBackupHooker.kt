@@ -382,7 +382,8 @@ object LauncherBackupHooker : YukiBaseHooker() {
             val loaded = isModelLoaded()
             if (!loaded && modelLoadTries < MODEL_LOAD_MAX_TRIES) {
                 modelLoadTries++
-                mainHandler.postDelayed(this, MODEL_LOAD_POLL_MS)
+                //指数退避：刚启动的几轮很快，之后拉开，避免 60 秒内每 2 秒反射一次
+                mainHandler.postDelayed(this, pollDelayMs(modelLoadTries))
                 return
             }
             if (!loaded) LogUtils.d(
@@ -395,6 +396,12 @@ object LauncherBackupHooker : YukiBaseHooker() {
         }
     }
 
+    /** 第 n 轮轮询的间隔：2s → 4s → 8s → …，封顶 30s */
+    private fun pollDelayMs(tryIndex: Int): Long {
+        val shift = (tryIndex - 1).coerceIn(0, 4)
+        return (MODEL_LOAD_POLL_MS shl shift).coerceAtMost(MODEL_LOAD_POLL_MAX_MS)
+    }
+
     /** 固定间隔自我重排：每轮先判闸门再排下一轮（进程被杀排期自然消失，onHook 会重装） */
     private val selfCheckTick = object : Runnable {
         override fun run() {
@@ -403,9 +410,13 @@ object LauncherBackupHooker : YukiBaseHooker() {
         }
     }
 
-    /** 排下一轮自查：先撤掉旧排期，onHook 重装或重试路径都不会叠出第二条自检链 */
+    /**
+     * 排下一轮自查：先撤掉旧排期，onHook 重装或重试路径都不会叠出第二条自检链。
+     * 自动备份关着时不再排期，否则桌面进程会按固定周期永久唤醒去读 prefs 做无效判定。
+     */
     private fun armSelfCheckTick() {
         mainHandler.removeCallbacks(selfCheckTick)
+        if (!autoBackupEnabled()) return
         mainHandler.postDelayed(selfCheckTick, selfCheckIntervalMs())
     }
 
@@ -556,6 +567,7 @@ object LauncherBackupHooker : YukiBaseHooker() {
     /** 等布局加载的轮询间隔与上限（约 1 分钟）：超时也照做一次自查，不能因为读不到状态就永不备份 */
     private const val MODEL_LOAD_POLL_MS = 2_000L
     private const val MODEL_LOAD_MAX_TRIES = 30
+    private const val MODEL_LOAD_POLL_MAX_MS = 30_000L
 
     /** 自查重排间隔的上下限（分钟）：周期最短 6 小时，按周期排太稀疏，取 15~30 分钟窗口 */
     private const val SELF_CHECK_MIN_MINUTES = 15L

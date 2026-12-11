@@ -14,6 +14,35 @@ import com.luckyzyx.luckytool.utils.ModulePrefs
 
 object FullScreenGestureSideSlideBar : YukiBaseHooker() {
 
+    /** 左右侧滑图标：路径是常量，每次 setBackIcon 都重新读盘解码是白费 */
+    private var leftIcon: Bitmap? = null
+    private var rightIcon: Bitmap? = null
+    private var loadedLeftPath: String? = null
+    private var loadedRightPath: String? = null
+
+    private fun iconFor(type: Int, path: String): Bitmap? {
+        if (path.isBlank()) return null
+        return when (type) {
+            0 -> {
+                if (loadedLeftPath != path) {
+                    leftIcon = runCatching { BitmapFactory.decodeFile(path) }.getOrNull()
+                    loadedLeftPath = path
+                }
+                leftIcon
+            }
+
+            1 -> {
+                if (loadedRightPath != path) {
+                    rightIcon = runCatching { BitmapFactory.decodeFile(path) }.getOrNull()
+                    loadedRightPath = path
+                }
+                rightIcon
+            }
+
+            else -> null
+        }
+    }
+
     override fun onHook() {
         //Source SideGestureViewManager
         //Source SideGestureNavView navbar_gesture_background
@@ -45,12 +74,8 @@ object FullScreenGestureSideSlideBar : YukiBaseHooker() {
                     if (!isReplace) return@before
                     val type = firstField {
                         name { it.contains("position", true) }
-                    }.of(instance).get<Int>()
-                    val bitmap = when (type) {
-                        0 -> BitmapFactory.decodeFile(leftPath)
-                        1 -> BitmapFactory.decodeFile(rightPath)
-                        else -> return@before
-                    }
+                    }.of(instance).get<Int>() ?: return@before
+                    val bitmap = iconFor(type, if (type == 0) leftPath else rightPath)
                     bitmap?.let { firstArg().set(it) }
                 }
             }

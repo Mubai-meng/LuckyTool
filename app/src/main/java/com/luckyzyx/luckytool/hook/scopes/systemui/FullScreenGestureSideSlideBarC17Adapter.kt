@@ -25,6 +25,35 @@ object FullScreenGestureSideSlideBarC17Adapter : YukiBaseHooker() {
     private const val SIDE_GESTURE_NAV_VIEW =
         "com.oplus.systemui.navigationbar.gesture.sidegesture.view.SideGestureNavView"
 
+    /** 左右侧滑图标：路径是常量，每次 setBackIcon 都重新读盘解码是白费 */
+    private var leftIcon: Bitmap? = null
+    private var rightIcon: Bitmap? = null
+    private var loadedLeftPath: String? = null
+    private var loadedRightPath: String? = null
+
+    private fun iconFor(type: Int, path: String): Bitmap? {
+        if (path.isBlank()) return null
+        return when (type) {
+            0 -> {
+                if (loadedLeftPath != path) {
+                    leftIcon = runCatching { BitmapFactory.decodeFile(path) }.getOrNull()
+                    loadedLeftPath = path
+                }
+                leftIcon
+            }
+
+            1 -> {
+                if (loadedRightPath != path) {
+                    rightIcon = runCatching { BitmapFactory.decodeFile(path) }.getOrNull()
+                    loadedRightPath = path
+                }
+                rightIcon
+            }
+
+            else -> null
+        }
+    }
+
     override fun onHook() {
         val removeView = preferences(ModulePrefs).getBoolean("remove_side_slider", false)
         val removeBackground =
@@ -66,11 +95,7 @@ object FullScreenGestureSideSlideBarC17Adapter : YukiBaseHooker() {
                         before {
                             val type = firstFieldOrNull { name = "position" }?.of(instance)
                                 ?.get<Int>() ?: return@before
-                            val bitmap = when (type) {
-                                0 -> BitmapFactory.decodeFile(leftPath)
-                                1 -> BitmapFactory.decodeFile(rightPath)
-                                else -> return@before
-                            }
+                            val bitmap = iconFor(type, if (type == 0) leftPath else rightPath)
                             bitmap?.let { firstArg().set(it) }
                         }
                     }

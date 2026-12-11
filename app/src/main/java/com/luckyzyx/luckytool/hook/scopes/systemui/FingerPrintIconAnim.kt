@@ -1,11 +1,9 @@
 package com.luckyzyx.luckytool.hook.scopes.systemui
 
 import android.content.Context
-import android.graphics.BitmapFactory
 import android.graphics.drawable.Drawable
 import android.os.Handler
 import android.widget.ImageView
-import androidx.core.graphics.drawable.toDrawable
 import com.highcapable.kavaref.KavaRef.Companion.asResolver
 import com.highcapable.kavaref.KavaRef.Companion.resolve
 import com.highcapable.kavaref.extension.VariousClass
@@ -13,6 +11,7 @@ import com.highcapable.yukihookapi.extension.kavaref.hook
 import com.highcapable.yukihookapi.extension.kavaref.intercept
 import com.highcapable.yukihookapi.extension.kavaref.toClass
 import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
+import com.luckyzyx.luckytool.hook.utils.sysui.CustomIconCache
 import com.luckyzyx.luckytool.utils.ModulePrefs
 
 object FingerPrintIconAnim : YukiBaseHooker() {
@@ -146,7 +145,7 @@ object FingerPrintIconAnim : YukiBaseHooker() {
         asResolver().apply {
             val context = firstField { type = Context::class }.get<Context>() ?: return
             val drawable = if (iconPath.isNullOrBlank()) null
-            else BitmapFactory.decodeFile(iconPath).toDrawable(context.resources)
+            else CustomIconCache.load(iconPath, context.resources)
             if (drawable == null) {
                 firstField { name { it.contains("fadeInAnimDrawable", true) } }.set(null)
                 firstField { name { it.contains("adeOutAnimDrawable", true) } }.set(null)

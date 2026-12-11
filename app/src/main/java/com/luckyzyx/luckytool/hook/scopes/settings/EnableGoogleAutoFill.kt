@@ -49,22 +49,26 @@ class EnableGoogleAutoFill(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
                             val users = firstMethod {
                                 name = "getUser";superclass()
                             }.of(instance).invoke<Int>() ?: 0
+                            //循环内每个 provider 都解析一次类与构造器是纯浪费，
+                            //构造器与两个取值方法在循环外解析一次即可
+                            val defaultAppInfoCtor = defaultAppInfoClazz.toClass().resolve()
+                                .firstConstructor {
+                                    parameters(
+                                        Context::class, PackageManager::class, Int::class,
+                                        PackageItemInfo::class, String::class, Boolean::class
+                                    )
+                                }
                             allProviders.forEachIndexed { _, info ->
+                                val infoResolver = info.asResolver()
                                 val settingsSubtitle =
-                                    info.asResolver().firstMethod { name = "getSettingsSubtitle" }
+                                    infoResolver.firstMethod { name = "getSettingsSubtitle" }
                                         .invoke()
                                 val brandingService =
-                                    info.asResolver().firstMethod { name = "getBrandingService" }
+                                    infoResolver.firstMethod { name = "getBrandingService" }
                                         .invoke()
-                                val defaultAppInfo = defaultAppInfoClazz.toClass().resolve()
-                                    .firstConstructor {
-                                        parameters(
-                                            Context::class, PackageManager::class, Int::class,
-                                            PackageItemInfo::class, String::class, Boolean::class
-                                        )
-                                    }.create(
-                                        context, pm, users, brandingService, settingsSubtitle, true
-                                    )
+                                val defaultAppInfo = defaultAppInfoCtor.create(
+                                    context, pm, users, brandingService, settingsSubtitle, true
+                                )
                                 list.add(defaultAppInfo)
                             }
                             if (list.isNotEmpty()) result = list

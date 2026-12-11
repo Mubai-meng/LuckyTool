@@ -28,6 +28,7 @@ import com.luckyzyx.luckytool.utils.ModulePrefs
 import com.luckyzyx.luckytool.utils.createTextDrawable
 import com.luckyzyx.luckytool.utils.getIntProperty
 import com.luckyzyx.luckytool.utils.getOSVersionCode
+import android.os.SystemClock
 import java.io.StringReader
 import java.lang.ref.WeakReference
 import java.util.Properties
@@ -56,6 +57,9 @@ object LockScreenChargingComponent : YukiBaseHooker() {
 
     @Suppress("LocalVariableName")
     private object ChargingComponent : YukiBaseHooker() {
+
+        /** 充电信息的跨进程查询结果缓存时长 */
+        private const val CHARGE_INFO_TTL_MS = 1000L
 
         private var oplusCharger: Any? = null
 
@@ -116,7 +120,12 @@ object LockScreenChargingComponent : YukiBaseHooker() {
             drawnTech[this] = textDrawable to text
         }
 
-        //模块识别到的充电技术名称: 无线充电状态与充电协议 (usb_fast_chg_type / pps) 都参与决定名称
+        //模块识别到的充电技术名称: 无线充电状态与充电协议 (usb_fast_chg_type / pps) 都参与决定名称。
+        //这个函数在 updateChargeAnim 的 after 里每帧都会走到，而 getChargeInfo 是跨进程查询 + 属性解析，
+        //所以按输入的四个值做缓存，值没变就直接用上次结果。
+        private var techTextKey: String? = null
+        private var techTextValue: String = ""
+
         private fun technologyTextOf(view: Any): String {
             val resolver = view.asResolver()
             val isWirelessCharge = resolver.firstField { name = "isWirelessCharge" }
@@ -124,12 +133,18 @@ object LockScreenChargingComponent : YukiBaseHooker() {
             val chargerTechnology = resolver.firstField { name = "chargerTechnology" }
                 .get<Int>() ?: -1
             val chargeInfo = getChargeInfo()
-            return BatteryControllerUtils(hostClassLoader!!).getTechnologyName(
+            val fastChgType = chargeInfo.getIntProperty("usb_fast_chg_type", 0)
+            val pps = chargeInfo.getIntProperty("battery_ppschg_ing", 0)
+            val key = "$chargerTechnology|$fastChgType|$pps|$isWirelessCharge"
+            if (key == techTextKey) return techTextValue
+            techTextKey = key
+            techTextValue = BatteryControllerUtils(hostClassLoader!!).getTechnologyName(
                 chargerTechnology,
-                chargeInfo.getIntProperty("usb_fast_chg_type", 0),
-                chargeInfo.getIntProperty("battery_ppschg_ing", 0),
+                fastChgType,
+                pps,
                 isWirelessCharge
             )
+            return techTextValue
         }
 
         //宽度未测出来 (GONE 或首帧) 时保持原样, 重复设置同一宽度会白白触发一次布局
@@ -466,7 +481,14 @@ object LockScreenChargingComponent : YukiBaseHooker() {
         }
 
         private fun getChargeInfo(): Properties {
-            return try {
+            //充电信息是跨进程查询 + 属性解析，updateChargeAnim 每帧都会问一次，按短 TTL 缓存。
+            //返回副本：调用方会往返回对象上写属性，直接给缓存实例会污染后续读取。
+            val now = SystemClock.elapsedRealtime()
+            val cached = chargeInfoCache
+            if (cached != null && now - chargeInfoCachedAt < CHARGE_INFO_TTL_MS) {
+                return Properties().apply { putAll(cached) }
+            }
+            val info = try {
                 val queryChargeInfo = IChargerUtils(hostClassLoader!!).let {
                     if (oplusCharger == null) oplusCharger = it.getInstance()
                     it.queryChargeInfo(oplusCharger)
@@ -479,7 +501,13 @@ object LockScreenChargingComponent : YukiBaseHooker() {
                 YLog.error("StatusBarBatteryInfoNotify -> getChargeInfo", e)
                 Properties()
             }
+            chargeInfoCache = Properties().apply { putAll(info) }
+            chargeInfoCachedAt = now
+            return info
         }
+
+        private var chargeInfoCache: Properties? = null
+        private var chargeInfoCachedAt = 0L
 
     }
 

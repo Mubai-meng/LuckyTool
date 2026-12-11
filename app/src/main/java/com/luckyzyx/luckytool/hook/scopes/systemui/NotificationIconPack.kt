@@ -1,6 +1,7 @@
 package com.luckyzyx.luckytool.hook.scopes.systemui
 
 import android.content.Context
+import android.service.notification.StatusBarNotification
 import com.highcapable.kavaref.KavaRef.Companion.asResolver
 import com.highcapable.kavaref.KavaRef.Companion.resolve
 import com.highcapable.yukihookapi.extension.kavaref.intercept
@@ -34,10 +35,6 @@ object NotificationIconPack : YukiBaseHooker() {
     private val iconProviderClass =
         "com.android.systemui.statusbar.notification.row.icon.NotificationRowIconViewInflaterFactory\$createIconProvider\$2"
 
-    private val sbnClass = "android.service.notification.StatusBarNotification"
-
-    private val contextClass = "android.content.Context"
-
     override fun onHook() {
         var enabled = preferences(ModulePrefs).getBoolean(prefKey, false)
         dataChannel.wait<Boolean>(prefKey) { enabled = it }
@@ -48,6 +45,17 @@ object NotificationIconPack : YukiBaseHooker() {
             return
         }
         provider.resolve().apply {
+            fun themedIcon(providerInstance: Any): Any? {
+                val context = providerInstance.asResolver()
+                    .firstField { type = Context::class }.get<Context>() ?: return null
+                val sbn = providerInstance.asResolver()
+                    .firstField { type = StatusBarNotification::class }.get<Any>() ?: return null
+                val pkg = sbn.asResolver()
+                    .firstMethod { name = "getPackageName"; emptyParameters() }
+                    .invoke<String>() ?: return null
+                return IconPackResolver.iconFor(context, pkg)
+            }
+
             firstMethodOrNull { name = "getIconType"; emptyParameters() }?.intercept {
                 if (!enabled) return@intercept proceed()
                 //取不到图标包图标时保持宿主判断，避免把通知小图标换成应用图标
@@ -61,17 +69,6 @@ object NotificationIconPack : YukiBaseHooker() {
                 themedIcon(instance) ?: proceed()
             }
         }
-    }
-
-    /** 取该行通知所属应用在图标包里的图标，取不到返回 null */
-    private fun themedIcon(provider: Any): Any? {
-        val context = provider.asResolver().firstFieldOrNull { type = contextClass }
-            ?.of(provider)?.get<Context>() ?: return null
-        val sbn = provider.asResolver().firstFieldOrNull { type = sbnClass }
-            ?.of(provider)?.get<Any>() ?: return null
-        val pkg = sbn.asResolver().firstMethod { name = "getPackageName"; emptyParameters() }
-            .invoke<String>() ?: return null
-        return IconPackResolver.iconFor(context, pkg)
     }
 
     /**

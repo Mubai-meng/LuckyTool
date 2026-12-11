@@ -20,6 +20,9 @@ object PageIndicator : YukiBaseHooker() {
     // 指示器上按下后移动超过这个距离才算「滑动」，避免把点击当成拖动
     private const val TOUCH_SLOP = 24
 
+    /** 父容器 id → 资源名：dispatchDraw 逐帧跑，不能每次都做资源查表 */
+    private val parentEntryNames = HashMap<Int, String>()
+
     override fun onHook() {
         val removeDesktop = preferences(ModulePrefs).getBoolean("remove_pagination_component", false)
         val removeFolder =
@@ -28,24 +31,30 @@ object PageIndicator : YukiBaseHooker() {
             preferences(ModulePrefs).getBoolean("disable_pagination_component_sliding", false)
 
         //Source OplusPageIndicator
-        "com.android.launcher.pageindicators.OplusPageIndicator".toClass().resolve().apply {
-            (firstMethodOrNull { name = "dispatchDraw"; parameters(Canvas::class) }
-                ?: firstMethod { name = "onDraw"; parameters(Canvas::class) }).hook {
-                before {
-                    val view = instance<View>()
-                    val parentView = if (view.parent != null) view.parent as View else return@before
-                    val entryName = safeOfNull {
-                        view.resources.getResourceEntryName(parentView.id)
-                    } ?: return@before
-                    when (entryName) {
-                        "drag_layer" -> if (removeDesktop) {
-                            view.isVisible = false
-                            result = null
+        // 两个开关都关时没必要挂逐帧 hook
+        if (removeDesktop || removeFolder) {
+            "com.android.launcher.pageindicators.OplusPageIndicator".toClass().resolve().apply {
+                (firstMethodOrNull { name = "dispatchDraw"; parameters(Canvas::class) }
+                    ?: firstMethod { name = "onDraw"; parameters(Canvas::class) }).hook {
+                    before {
+                        val view = instance<View>()
+                        val parentView = if (view.parent != null) view.parent as View else return@before
+                        //getResourceEntryName 是 native 资源查表，dispatchDraw 逐帧执行，按 id 缓存
+                        val entryName = parentEntryNames.getOrPut(parentView.id) {
+                            safeOfNull {
+                                view.resources.getResourceEntryName(parentView.id)
+                            } ?: ""
                         }
+                        when (entryName) {
+                            "drag_layer" -> if (removeDesktop) {
+                                view.isVisible = false
+                                result = null
+                            }
 
-                        "folder_content_root" -> if (removeFolder) {
-                            view.isVisible = false
-                            result = null
+                            "folder_content_root" -> if (removeFolder) {
+                                view.isVisible = false
+                                result = null
+                            }
                         }
                     }
                 }

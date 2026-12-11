@@ -1,10 +1,8 @@
 package com.luckyzyx.luckytool.hook.scopes.systemui
 
 import android.content.Context
-import android.graphics.BitmapFactory
 import android.graphics.drawable.Drawable
 import android.widget.ImageView
-import androidx.core.graphics.drawable.toDrawable
 import com.highcapable.kavaref.KavaRef.Companion.asResolver
 import com.highcapable.kavaref.KavaRef.Companion.resolve
 import com.highcapable.yukihookapi.extension.kavaref.hook
@@ -13,6 +11,7 @@ import com.highcapable.yukihookapi.extension.kavaref.toClass
 import com.highcapable.yukihookapi.hook.core.api.priority.YukiHookPriority
 import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
 import com.highcapable.yukihookapi.hook.log.YLog
+import com.luckyzyx.luckytool.hook.utils.sysui.CustomIconCache
 import com.luckyzyx.luckytool.utils.ModulePrefs
 
 /**
@@ -99,8 +98,7 @@ object FingerPrintIconAnimC17Adapter : YukiBaseHooker() {
         asResolver().apply {
             val context = firstFieldOrNull { type = Context::class }?.get<Context>() ?: return
             val drawable = if (iconPath.isNullOrBlank()) null
-            else runCatching { BitmapFactory.decodeFile(iconPath).toDrawable(context.resources) }
-                .getOrNull()
+            else CustomIconCache.load(iconPath, context.resources)
 
             if (drawable == null) {
                 firstFieldOrNull { name = "fadeInAnimDrawable" }?.set(null)

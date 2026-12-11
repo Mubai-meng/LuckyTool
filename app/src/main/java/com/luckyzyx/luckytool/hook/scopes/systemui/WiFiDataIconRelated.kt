@@ -15,6 +15,7 @@ import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewParent
+import android.view.ViewTreeObserver
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.view.isVisible
@@ -35,6 +36,7 @@ import com.luckyzyx.luckytool.utils.LogUtils
 import com.luckyzyx.luckytool.utils.ModulePrefs
 import com.luckyzyx.luckytool.utils.getOSVersionCode
 import java.lang.ref.WeakReference
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 
 object WiFiDataIconRelated : YukiBaseHooker() {
@@ -94,8 +96,15 @@ object WiFiDataIconRelated : YukiBaseHooker() {
         // 只记住最后绑定的那一份时，指针经常落在不显示的那份容器上，补画进去必然看不见，所以每份都单独记录、单独补画
         private val slotSets = CopyOnWriteArrayList<LeftSlots>()
 
+        // onPreDraw 每帧都会走，不能在里面做 O(n) 线性查找，按容器直接索引
+        private val slotSetByGroup = ConcurrentHashMap<ViewGroup, LeftSlots>()
+
         // 已经挂过布局监听的容器：同一个容器只挂一次，容器换一次挂一次
         private val observedGroups = CopyOnWriteArrayList<WeakReference<ViewGroup>>()
+
+        // 帧前监听需要能单独摘掉（断开连接时停止逐帧回调），所以保留监听器引用
+        private val preDrawListeners =
+            ConcurrentHashMap<ViewGroup, ViewTreeObserver.OnPreDrawListener>()
 
         private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
 
@@ -152,20 +161,33 @@ object WiFiDataIconRelated : YukiBaseHooker() {
             // 同一个容器重新绑定时替换掉旧记录，已经随状态栏销毁的记录顺手清掉
             dropSlots { it.group() == null || it.group() === viewGroup }
             if (imageView != null || textView != null) {
-                slotSets += LeftSlots(viewGroup, textView, imageView)
+                val slots = LeftSlots(viewGroup, textView, imageView)
+                slotSets += slots
+                slotSetByGroup[viewGroup] = slots
                 ensureObservers(viewGroup)
             }
-            YLog.debug(
-                "wifi left capture: group=${Integer.toHexString(System.identityHashCode(viewGroup))}" +
-                    " left=$wifiLeftId tv=$wifiLeftTvId" +
-                    " image=${imageView != null} text=${textView != null} sets=${slotSets.size}"
-            )
+            // 每次 bindEx 都会走到这里，字符串拼接先挡在日志开关后面
+            if (LogUtils.enable) {
+                YLog.debug(
+                    "wifi left capture: group=${Integer.toHexString(System.identityHashCode(viewGroup))}" +
+                        " left=$wifiLeftId tv=$wifiLeftTvId" +
+                        " image=${imageView != null} text=${textView != null} sets=${slotSets.size}"
+                )
+            }
             onGroupLaidOut(viewGroup)
         }
 
         // 容器记录要用 CopyOnWriteArrayList 的逐个删除：它的迭代器不支持 remove，批量删除会抛异常
         private fun dropSlots(predicate: (LeftSlots) -> Boolean) {
-            slotSets.toList().forEach { if (predicate(it)) slotSets.remove(it) }
+            slotSets.toList().forEach {
+                if (predicate(it)) {
+                    slotSets.remove(it)
+                    it.group()?.let { group ->
+                        slotSetByGroup.remove(group)
+                        removePreDrawListener(group)
+                    }
+                }
+            }
         }
 
         // 每份容器挂两个回调：布局后看一次（宿主摆完槽位的落点），帧前再看一次
@@ -178,15 +200,37 @@ object WiFiDataIconRelated : YukiBaseHooker() {
             group.viewTreeObserver.addOnGlobalLayoutListener {
                 groupRef.get()?.let { onGroupLaidOut(it) }
             }
-            group.viewTreeObserver.addOnPreDrawListener {
+            val preDraw = ViewTreeObserver.OnPreDrawListener {
                 groupRef.get()?.let { onPreDraw(it) }
                 true
             }
+            preDrawListeners[group] = preDraw
+            group.viewTreeObserver.addOnPreDrawListener(preDraw)
+        }
+
+        /**
+         * 没连 WiFi、或宿主自己出数字时逐帧回调没有任何意义，直接摘掉监听；
+         * 状态变化时再挂回去（[applyLowStandardDigit] 与 [ensureWifiCallback] 都会走到 [syncPreDrawListener]）。
+         */
+        private fun syncPreDrawListener() {
+            val shouldObserve = wifiConnected && lowStandardDigitOf(wifiStandard) != null
+            for (group in slotSetByGroup.keys.toList()) {
+                if (shouldObserve) {
+                    if (!preDrawListeners.containsKey(group)) ensureObservers(group)
+                } else {
+                    removePreDrawListener(group)
+                }
+            }
+        }
+
+        private fun removePreDrawListener(group: ViewGroup) {
+            val listener = preDrawListeners.remove(group) ?: return
+            runCatching { group.viewTreeObserver.removeOnPreDrawListener(listener) }
         }
 
         // 宿主摆完槽位后的落点：只有它没在这份容器里出东西时才补画
         private fun onGroupLaidOut(group: ViewGroup) {
-            val slots = slotSets.firstOrNull { it.group() === group } ?: return
+            val slots = slotSetByGroup[group] ?: return
             if (slots.text() == null && slots.image() == null) return
             if (hostOwnsSlots(slots)) return
             applyLowStandardDigit()
@@ -214,7 +258,7 @@ object WiFiDataIconRelated : YukiBaseHooker() {
         private fun onPreDraw(group: ViewGroup) {
             if (!wifiConnected) return
             val digit = lowStandardDigitOf(wifiStandard) ?: return
-            val slots = slotSets.firstOrNull { it.group() === group } ?: return
+            val slots = slotSetByGroup[group] ?: return
             if (hostOwnsSlots(slots)) return
             paintLowDigit(slots, digit)
         }
@@ -227,6 +271,7 @@ object WiFiDataIconRelated : YukiBaseHooker() {
             }
             if (slotSets.isEmpty()) return
             dropSlots { it.group() == null }
+            syncPreDrawListener()
             val digit = lowStandardDigitOf(wifiStandard)
             val state = describeSets()
             logState("apply $wifiStandard|$wifiConnected|$digit|$state") {
@@ -267,6 +312,8 @@ object WiFiDataIconRelated : YukiBaseHooker() {
                 mainHandler.post { clearLowDigit() }
                 return
             }
+            //已断开：逐帧补画不再需要，先摘掉帧前监听再清残留
+            syncPreDrawListener()
             val hostOwnsDigit = lowStandardDigitOf(wifiStandard) == null
             slotSets.forEach { slots ->
                 val injected = slots.injectedText

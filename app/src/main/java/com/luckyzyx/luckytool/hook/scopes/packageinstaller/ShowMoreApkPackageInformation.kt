@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.graphics.Rect
+import android.graphics.drawable.Drawable
+import android.util.LruCache
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -19,6 +21,7 @@ import com.highcapable.kavaref.KavaRef.Companion.resolve
 import com.highcapable.yukihookapi.extension.kavaref.hook
 import com.highcapable.yukihookapi.extension.kavaref.toClass
 import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
+import com.highcapable.yukihookapi.hook.log.YLog
 import com.luckyzyx.luckytool.hook.scopes.appdetail.ApkDetailsView
 import com.luckyzyx.luckytool.utils.DexkitUtils.checkDataList
 import com.luckyzyx.luckytool.utils.PackageUtils
@@ -63,6 +66,18 @@ class ShowMoreApkPackageInformation(val dexKitBridge: DexKitBridge) : YukiBaseHo
             }.singleOrNull() ?: return
         }.singleOrNull() ?: return
 
+        //参数下标在 hook 建立时就能确定，不必每次渲染都扫一遍参数表
+        val apkInfoArgIndex = loadApkInfo.paramTypeNames.indexOf(apkInfoClazz.replace('.', '/'))
+        val sourceInfoArgIndex =
+            loadApkInfo.paramTypeNames.indexOf(sourceInfoClazz.replace('.', '/'))
+        if (apkInfoArgIndex < 0 || sourceInfoArgIndex < 0) {
+            YLog.warn(
+                "ShowMoreApkPackageInformation: loadApkInfo 参数不匹配 " +
+                    "${loadApkInfo.paramTypeNames.toList()}"
+            )
+            return
+        }
+
         //Source ApkInfo
         apkInfoClazz.toClass().resolve().apply {
             firstConstructor { parameterCount = 7 }.hook {
@@ -105,10 +120,8 @@ class ShowMoreApkPackageInformation(val dexKitBridge: DexKitBridge) : YukiBaseHo
                     val context = apkInfoView.context
                     val pm = context.packageManager
 
-                    val apkInfo =
-                        arg(args.indexOfFirst { it?.javaClass?.name == apkInfoClazz }).get()
-                    val sourceInfo =
-                        arg(args.indexOfFirst { it?.javaClass?.name == sourceInfoClazz }).get()
+                    val apkInfo = arg(apkInfoArgIndex).get()
+                    val sourceInfo = arg(sourceInfoArgIndex).get()
 
                     val cacheApkInfo = cacheApkInfoMap[apkInfo] ?: return@after
                     val cacheSourceInfo = cacheSourceInfoMap[sourceInfo] ?: return@after
@@ -124,16 +137,14 @@ class ShowMoreApkPackageInformation(val dexKitBridge: DexKitBridge) : YukiBaseHo
                     val apkFilePath = cacheApkInfo["apkPath"] as? String ?: ""
                     val apkSize = cacheApkInfo["size"] as? Long ?: -1
 
-                    // 只有带上 GET_META_DATA，解析出来的清单才会带 meta-data（OS 版本区间靠它显示）
-                    val packInfo = PackageUtils(pm).getPackageArchiveInfo(
-                        apkFilePath, PackageManager.GET_ACTIVITIES or PackageManager.GET_META_DATA
-                    )
-                    val newIcon = packInfo?.applicationInfo?.apply {
-                        sourceDir = apkFilePath
-                        publicSourceDir = apkFilePath
-                    }?.loadIcon(pm)
+                    // 只有带上 GET_META_DATA，解析出来的清单才会带 meta-data（OS 版本区间靠它显示）。
+                    // getPackageArchiveInfo 要打开并全量解析 APK 的二进制清单，loadIcon 还要解一次图标，
+                    // 而 loadApkInfo 每次渲染都会走到这里，所以按「路径 + 大小 + 修改时间」缓存解析结果。
+                    val resolved = loadApkArchive(context, pm, apkFilePath)
+                    val packInfo = resolved?.first
+                    val newIcon = resolved?.second
 
-                    val curPackInfo = PackageUtils(pm).getPackageInfo(packName, 0)
+                    val curPackInfo = loadInstalledPackage(pm, packName)
                     val curIcon = curPackInfo?.applicationInfo?.loadIcon(pm)
                     val curVersionName = curPackInfo?.versionName
 
@@ -192,11 +203,48 @@ class ShowMoreApkPackageInformation(val dexKitBridge: DexKitBridge) : YukiBaseHo
                     )
                     limitContentHeight(apkInfoView, scroller, panel)
 
-                    cacheApkInfoMap.clear()
-                    cacheSourceInfoMap.clear()
+                    //只移除当前已消费的条目；WeakHashMap 本来就会随宿主对象回收自动清理，
+                    //全表 clear 会把其它在途实例（多包安装）的入参缓存一起丢掉
+                    cacheApkInfoMap.remove(apkInfo)
+                    cacheSourceInfoMap.remove(sourceInfo)
                 }
             }
         }
+    }
+
+    /** 已解析的 APK 清单与图标：键是「路径|大小|修改时间」，文件被替换后自然失效 */
+    private val archiveCache = LruCache<String, Pair<PackageInfo?, Drawable?>>(8)
+
+    private fun loadApkArchive(
+        context: Context,
+        pm: PackageManager,
+        apkFilePath: String,
+    ): Pair<PackageInfo?, Drawable?>? {
+        if (apkFilePath.isEmpty()) return null
+        val file = File(apkFilePath)
+        val key = apkFilePath + "|" + file.length() + "|" + file.lastModified()
+        archiveCache.get(key)?.let { return it }
+        val packInfo = PackageUtils(pm).getPackageArchiveInfo(
+            apkFilePath, PackageManager.GET_ACTIVITIES or PackageManager.GET_META_DATA
+        )
+        val icon = packInfo?.applicationInfo?.apply {
+            sourceDir = apkFilePath
+            publicSourceDir = apkFilePath
+        }?.loadIcon(pm)
+        val result = packInfo to icon
+        archiveCache.put(key, result)
+        return result
+    }
+
+    /** 已安装版本信息：同一包名在一次安装流程里会被反复查询 */
+    private val installedCache = LruCache<String, PackageInfo>(4)
+
+    private fun loadInstalledPackage(pm: PackageManager, packName: String): PackageInfo? {
+        if (packName.isEmpty()) return null
+        installedCache.get(packName)?.let { return it }
+        val info = PackageUtils(pm).getPackageInfo(packName, 0) ?: return null
+        installedCache.put(packName, info)
+        return info
     }
 
     /**

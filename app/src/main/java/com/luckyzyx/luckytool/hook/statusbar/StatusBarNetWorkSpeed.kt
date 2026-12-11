@@ -89,6 +89,10 @@ object StatusBarNetWorkSpeed : YukiBaseHooker() {
                 val uiHandler = firstField { name = "uiHandler" }
                 val lastTime = firstField { name = "lastTime" }
                 val lastTotalBytes = firstField { name = "lastTotalBytes" }
+                //刷新回调最短可配到 0.1 秒一次，成员解析必须提到外面，否则每轮都重做
+                val isConnectedField = firstFieldOrNull { name = "isConnected" }
+                val isSwitchOnField = firstFieldOrNull { name = "isSwitchOn" }
+                val getTotalByte = firstMethodOrNull { name = "getTotalByte" }
 
                 (updateNetworkSpeed ?: firstMethod {
                     name { it.contains("updateNetworkSpeed") }
@@ -101,20 +105,20 @@ object StatusBarNetWorkSpeed : YukiBaseHooker() {
                         obtain.what = 100000
                         var finalTotal = 0L
 
-                        val isConnected = firstField { name = "isConnected" }.of(instance)
-                            .get<Boolean>() ?: false
-                        val isSwitchOn = firstField { name = "isSwitchOn" }.of(instance)
-                            .get<Boolean>() ?: false
+                        val isConnected = isConnectedField?.copy()?.of(instance)
+                            ?.get<Boolean>() ?: false
+                        val isSwitchOn = isSwitchOnField?.copy()?.of(instance)
+                            ?.get<Boolean>() ?: false
 
                         if (isConnected && isSwitchOn) {
                             val currentTimeMillis = System.currentTimeMillis()
-                            var totalByte = firstMethod { name = "getTotalByte" }.of(instance)
-                                .invoke<Long>() ?: 0
+                            var totalByte = getTotalByte?.copy()?.of(instance)
+                                ?.invoke<Long>() ?: 0
                             if (totalByte <= 0) {
                                 lastTime.copy().of(instance).set(0L)
                                 lastTotalBytes.copy().of(instance).set(0L)
-                                totalByte = firstMethod { name = "getTotalByte" }.of(instance)
-                                    .invoke<Long>() ?: 0
+                                totalByte = getTotalByte?.copy()?.of(instance)
+                                    ?.invoke<Long>() ?: 0
                             }
                             val time = lastTime.copy().of(instance).get<Long>() ?: 0
                             if (time in 0..<currentTimeMillis) {
@@ -219,6 +223,13 @@ object StatusBarNetWorkSpeed : YukiBaseHooker() {
             ).toClass()
             networkSpeedView.resolve().apply {
                 val mState = firstField { type = networkSpeedIconState }
+                //applyNetworkState 随刷新频率执行，state 的类固定，三个方法只解析一次
+                val stateCopy = networkSpeedIconState.resolve().optional()
+                    .firstMethodOrNull { name = "copy" }
+                val stateGetVisible = networkSpeedIconState.resolve().optional()
+                    .firstMethodOrNull { name = "getVisible" }
+                val stateGetSpeedText = networkSpeedIconState.resolve().optional()
+                    .firstMethodOrNull { name = "getSpeedText" }
                 val mBlocked = networkSpeedView.resolve().optional()
                     .firstFieldOrNull { name = "mBlocked" }
                 val mSpeed = firstField { name = "mSpeed" }
@@ -256,17 +267,17 @@ object StatusBarNetWorkSpeed : YukiBaseHooker() {
                             return@before
                         }
 
-                        val copy = state.asResolver().firstMethod { name = "copy" }.invoke()
-                        val getVisible = state.asResolver().firstMethod { name = "getVisible" }
-                            .invoke<Boolean>() ?: false
+                        val copy = stateCopy?.copy()?.of(state)?.invoke()
+                        val getVisible = stateGetVisible?.copy()?.of(state)
+                            ?.invoke<Boolean>() ?: false
                         mState.copy().of(instance).set(copy)
                         val block = mBlocked?.copy()?.of(instance)?.get<Boolean>() ?: false
                         val visible = getVisible && !block
                         if (visible != viewGroup.isVisible) viewGroup.isVisible = visible
                         if (!visible) return@before
 
-                        val speedText = state.asResolver().firstMethod { name = "getSpeedText" }
-                            .invoke<Long>() ?: 0
+                        val speedText = stateGetSpeedText?.copy()?.of(state)
+                            ?.invoke<Long>() ?: 0
                         if (speedText < 0 || speedText > 1024.0.pow(5.0) * 1000.0) {
                             return@before
                         }

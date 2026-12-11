@@ -30,6 +30,13 @@ object ForceDisplayPasswordManagementSettings : YukiBaseHooker() {
             //Source PasswordManagerPreferenceController
             "com.oplus.settings.feature.password.controller.PasswordManagerPreferenceController".toClass()
                 .resolve().apply {
+                    //displayPreference / updateState 都是控制器每次刷新都会走的入口，
+                    //setVisible 的成员只解析一次，回调里只做实例绑定
+                    val setVisible = firstMethodOrNull {
+                        name = "setVisible"
+                        parameters(Boolean::class)
+                        superclass()
+                    }
                     firstMethod { name = "displayPreference" }.hook {
                         after {
                             val preferenceScreen = firstArg().get() ?: return@after
@@ -38,21 +45,13 @@ object ForceDisplayPasswordManagementSettings : YukiBaseHooker() {
                                 parameters(CharSequence::class)
                                 superclass()
                             }.invoke("key_password_manager") ?: return@after
-                            preference.asResolver().firstMethod {
-                                name = "setVisible"
-                                parameters(Boolean::class)
-                                superclass()
-                            }.invoke(true)
+                            setVisible?.copy()?.of(preference)?.invoke(true)
                         }
                     }
                     firstMethod { name = "updateState" }.hook {
                         after {
                             val preference = firstArg().get() ?: return@after
-                            preference.asResolver().firstMethod {
-                                name = "setVisible"
-                                parameters(Boolean::class)
-                                superclass()
-                            }.invoke(true)
+                            setVisible?.copy()?.of(preference)?.invoke(true)
                         }
                     }
                 }

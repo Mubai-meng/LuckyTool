@@ -5,6 +5,7 @@ import android.content.res.Resources
 import android.graphics.BitmapFactory
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
+import android.os.SystemClock
 import android.util.Xml
 import com.highcapable.kavaref.KavaRef.Companion.resolve
 import com.highcapable.yukihookapi.hook.log.YLog
@@ -61,6 +62,9 @@ object IconPackResolver {
     private const val ICON_SUFFIX = "_1x1.png"
 
     private const val MAX_CACHE = 64
+
+    /** 图标包名反射检查的时间窗口：iconFor 随通知行绑定高频调用 */
+    private const val ICON_PACK_NAME_TTL_MS = 1000L
 
     /** `(图标包包名|应用包名) → 前层图`；null 结果同样缓存，避免反复扫目录 */
     private val cache = object : LinkedHashMap<String, Drawable?>(MAX_CACHE, 0.75f, true) {
@@ -258,14 +262,31 @@ object IconPackResolver {
      * 读不到（字段被改名 / 未使用第三方图标包）时返回空串，此时只走另外两层。
      */
     private fun readIconPackName(context: Context): String {
-        val config = runCatching { context.resources.configuration }.getOrNull() ?: return ""
+        //iconFor 每次通知行绑定都会调用，而这里要两次反射；按时间窗口缓存，换图标包一秒内生效不影响体验
+        val now = SystemClock.elapsedRealtime()
+        if (now - iconPackNameCheckedAt < ICON_PACK_NAME_TTL_MS) return iconPackNameCache
+        iconPackNameCheckedAt = now
+        val config = runCatching { context.resources.configuration }.getOrNull()
+        if (config == null) {
+            iconPackNameCache = ""
+            return ""
+        }
         val extra = config.javaClass.resolve()
             .firstFieldOrNull { name = "mOplusExtraConfiguration" }
-            ?.of(config)?.get<Any>() ?: return ""
-        return extra.javaClass.resolve()
+            ?.of(config)?.get<Any>()
+        val name = if (extra == null) "" else extra.javaClass.resolve()
             .firstFieldOrNull { name = "mIconPackName" }
             ?.of(extra)?.get<String>()?.trim().orEmpty()
+        iconPackNameCache = name
+        return name
     }
+
+    /** 当前图标包名的缓存与检查时间（[ICON_PACK_NAME_TTL_MS] 窗口内不重复反射） */
+    @Volatile
+    private var iconPackNameCache: String = ""
+
+    @Volatile
+    private var iconPackNameCheckedAt: Long = 0L
 
     /** 主题样式名数组：元素即 `_1x1.png` 前的样式名，顺序即优先级 */
     private fun readStyleNames(context: Context): List<String> {

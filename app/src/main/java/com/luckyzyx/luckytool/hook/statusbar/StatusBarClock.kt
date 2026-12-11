@@ -3,6 +3,7 @@ package com.luckyzyx.luckytool.hook.statusbar
 import android.content.Context
 import android.graphics.Typeface
 import android.os.Handler
+import android.os.Looper
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -23,8 +24,7 @@ import com.luckyzyx.luckytool.utils.isZh
 import com.luckyzyx.luckytool.utils.safeOfNull
 import java.util.Calendar
 import java.util.Date
-import java.util.Timer
-import java.util.TimerTask
+import java.util.WeakHashMap
 
 class StatusBarClock : YukiBaseHooker() {
 
@@ -71,6 +71,12 @@ class StatusBarClock : YukiBaseHooker() {
     var newline = ""
     private var lastLoggedWidth = -1
 
+    /** 秒级驱动共用一个 Handler：每个 Clock 各起一条 Timer 线程会随状态栏/锁屏/AOD 成倍增长 */
+    private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
+
+    /** 视图是否就是状态栏时钟：getResourceEntryName 是 native 查表，按视图缓存一次 */
+    private val clockViewFlags = WeakHashMap<TextView, Boolean>()
+
     override fun onHook() {
         val osCode = getOSVersionCode
 
@@ -89,31 +95,47 @@ class StatusBarClock : YukiBaseHooker() {
 
         //Source Clock
         "com.android.systemui.statusbar.policy.Clock".toClass().resolve().apply {
+            //热路径成员只解析一次，循环内只做实例绑定
+            val updateClock = firstMethodOrNull { name = "updateClock" }
+            val mCalendarField = firstFieldOrNull { name = "mCalendar" }
+
             firstConstructor { parameterCount = 3 }.hook {
                 after {
-                    val clockView = instance<TextView>().apply {
-                        val clockName = safeOfNull { resources.getResourceEntryName(id) }
-                        if (clockName != "clock") return@after
-                    }
+                    val clockView = instance<TextView>()
+                    if (!clockView.isClockView()) return@after
+                    if (updateClock == null) return@after
 
-                    Timer().schedule(object : TimerTask() {
+                    //宿主自带的秒级 ticker 只在开启秒显示时驱动，这里统一补一条：
+                    //视图离开窗口就停，重新挂上再续，避免对已销毁视图每秒空转
+                    val tick = object : Runnable {
                         override fun run() {
-                            Handler(clockView.context.mainLooper).post {
-                                firstMethod { name = "updateClock" }.of(clockView).invoke()
-                            }
+                            updateClock.copy().of(clockView).invoke()
+                            mainHandler.postDelayed(this, nextSecondDelay())
                         }
-                    }, 1000 - System.currentTimeMillis() % 1000, 1000)
+                    }
+                    clockView.addOnAttachStateChangeListener(
+                        object : View.OnAttachStateChangeListener {
+                            override fun onViewAttachedToWindow(v: View) {
+                                mainHandler.removeCallbacks(tick)
+                                mainHandler.postDelayed(tick, nextSecondDelay())
+                            }
+
+                            override fun onViewDetachedFromWindow(v: View) {
+                                mainHandler.removeCallbacks(tick)
+                            }
+                        })
+                    if (clockView.isAttachedToWindow) {
+                        mainHandler.postDelayed(tick, nextSecondDelay())
+                    }
                 }
             }
             firstMethod { name = "getSmallTime"; returnType = CharSequence::class }.intercept {
                 val original = proceed()
-                val clockView = instance<TextView>().apply {
-                    val clockName = safeOfNull { resources.getResourceEntryName(id) }
-                    if (clockName != "clock") return@intercept original
-                    initView()
-                }
+                val clockView = instance<TextView>()
+                if (!clockView.isClockView()) return@intercept original
+                clockView.initView()
                 val context = clockView.context
-                val mCalendar = firstField { name = "mCalendar" }.of(instance).get<Calendar>()
+                val mCalendar = mCalendarField?.copy()?.of(instance)?.get<Calendar>()
                 val nowTime = mCalendar?.time ?: Date()
                 when (clockMode) {
                     "1" -> getDate(context, nowTime) + newline + getTime(context, nowTime)
@@ -123,10 +145,8 @@ class StatusBarClock : YukiBaseHooker() {
             }
             firstMethodOrNull { name = "onMeasure" }?.hook {
                 before {
-                    val clockView = instance<TextView>().apply {
-                        val clockName = safeOfNull { resources.getResourceEntryName(id) }
-                        if (clockName != "clock") return@before
-                    }
+                    val clockView = instance<TextView>()
+                    if (!clockView.isClockView()) return@before
                     if (customMinimumWidth > 0) {
                         clockView.minWidth = customMinimumWidth * 10
                         clockView.minimumWidth = customMinimumWidth * 10
@@ -174,9 +194,7 @@ class StatusBarClock : YukiBaseHooker() {
                 firstMethodOrNull { name = "onMeasure" }?.intercept {
                     val clockView = instanceOrNull<TextView>()
                         ?: return@intercept proceed()
-                    val clockName =
-                        safeOfNull { clockView.resources.getResourceEntryName(clockView.id) }
-                    if (clockName != "clock") return@intercept proceed()
+                    if (!clockView.isClockView()) return@intercept proceed()
                     if (customMinimumWidth > 0) {
                         clockView.minWidth = customMinimumWidth * 10
                         clockView.minimumWidth = customMinimumWidth * 10
@@ -226,6 +244,13 @@ class StatusBarClock : YukiBaseHooker() {
         }
     }
 
+    /** 对齐到下一个整秒，避免固定 1000ms 累加产生漂移 */
+    private fun nextSecondDelay(): Long = 1000L - System.currentTimeMillis() % 1000L
+
+    private fun TextView.isClockView(): Boolean = clockViewFlags.getOrPut(this) {
+        safeOfNull { resources.getResourceEntryName(id) } == "clock"
+    }
+
     private fun getLunar(context: Context, level: Int = 4): String {
         LunarHelperUtils(hostClassLoader!!).apply {
             if (lunarInstance == null) lunarInstance = getInstance(context)
@@ -234,44 +259,71 @@ class StatusBarClock : YukiBaseHooker() {
     }
 
     private fun TextView.initView() {
+        //本方法在 onMeasure 前后各跑一次，setTextSize/setPadding/setLineSpacing 会触发 requestLayout，
+        //在测量阶段请求布局会形成「测量→请求布局→再测量」循环，所以每项先比对再写。
         if (customPadding) {
-            setPadding(
-                if (customLeftPadding != 0) customLeftPadding.dp else paddingLeft,
-                if (customTopPadding != 0) customTopPadding.dp else paddingTop,
-                if (customRightPadding != 0) customRightPadding.dp else paddingRight,
-                if (customBottomPadding != 0) customBottomPadding.dp else paddingBottom,
-            )
+            val left = if (customLeftPadding != 0) customLeftPadding.dp else paddingLeft
+            val top = if (customTopPadding != 0) customTopPadding.dp else paddingTop
+            val right = if (customRightPadding != 0) customRightPadding.dp else paddingRight
+            val bottom = if (customBottomPadding != 0) customBottomPadding.dp else paddingBottom
+            if (left != paddingLeft || top != paddingTop ||
+                right != paddingRight || bottom != paddingBottom
+            ) {
+                setPadding(left, top, right, bottom)
+            }
         }
-        if (userTypeface) typeface = if (useBoldFont) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        if (userTypeface) {
+            val targetTypeface = if (useBoldFont) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            if (typeface !== targetTypeface) typeface = targetTypeface
+        }
         if (clockMode == "1") {
-            isSingleLine = !isDoubleRow
+            if (isSingleLine != !isDoubleRow) isSingleLine = !isDoubleRow
             if (isDoubleRow) {
                 newline = "\n"
                 if (doubleRowFontSize != 0) {
-                    setTextSize(TypedValue.COMPLEX_UNIT_DIP, doubleRowFontSize.toFloat())
-                    setLineSpacing(0F, 0.8F)
+                    val target = doubleRowFontSize.toFloat()
+                    if (textSize != TypedValue.applyDimension(
+                            TypedValue.COMPLEX_UNIT_DIP, target, resources.displayMetrics
+                        )
+                    ) {
+                        setTextSize(TypedValue.COMPLEX_UNIT_DIP, target)
+                    }
+                    if (lineSpacingMultiplier != 0.8F) setLineSpacing(0F, 0.8F)
                 }
             } else {
                 if (singleRowFontSize != 0) {
-                    setTextSize(TypedValue.COMPLEX_UNIT_DIP, singleRowFontSize.toFloat())
+                    val target = singleRowFontSize.toFloat()
+                    if (textSize != TypedValue.applyDimension(
+                            TypedValue.COMPLEX_UNIT_DIP, target, resources.displayMetrics
+                        )
+                    ) {
+                        setTextSize(TypedValue.COMPLEX_UNIT_DIP, target)
+                    }
                 }
             }
         } else if (clockMode == "2") {
             val formatList = customFormat.split("\n")
             val rows = formatList.size
-            isSingleLine = rows == 1
+            if (isSingleLine != (rows == 1)) isSingleLine = rows == 1
             if (customFontsize != 0) {
-                setTextSize(TypedValue.COMPLEX_UNIT_DIP, customFontsize.toFloat())
+                val target = customFontsize.toFloat()
+                if (textSize != TypedValue.applyDimension(
+                        TypedValue.COMPLEX_UNIT_DIP, target, resources.displayMetrics
+                    )
+                ) {
+                    setTextSize(TypedValue.COMPLEX_UNIT_DIP, target)
+                }
             }
-            if (rows != 1) setLineSpacing(0F, 0.8F)
+            if (rows != 1 && lineSpacingMultiplier != 0.8F) setLineSpacing(0F, 0.8F)
         }
-        gravity = if (isSingleLine) Gravity.CENTER
+        val targetGravity = if (isSingleLine) Gravity.CENTER
         else when (clockAlignment) {
             "left" -> Gravity.START or Gravity.CENTER
             "center" -> Gravity.CENTER
             "right" -> Gravity.END or Gravity.CENTER
             else -> Gravity.START or Gravity.CENTER
         }
+        if (gravity != targetGravity) gravity = targetGravity
     }
 
     private fun getFormat(context: Context, format: String, nowTime: Date): String {

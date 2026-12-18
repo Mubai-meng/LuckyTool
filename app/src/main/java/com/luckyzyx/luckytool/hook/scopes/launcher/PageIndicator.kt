@@ -10,11 +10,17 @@ import com.highcapable.yukihookapi.extension.kavaref.intercept
 import com.highcapable.yukihookapi.extension.kavaref.toClass
 import com.highcapable.yukihookapi.extension.kavaref.toClassOrNull
 import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
+import com.highcapable.yukihookapi.hook.log.YLog
 import com.luckyzyx.luckytool.utils.A13
 import com.luckyzyx.luckytool.utils.ModulePrefs
 import com.luckyzyx.luckytool.utils.SDK
 import com.luckyzyx.luckytool.utils.safeOfNull
 
+/**
+ * 桌面与文件夹页面指示器的显示/滑动开关。
+ * 在桌面进程加载，按设置隐藏桌面或文件夹指示器，并在 Android 13 起禁用滑动切换页面；
+ * 旧版本拦截 getSwitchTargetPage，新版本改为让指示器消费触摸事件。
+ */
 object PageIndicator : YukiBaseHooker() {
 
     // 指示器上按下后移动超过这个距离才算「滑动」，避免把点击当成拖动
@@ -23,6 +29,7 @@ object PageIndicator : YukiBaseHooker() {
     /** 父容器 id → 资源名：dispatchDraw 逐帧跑，不能每次都做资源查表 */
     private val parentEntryNames = HashMap<Int, String>()
 
+    /** 读取开关配置并注册指示器绘制、触摸拦截与文件夹滚动刷新三个 hook。 */
     override fun onHook() {
         val removeDesktop = preferences(ModulePrefs).getBoolean("remove_pagination_component", false)
         val removeFolder =
@@ -84,14 +91,28 @@ object PageIndicator : YukiBaseHooker() {
         "com.android.launcher3.folder.big.BigFolderIcon".toClassOrNull()?.resolve()?.apply {
             firstMethodOrNull { name = "onScrollPageStart" }?.hook {
                 after {
-                    if (removeFolder) firstFieldOrNull { name = "indicator" }?.of(instance)
-                        ?.get<View>()?.isVisible = false
+                    if (removeFolder) {
+                        val indicatorView =
+                            firstFieldOrNull { name = "indicator" }?.of(instance)?.get<View>()
+                        if (indicatorView != null) {
+                            indicatorView.isVisible = false
+                        } else {
+                            YLog.debug("PageIndicator -> 文件夹图标缺少 indicator 字段，跳过隐藏")
+                        }
+                    }
                 }
             }
             firstMethodOrNull { name = "exposureForWorkspace" }?.hook {
                 after {
-                    if (removeFolder) firstFieldOrNull { name = "indicator" }?.of(instance)
-                        ?.get<View>()?.isVisible = false
+                    if (removeFolder) {
+                        val indicatorView =
+                            firstFieldOrNull { name = "indicator" }?.of(instance)?.get<View>()
+                        if (indicatorView != null) {
+                            indicatorView.isVisible = false
+                        } else {
+                            YLog.debug("PageIndicator -> 文件夹图标缺少 indicator 字段，跳过隐藏")
+                        }
+                    }
                 }
             }
         }

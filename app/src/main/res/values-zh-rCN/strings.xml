@@ -23,6 +23,8 @@
     <string name="dark_theme_off">总是关闭</string>
     <string name="dark_theme_on">总是开启</string>
     <string name="dark_theme_on_amoled">深色（AMOLED 纯黑）</string>
+    <string name="dark_theme_deep_black">深色使用纯黑（AMOLED）</string>
+    <string name="dark_theme_deep_black_summary">深色模式下背景换成纯黑；「跟随系统」时同样生效，浅色模式下无影响</string>
     <string name="theme_palette">主题配色</string>
     <string name="theme_palette_summary">主题色、调色风格与色彩规格</string>
     <string name="theme_color_title">主题色</string>
@@ -71,11 +73,36 @@
     <string name="privacy_agreement">隐私协议</string>
     <string name="auto_check_update">自动检查更新</string>
     <string name="auto_check_update_summary">打开模块主页时自动检查更新</string>
+    <string name="update_settings_title">更新</string>
+    <string name="check_update_now">立即检测</string>
+    <string name="check_update_last">上次检测：%s</string>
+    <string name="check_update_never">未检测过</string>
+    <string name="check_update_latest">已是最新版本</string>
+    <string name="check_update_failed">检测失败，请检查网络</string>
+    <string name="proxy_mode_title">代理模式</string>
+    <string name="proxy_mode_summary">当前：%s</string>
+    <string name="proxy_mode_system">跟随系统</string>
+    <string name="proxy_mode_off">直连</string>
+    <string name="proxy_mode_manual">手动指定</string>
+    <string name="proxy_type_title">代理类型</string>
+    <string name="proxy_host_title">代理主机</string>
+    <string name="proxy_port_title">代理端口</string>
+    <string name="proxy_user_title">代理用户名（可选）</string>
+    <string name="proxy_password_title">代理密码（可选）</string>
+    <string name="download_sources_title">下载源</string>
+    <string name="download_sources_summary">%1$s · 共 %2$d 个来源</string>
+    <string name="download_sources_builtin">内置清单</string>
+    <string name="download_sources_remote">远端清单</string>
+    <string name="download_sources_refresh_done">下载源已更新</string>
+    <string name="download_sources_refresh_failed">刷新失败，仍用当前清单</string>
+    <string name="download_sources_speed_failed">连接失败</string>
+    <string name="download_sources_fastest">最快：%1$s · %2$d ms</string>
     <string name="enable_biometric_unlock_verification">启用生物识别解锁验证</string>
     <string name="tile_auto_start">允许内置磁贴自动启动</string>
     <string name="tile_auto_start_summary">屏幕解锁后将自动触发已启用的磁贴功能\n若触发失败，请重启作用域和检查Root权限</string>
     <string name="check_app_userid">无法在分身用户使用</string>
     <string name="read_agreement">您需要阅读并同意以下内容后才能使用本模块</string>
+    <string name="clear">清除</string>
     <string name="clear_all_data">清除所有数据</string>
     <string name="clear_all_data_summary">清除模块所有功能的数据</string>
     <string name="clear_all_data_message">确定要清除模块所有功能的数据？\n您需要在清除数据后重设功能。</string>
@@ -914,6 +941,9 @@
     <string name="remove_game_voice_changer_whitelist">移除游戏变声白名单</string>
     <string name="remove_game_assistant_temperature_detection">移除游戏助手温度检测</string>
     <string name="remove_game_assistant_temperature_detection_summary">主要解决在 X 模式中温度过高问题</string>
+    <string name="disable_game_volume_bar_takeover">禁用游戏助手音量条接管</string>
+    <string name="disable_game_volume_bar_takeover_summary">游戏内按音量键回到系统音量条，游戏助手不再弹出自己的音量面板</string>
+    <string name="enable_game_volume_bar_percent_display">启用游戏助手音量条百分比显示</string>
     <string name="custom_barrage_notification_whitelist">自定义弹幕通知白名单</string>
     <string name="custom_barrage_notification_whitelist_message">在原有白名单的基础上添加应用</string>
     <!--CloudService-->
@@ -963,7 +993,9 @@
     <string name="custom_aon_gesture_video_whitelist">自定义视频手势白名单</string>
     <string name="custom_aon_gesture_whitelist_tips">填写需要添加到白名单的包名</string>
     <string name="enable_volume_key_control_flashlight">启用音量键控制手电筒</string>
-    <string name="enable_volume_key_control_flashlight_summary">支持电源键关闭手电筒</string>
+    <string name="enable_volume_key_control_flashlight_summary">息屏时长按音量下键开启或关闭手电筒</string>
+    <string name="enable_power_key_turn_off_flashlight">启用电源键关闭手电筒</string>
+    <string name="enable_power_key_turn_off_flashlight_summary">手电筒开启时按电源键即可关闭</string>
     <!--FullScreenGestureRelated-->
     <string name="FullScreenGestureRelated">全面屏手势相关</string>
     <string name="remove_side_slider">移除侧滑条</string>
@@ -1144,8 +1176,8 @@
     <string name="very_dark_mode">极暗模式</string>
     <string name="extra_dim_enable">开启极暗模式</string>
     <string name="extra_dim_enable_summary">用颜色滤镜把屏幕压到系统最低亮度以下</string>
-    <string name="extra_dim_level">强度</string>
-    <string name="extra_dim_level_follow_min">尚未设置，系统按最弱档生效；拖动滑条后写入</string>
+    <string name="extra_dim_level">亮度</string>
+    <string name="extra_dim_level_follow_min">尚未设置，滑块按最弱档显示为 100%；拖动滑条后写入</string>
     <string name="extra_dim_persist">重启后保留</string>
     <string name="extra_dim_persist_summary">关闭时，重启后极暗模式会自动失效</string>
     <string name="extra_dim_unsupported">当前设备未加速颜色变换，无法开启极暗模式——强行开启会导致屏幕全黑。</string>
@@ -1272,6 +1304,7 @@
     <string name="net_host_error">无法找到指定服务器主机</string>
     <string name="net_connect_timeout_error">连接服务器超时, %s</string>
     <string name="net_download_error">下载过程发生错误</string>
+    <string name="download_verify_failed">安装包不完整或已损坏，请换一个下载源重试</string>
     <string name="net_no_cache_error">读取缓存失败</string>
     <string name="net_parse_error">解析数据时发生异常</string>
     <string name="request_failure">请求失败</string>
@@ -1502,4 +1535,6 @@
     <string name="metis_rule_browser_card_summary">目标为其他浏览器且链接是合法 http(s) 的卡片参与重定向。实验性：需要自身应用处理链接的卡片可能受影响</string>
     <string name="back_during_app_launch_goes_to_app">应用打开动画期间返回手势留在应用内</string>
     <string name="back_during_app_launch_goes_to_app_summary">应用仍在打开时，返回手势在应用内返回上一页，而不是回到桌面</string>
+    <string name="hide_floating_window_in_recents">在最近任务中隐藏小窗</string>
+    <string name="hide_floating_window_in_recents_summary">小窗任务在悬浮期间不在最近任务中显示，恢复全屏后重新出现。切换后立即生效。</string>
 </resources>

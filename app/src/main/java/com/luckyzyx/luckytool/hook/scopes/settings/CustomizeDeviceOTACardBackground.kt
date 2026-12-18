@@ -26,6 +26,7 @@ import com.highcapable.yukihookapi.extension.kavaref.hook
 import com.highcapable.yukihookapi.extension.kavaref.intercept
 import com.highcapable.yukihookapi.extension.kavaref.toClass
 import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
+import com.highcapable.yukihookapi.hook.log.YLog
 import com.luckyzyx.luckytool.utils.ModulePrefs
 import com.luckyzyx.luckytool.utils.dp
 import com.luckyzyx.luckytool.utils.getOSVersionCode
@@ -33,12 +34,24 @@ import com.luckyzyx.luckytool.utils.safeOfNull
 import java.io.File
 import java.lang.ref.WeakReference
 
+/**
+ * 自定义设备 OTA 卡片顶部背景（settings 进程）。
+ *
+ * 把自定义图片/视频应用到“关于手机”OTA 卡片顶部区域：
+ * 1. 拦截 AboutDeviceOtaUpdatePreference.onBindViewHolder，绑定后替换顶部背景并隐藏被覆盖的文字；
+ * 2. 拦截官方静态背景收敛与彩蛋视频切换方法，官方写回视图后补回自定义背景；
+ * 3. 拦截 MediaPlayer.setOnCompletionListener，用组合监听器处理自定义视频播放结束后的收敛；
+ * 4. Android 14 及以上且开启应用开关时，设备参数分享页沿用同一背景替换顶部区域。
+ * 运行期回调只使用已缓存引用与路径，取不到目标时保留原生行为。
+ */
 object CustomizeDeviceOTACardBackground : YukiBaseHooker() {
 
-    //拦截 MediaPlayer.setOnCompletionListener 时，内部还要再调一次真注册，用它挡住自递归
+    /** 是否正在替换完成监听器注册；避免包装后的监听器再次进入 setOnCompletionListener 造成自递归 */
     private var installingCompletionListener = false
 
+    /** 自定义卡片背景图片路径；空串表示未设置 */
     private var backgroundPath = ""
+    /** 自定义顶部视频路径；视频开关关闭时为空串 */
     private var videoPath = ""
 
     /** 宿主资源 id 按名字解析一次；getIdentifier 是 native 资源表查表，不能在每次 bind 时重做 */
@@ -67,20 +80,26 @@ object CustomizeDeviceOTACardBackground : YukiBaseHooker() {
     /** 子视图 id → 资源名：getResourceEntryName 是资源表反查，不能在每次 bind 时重做 */
     private val entryNames = HashMap<Int, String>()
 
-    //解码大图很贵，按路径与文件修改时间缓存，避免每次 bind 都在主线程重复解码
+    /** 缓存对应的背景图路径 */
     private var cachedBitmapPath = ""
+    /** 缓存图片解码时的文件修改时间，用于判断文件是否被替换 */
     private var cachedBitmapModifiedTime = 0L
+    /** 最近一次成功解码的背景图，路径或修改时间变化时重新解码 */
     private var cachedBitmap: Bitmap? = null
 
-    //官方视频/彩蛋的回调里拿不到 itemView，这里记住最近一次 bind 出来的顶部视图
+    /** 官方视频/彩蛋的回调里拿不到 itemView，这里记住最近一次 bind 出来的顶部背景视图 */
     private var topBgView: WeakReference<ImageView>? = null
+    /** 顶部背景遮罩视图（半透明纱）的弱引用，显示自定义图时隐藏 */
     private var topMaskView: WeakReference<ImageView>? = null
-    //视频播完的收尾要在监听器回调里调官方方法，回调里拿不到 preference 实例，bind 时记下来
+    /** 视频播完的收尾要在监听器回调里调官方方法，回调里拿不到 preference 实例，bind 时记下来 */
     private var topPreference: WeakReference<Any>? = null
 
-    //文件可能在 hook 加载之后被删掉，每次要用路径前都现查一遍
+    /** 文件可能在 hook 加载之后被删掉，每次要用路径前都现查一遍，避免把死路径交给宿主播放器 */
     private fun hasPlayableVideo(): Boolean = videoPath.isNotEmpty() && File(videoPath).exists()
 
+    /**
+     * 读取模块偏好并挂接 OTA 卡片与分享页相关 hook；未开启的功能不注册对应拦截。
+     */
     @SuppressLint("DiscouragedApi")
     override fun onHook() {
         val osCode = getOSVersionCode
@@ -95,6 +114,7 @@ object CustomizeDeviceOTACardBackground : YukiBaseHooker() {
             preferences(ModulePrefs).getString("customize_device_ota_card_video_path", "")
         } else ""
         val hideText = preferences(ModulePrefs).getBoolean("hide_ota_card_top_text", false)
+        // 是否把同一背景应用到设备参数分享页（仅 Android 14 及以上生效）
         val applySharePage =
             preferences(ModulePrefs).getBoolean("apply_device_parameter_sharing_page", false)
 
@@ -104,9 +124,14 @@ object CustomizeDeviceOTACardBackground : YukiBaseHooker() {
                 firstMethodOrNull { name = "onBindViewHolder" }?.hook {
                     after {
                         val holder = firstArg().get() ?: return@after
-                        val itemView =
-                            holder.asResolver().firstFieldOrNull { name = "itemView"; superclass() }
-                                ?.get<View>() ?: return@after
+                        // 运行时回调不再抛错式查找，取不到视图就保留原生卡片
+                        val itemView = holder.asResolver()
+                            .firstFieldOrNull { name = "itemView"; superclass() }
+                            ?.get<View>()
+                        if (itemView == null) {
+                            YLog.debug("CustomizeDeviceOTACardBackground -> 未找到 itemView 字段，跳过")
+                            return@after
+                        }
                         if (itemView is RelativeLayout) {
                             val topId = idOf(itemView.context, "about_device_top_bg")
                             val maskId = idOf(itemView.context, "about_device_top_video_mask")
@@ -123,6 +148,8 @@ object CustomizeDeviceOTACardBackground : YukiBaseHooker() {
                                 runCatching {
                                     firstFieldOrNull { name = "mCachedVideoPath" }
                                         ?.of(instance<Any>())?.set(null)
+                                }.onFailure {
+                                    YLog.error("CustomizeDeviceOTACardBackground -> 清理失效视频路径缓存失败", it)
                                 }
                             }
 
@@ -156,20 +183,26 @@ object CustomizeDeviceOTACardBackground : YukiBaseHooker() {
                 firstMethodOrNull { name = "getTopDrawableBg" }?.intercept {
                     proceed()
                     //此处官方可能刚把 bg 置 GONE 去露彩蛋视频，可见性按现状判断，不能硬顶上来
-                    restoreTopBackground(false)
+                    runCatching { restoreTopBackground(false) }.onFailure {
+                        YLog.error("CustomizeDeviceOTACardBackground -> 补回顶部静态背景失败", it)
+                    }
                     null
                 }
                 val showTopVideoLastFrame = firstMethodOrNull { name = "showTopVideoLastFrame" }
                 showTopVideoLastFrame?.intercept {
                     proceed()
-                    restoreTopBackground(true)
+                    runCatching { restoreTopBackground(true) }.onFailure {
+                        YLog.error("CustomizeDeviceOTACardBackground -> 补回顶部视频最后一帧失败", it)
+                    }
                     null
                 }
                 firstMethodOrNull { name = "showEasterEggVideo" }?.intercept {
                     //show=true 是刚露出彩蛋视频，show=false 才是收回静态背景
                     val show = arg<Boolean>(0) ?: false
                     proceed()
-                    restoreTopBackground(!show)
+                    runCatching { restoreTopBackground(!show) }.onFailure {
+                        YLog.error("CustomizeDeviceOTACardBackground -> 切换彩蛋视频背景失败", it)
+                    }
                     null
                 }
                 if (videoEnabled) {
@@ -199,16 +232,19 @@ object CustomizeDeviceOTACardBackground : YukiBaseHooker() {
                             installingCompletionListener = true
                             try {
                                 mediaPlayer.setOnCompletionListener { player ->
-                                    //先让官方跑（它负责把 mVideoState 置 COMPLETED，后续分支依赖它）
-                                    official.onCompletion(player)
-                                    //有自定义背景图就换回自定义图；没有就交给官方收敛，免得冻在最后一帧
-                                    if (!restoreTopBackground(true)) {
-                                        topPreference?.get()?.let { preference ->
-                                            runCatching {
+                                    // 播放结束回调在媒体线程触发，整段包住避免异常逃逸到宿主播放器
+                                    runCatching {
+                                        //先让官方跑（它负责把 mVideoState 置 COMPLETED，后续分支依赖它）
+                                        official.onCompletion(player)
+                                        //有自定义背景图就换回自定义图；没有就交给官方收敛，免得冻在最后一帧
+                                        if (!restoreTopBackground(true)) {
+                                            topPreference?.get()?.let { preference ->
                                                 showTopVideoLastFrame?.copy()?.of(preference)
                                                     ?.invoke<Any>()
                                             }
                                         }
+                                    }.onFailure {
+                                        YLog.error("CustomizeDeviceOTACardBackground -> 处理视频播放结束回调失败", it)
                                     }
                                 }
                             } finally {
@@ -230,8 +266,14 @@ object CustomizeDeviceOTACardBackground : YukiBaseHooker() {
                         val textureView = arg<TextureView>(0) ?: return@intercept null
                         val player = firstFieldOrNull { name = "mAboutDeviceTopMediaPlayer" }
                             ?.of(instance)?.get<MediaPlayer>()
-                        runCatching { player?.setVolume(0F, 0F) }
-                        textureView.setTransform(createCenterCropMatrix(textureView, player))
+                        runCatching { player?.setVolume(0F, 0F) }.onFailure {
+                            YLog.error("CustomizeDeviceOTACardBackground -> 静音自定义视频失败", it)
+                        }
+                        runCatching {
+                            textureView.setTransform(createCenterCropMatrix(textureView, player))
+                        }.onFailure {
+                            YLog.error("CustomizeDeviceOTACardBackground -> 设置自定义视频变换失败", it)
+                        }
                         null
                     }
                 }
@@ -259,15 +301,20 @@ object CustomizeDeviceOTACardBackground : YukiBaseHooker() {
                     parameters(Menu::class, MenuInflater::class)
                 }?.hook {
                     after {
-                        val context = firstMethodOrNull { name = "getContext"; superclass() }
-                            ?.of(instance)?.invoke<Context>() ?: return@after
-                        val menu = firstArg().get<Menu>() ?: return@after
-                        val menuInflater = lastArg().get<MenuInflater>() ?: return@after
-                        val menuId = context.resources.getIdentifier(
-                            "about_device_share_menu", "menu",
-                            this@CustomizeDeviceOTACardBackground.packageName
-                        )
-                        menuInflater.inflate(menuId, menu)
+                        // 运行期回调内全部使用 OrNull 查找，异常只记日志
+                        runCatching {
+                            val context = firstMethodOrNull { name = "getContext"; superclass() }
+                                ?.of(instance)?.invoke<Context>() ?: return@after
+                            val menu = firstArg().get<Menu>() ?: return@after
+                            val menuInflater = lastArg().get<MenuInflater>() ?: return@after
+                            val menuId = context.resources.getIdentifier(
+                                "about_device_share_menu", "menu",
+                                this@CustomizeDeviceOTACardBackground.packageName
+                            )
+                            menuInflater.inflate(menuId, menu)
+                        }.onFailure {
+                            YLog.error("CustomizeDeviceOTACardBackground -> 添加分享菜单项失败", it)
+                        }
                     }
                 }
                 firstMethodOrNull {
@@ -275,20 +322,25 @@ object CustomizeDeviceOTACardBackground : YukiBaseHooker() {
                     parameters(MenuItem::class)
                     returnType = Boolean::class
                 }?.intercept {
-                    val context = firstMethodOrNull { name = "getContext"; superclass() }
-                        ?.of(instance)?.invoke<Context>() ?: return@intercept proceed()
-                    val menuItem = firstArg<MenuItem>() ?: return@intercept proceed()
-                    val shareId = context.resources.getIdentifier(
-                        "about_share", "id",
-                        this@CustomizeDeviceOTACardBackground.packageName
-                    )
-                    if (menuItem.itemId != shareId) return@intercept proceed()
-                    context.startActivity(
-                        "com.android.settings",
-                        "com.oplus.settings.feature.deviceinfo.aboutphone.ShareAboutPhoneActivity",
-                        false
-                    )
-                    proceed()
+                    runCatching {
+                        val context = firstMethodOrNull { name = "getContext"; superclass() }
+                            ?.of(instance)?.invoke<Context>() ?: return@intercept proceed()
+                        val menuItem = firstArg<MenuItem>() ?: return@intercept proceed()
+                        val shareId = context.resources.getIdentifier(
+                            "about_share", "id",
+                            this@CustomizeDeviceOTACardBackground.packageName
+                        )
+                        if (menuItem.itemId != shareId) return@intercept proceed()
+                        context.startActivity(
+                            "com.android.settings",
+                            "com.oplus.settings.feature.deviceinfo.aboutphone.ShareAboutPhoneActivity",
+                            false
+                        )
+                        proceed()
+                    }.getOrElse {
+                        YLog.error("CustomizeDeviceOTACardBackground -> 打开设备参数分享页失败", it)
+                        proceed()
+                    }
                 }
             }
 
@@ -297,30 +349,39 @@ object CustomizeDeviceOTACardBackground : YukiBaseHooker() {
             .resolve().apply {
                 firstMethodOrNull { name = "updateOsVersion" }?.hook {
                     after {
-                        val activity = instance<Activity>()
-                        val relativeLayout =
-                            activity.findViewById<RelativeLayout>(
-                                idOf(activity, "parent_relativeLayout")
-                            ) ?: (activity.findViewById<LinearLayout>(idOf(activity, "lin_button"))
-                                ?.parentOrNull<RelativeLayout>())
-                            ?: return@after
+                        // 分享页刷新回调：取不到 Activity/布局或无背景图时直接放弃，异常只记日志
+                        runCatching {
+                            val activity = instance as? Activity ?: return@after
+                            val relativeLayout =
+                                activity.findViewById<RelativeLayout>(
+                                    idOf(activity, "parent_relativeLayout")
+                                ) ?: (activity.findViewById<LinearLayout>(idOf(activity, "lin_button"))
+                                    ?.parentOrNull<RelativeLayout>())
+                                ?: return@after
 
-                        //解码走缓存，且在拿到目标容器之后再做，避免容器缺失时白解一张大图
-                        val bitmap = loadBackgroundBitmap(backgroundPath) ?: return@after
-                        val drawableFactory = RoundedBitmapDrawableFactory.create(
-                            relativeLayout.resources, bitmap
-                        )
-                        drawableFactory.cornerRadius = 12F.dp
+                            //解码走缓存，且在拿到目标容器之后再做，避免容器缺失时白解一张大图
+                            val bitmap = loadBackgroundBitmap(backgroundPath) ?: return@after
+                            val drawableFactory = RoundedBitmapDrawableFactory.create(
+                                relativeLayout.resources, bitmap
+                            )
+                            drawableFactory.cornerRadius = 12F.dp
 
-                        //原来的顶部背景块整块移除，避免压在自定义图上
-                        activity.findViewById<View>(idOf(activity, "about_device_top_bg"))
-                            ?.let { relativeLayout.removeView(it) }
-                        relativeLayout.background = drawableFactory
+                            //原来的顶部背景块整块移除，避免压在自定义图上
+                            activity.findViewById<View>(idOf(activity, "about_device_top_bg"))
+                                ?.let { relativeLayout.removeView(it) }
+                            relativeLayout.background = drawableFactory
+                        }.onFailure {
+                            YLog.error("CustomizeDeviceOTACardBackground -> 设置分享页背景失败", it)
+                        }
                     }
                 }
             }
     }
 
+    /**
+     * 读取并解码背景图，按路径与文件修改时间复用缓存。
+     * 解码失败时返回 null，由调用方保留原生背景。
+     */
     private fun loadBackgroundBitmap(path: String): Bitmap? {
         if (path.isEmpty()) return null
         val modifiedTime = runCatching { File(path).lastModified() }.getOrDefault(0L)
@@ -334,8 +395,11 @@ object CustomizeDeviceOTACardBackground : YukiBaseHooker() {
         return bitmap
     }
 
-    //forceVisible=false 时只预置图不改可见性；可见时顺手把遮罩藏掉，免得半透明纱压暗自定义图
-    //返回值表示是否真的写了自定义图，false 说明没有图可画，调用方可以退回官方收尾
+    /**
+     * 把自定义背景图写回顶部背景视图。
+     * forceVisible=false 时只预置图不改可见性；可见时顺手把遮罩藏掉，免得半透明纱压暗自定义图。
+     * @return 是否真的写了自定义图，false 说明没有图可画，调用方可以退回官方收尾
+     */
     private fun restoreTopBackground(forceVisible: Boolean): Boolean {
         val bgView = topBgView?.get() ?: return false
         val bitmap = loadBackgroundBitmap(backgroundPath) ?: return false
@@ -348,7 +412,10 @@ object CustomizeDeviceOTACardBackground : YukiBaseHooker() {
         return true
     }
 
-    //官方那套 Matrix 只适配官方素材，自定义视频自己按 centerCrop 铺满
+    /**
+     * 为自定义视频生成 centerCrop 变换矩阵：按视图与视频尺寸取较大缩放比并居中。
+     * 官方那套 Matrix 只适配官方素材，自定义视频自己按 centerCrop 铺满；尺寸未就绪时返回单位矩阵。
+     */
     private fun createCenterCropMatrix(textureView: TextureView, player: MediaPlayer?): Matrix {
         val matrix = Matrix()
         val videoWidth = runCatching { player?.videoWidth ?: 0 }.getOrDefault(0)

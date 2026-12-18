@@ -11,15 +11,16 @@ import com.highcapable.yukihookapi.hook.log.YLog
 import org.luckypray.dexkit.DexKitBridge
 
 /**
- * 移除云服务数据网络限制。
+ * 解除云服务的网络类型限制。
  *
- * 云服务用网络类型作为限制的唯一输入：1 为蜂窝、2 为 WiFi，
- * 把 1 改写为 2 后备份、恢复、同步链路即按 WiFi 执行。
+ * 云备份/恢复流程只允许在特定网络类型下执行；这里定位 NetworkUtil 中返回网络类型的类，
+ * 把所有无参返回 Int 的方法结果从 1（移动网络）映射为 2，使移动网络也被视为可用。
  *
- * 该类在版本间迁移过归属，按代际依次尝试，任一命中即返回；全部未命中只记录日志，
- * 不再抛出异常中断 onPackageReady。
+ * @property dexKitBridge 仅在 [onHook] 执行期间有效的 DexKit 桥，用于定位网络类型工具类
  */
 class RemoveNetworkRestriction(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
+
+    /** 定位 NetworkUtil 并把返回 1 的网络类型统一改写为 2 */
     override fun onHook() {
         if (hookNetworkStatusDelegate()) return
         if (hookLegacyNetworkUtil()) return

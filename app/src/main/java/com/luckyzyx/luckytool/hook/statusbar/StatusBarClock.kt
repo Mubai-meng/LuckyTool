@@ -14,6 +14,7 @@ import com.highcapable.yukihookapi.extension.kavaref.hook
 import com.highcapable.yukihookapi.extension.kavaref.intercept
 import com.highcapable.yukihookapi.extension.kavaref.toClass
 import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
+import com.highcapable.yukihookapi.hook.log.YLog
 import com.luckyzyx.luckytool.hook.utils.sysui.LunarHelperUtils
 import com.luckyzyx.luckytool.utils.ModulePrefs
 import com.luckyzyx.luckytool.utils.dp
@@ -26,49 +27,85 @@ import java.util.Calendar
 import java.util.Date
 import java.util.WeakHashMap
 
+/**
+ * 状态栏时钟 hooker：在 SystemUI 进程内拦截状态栏 Clock 的文本生成与测量流程，
+ * 按模块配置替换日期/时间格式、字号、内边距与农历文案，并修正多排时钟的测量宽度。
+ */
 class StatusBarClock : YukiBaseHooker() {
 
+    /** 时钟 hooker 的常量定义，集中存放日志前缀。 */
+    companion object {
+        /** 日志前缀，用于记录可选符号缺失与定时任务异常。 */
+        private const val TAG = "StatusBarClock"
+    }
+
+    /** 时钟显示模式："0" 关闭，"1" 日期时间组合，"2" 自定义格式；onHook 时读取。 */
     val clockMode = preferences(ModulePrefs).getString("statusbar_clock_mode", "0")
+    /** 是否在日期行显示年。 */
     val isYear = preferences(ModulePrefs).getBoolean("statusbar_clock_show_year", false)
+    /** 是否在日期行显示月。 */
     val isMonth = preferences(ModulePrefs).getBoolean("statusbar_clock_show_month", false)
+    /** 是否在日期行显示日。 */
     val isDay = preferences(ModulePrefs).getBoolean("statusbar_clock_show_day", false)
+    /** 是否在日期行显示星期。 */
     val isWeek = preferences(ModulePrefs).getBoolean("statusbar_clock_show_week", false)
+    /** 是否在时间前显示时段（凌晨/上午等）。 */
     val isPeriod = preferences(ModulePrefs).getBoolean("statusbar_clock_show_period", false)
+    /** 是否在时间前显示地支时辰。 */
     val isDoubleHour =
         preferences(ModulePrefs).getBoolean("statusbar_clock_show_double_hour", false)
+    /** 是否在时间中显示秒。 */
     val isSecond = preferences(ModulePrefs).getBoolean("statusbar_clock_show_second", false)
+    /** 是否去掉日期与时间之间的空格。 */
     val isHideSpace = preferences(ModulePrefs).getBoolean("statusbar_clock_hide_spaces", false)
+    /** 是否为双排显示（日期与时间分成两行）。 */
     val isDoubleRow = preferences(ModulePrefs).getBoolean("statusbar_clock_show_doublerow", false)
 
+    /** 多排时钟的水平对齐方式（left/center/right），由 dataChannel 实时更新。 */
     var clockAlignment =
         preferences(ModulePrefs).getString("statusbar_clock_text_alignment", "center")
 
+    /** 单排模式用户字号（dp），0 表示不覆盖系统字号；由 dataChannel 更新。 */
     var singleRowFontSize =
         preferences(ModulePrefs).getInt("statusbar_clock_singlerow_fontsize", 0)
+    /** 双排模式用户字号（dp），0 表示不覆盖系统字号；由 dataChannel 更新。 */
     var doubleRowFontSize =
         preferences(ModulePrefs).getInt("statusbar_clock_doublerow_fontsize", 0)
 
+    /** 自定义格式字符串，支持 N/NNN 农历、FF 时段、GG 地支等占位符；由 dataChannel 更新。 */
     var customFormat =
         preferences(ModulePrefs).getString("statusbar_clock_custom_format", "HH:mm:ss")
+    /** 自定义格式模式下的用户字号（dp），0 表示不覆盖；由 dataChannel 更新。 */
     var customFontsize = preferences(ModulePrefs).getInt("statusbar_clock_custom_fontsize", 0)
+    /** 时钟最小宽度（单位为 0.1dp，写入时乘 10），0 表示不限制；由 dataChannel 更新。 */
     var customMinimumWidth =
         preferences(ModulePrefs).getInt("statusbar_clock_custom_minimum_width", 0)
 
+    /** 是否使用用户选择的字体样式（默认/粗体）。 */
     val userTypeface = preferences(ModulePrefs).getBoolean("statusbar_clock_user_typeface", false)
+    /** 用户字体样式下是否使用粗体；由 dataChannel 更新。 */
     var useBoldFont =
         preferences(ModulePrefs).getBoolean("statusbar_clock_use_bold_font_style", false)
 
+    /** 是否启用自定义内边距。 */
     val customPadding = preferences(ModulePrefs).getBoolean("statusbar_clock_custom_padding", false)
+    /** 自定义上内边距（dp），0 表示保留宿主原值；由 dataChannel 更新。 */
     var customTopPadding = preferences(ModulePrefs).getInt("statusbar_clock_custom_top_padding", 0)
+    /** 自定义下内边距（dp），0 表示保留宿主原值；由 dataChannel 更新。 */
     var customBottomPadding =
         preferences(ModulePrefs).getInt("statusbar_clock_custom_bottom_padding", 0)
+    /** 自定义左内边距（dp），0 表示保留宿主原值；由 dataChannel 更新。 */
     var customLeftPadding =
         preferences(ModulePrefs).getInt("statusbar_clock_custom_left_padding", 0)
+    /** 自定义右内边距（dp），0 表示保留宿主原值；由 dataChannel 更新。 */
     var customRightPadding =
         preferences(ModulePrefs).getInt("statusbar_clock_custom_right_padding", 0)
 
+    /** 农历辅助类实例缓存；首次生成农历文案时创建，运行期复用。 */
     var lunarInstance: Any? = null
+    /** 当前双排模式使用的换行分隔符，由 initView 按模式更新。 */
     var newline = ""
+    /** 上次已记录的测量目标宽度，用于避免同一宽度重复输出调试日志。 */
     private var lastLoggedWidth = -1
 
     /** 秒级驱动共用一个 Handler：每个 Clock 各起一条 Timer 线程会随状态栏/锁屏/AOD 成倍增长 */
@@ -77,9 +114,14 @@ class StatusBarClock : YukiBaseHooker() {
     /** 视图是否就是状态栏时钟：getResourceEntryName 是 native 查表，按视图缓存一次 */
     private val clockViewFlags = WeakHashMap<TextView, Boolean>()
 
+    /**
+     * 订阅时钟配置变更，并安装状态栏 Clock 的文本生成/测量 hook 与 StatClock 的刷新/测量 hook。
+     * clockMode 为 0 或空时直接退出，不接管系统默认时钟。
+     */
     override fun onHook() {
         val osCode = getOSVersionCode
 
+        // 关闭自定义时钟时不安装任何 hook，避免影响宿主默认表现
         if (clockMode.isBlank() || clockMode == "0") return
         dataChannel.wait<String>("statusbar_clock_text_alignment") { clockAlignment = it }
         dataChannel.wait<String>("statusbar_clock_custom_format") { customFormat = it }
@@ -96,20 +138,23 @@ class StatusBarClock : YukiBaseHooker() {
         //Source Clock
         "com.android.systemui.statusbar.policy.Clock".toClass().resolve().apply {
             //热路径成员只解析一次，循环内只做实例绑定
-            val updateClock = firstMethodOrNull { name = "updateClock" }
+            val updateClockMethod = firstMethodOrNull { name = "updateClock" }
+            if (updateClockMethod == null) {
+                YLog.debug("$TAG updateClock 方法缺失，跳过秒级刷新")
+            }
             val mCalendarField = firstFieldOrNull { name = "mCalendar" }
-
             firstConstructor { parameterCount = 3 }.hook {
                 after {
                     val clockView = instance<TextView>()
                     if (!clockView.isClockView()) return@after
-                    if (updateClock == null) return@after
 
+                    if (updateClockMethod == null) return@after
                     //宿主自带的秒级 ticker 只在开启秒显示时驱动，这里统一补一条：
                     //视图离开窗口就停，重新挂上再续，避免对已销毁视图每秒空转
                     val tick = object : Runnable {
                         override fun run() {
-                            updateClock.copy().of(clockView).invoke()
+                            runCatching { updateClockMethod.copy().of(clockView).invoke() }
+                                .onFailure { YLog.error("$TAG updateClock 调用失败", it) }
                             mainHandler.postDelayed(this, nextSecondDelay())
                         }
                     }
@@ -135,8 +180,14 @@ class StatusBarClock : YukiBaseHooker() {
                 if (!clockView.isClockView()) return@intercept original
                 clockView.initView()
                 val context = clockView.context
+                // mCalendar 为运行期按实例读取的字段；缺失时回退原实现文本，避免抛错式查找
                 val mCalendar = mCalendarField?.copy()?.of(instance)?.get<Calendar>()
-                val nowTime = mCalendar?.time ?: Date()
+                if (mCalendar == null) {
+                    YLog.error("$TAG mCalendar 字段缺失，保留原时钟文本")
+                    return@intercept original
+                }
+                val nowTime = mCalendar.time ?: Date()
+                // "1" 为日期时间组合，"2" 为自定义格式，其余模式保持宿主原实现
                 when (clockMode) {
                     "1" -> getDate(context, nowTime) + newline + getTime(context, nowTime)
                     "2" -> formatDate(getFormat(context, customFormat, nowTime), nowTime)
@@ -177,6 +228,9 @@ class StatusBarClock : YukiBaseHooker() {
                     parameterCount = 2
                 }
 
+                /**
+                 * 计算多排时钟应上报的测量宽度；非多排且未设置最小宽度时返回 null，沿用宿主原测量结果。
+                 */
                 fun resolverClockWidth(clockView: TextView, padEnd: Int): Int? {
                     //用户显式设置的宽度优先，设置多少就是多少
                     if (customMinimumWidth > 0) return customMinimumWidth * 10
@@ -235,9 +289,17 @@ class StatusBarClock : YukiBaseHooker() {
                         instanceOrNull<View>()?.requestLayout()
                     }
                 }
+                // 预解析秒显示字段；运行期只绑定实例，缺失时跳过并保留宿主行为
+                val showSecondsField = firstFieldOrNull { name = "mShowSeconds"; superclass() }
                 firstMethodOrNull { name = "updateMinWidth" }?.hook {
                     before {
-                        firstField { name = "mShowSeconds"; superclass() }.of(instance).set(true)
+                        val field = showSecondsField
+                        if (field == null) {
+                            YLog.error("$TAG mShowSeconds 字段缺失，跳过秒显示注入")
+                        } else {
+                            runCatching { field.copy().of(instance).set(true) }
+                                .onFailure { YLog.error("$TAG mShowSeconds 写入失败", it) }
+                        }
                     }
                 }
             }
@@ -251,13 +313,27 @@ class StatusBarClock : YukiBaseHooker() {
         safeOfNull { resources.getResourceEntryName(id) } == "clock"
     }
 
+    /**
+     * 生成指定等级的农历日期文本（1 最简，4 最详）。
+     * 类加载器或宿主农历实现不可用时返回空串并记录日志，保证时钟其余部分仍能显示。
+     */
     private fun getLunar(context: Context, level: Int = 4): String {
-        LunarHelperUtils(hostClassLoader!!).apply {
-            if (lunarInstance == null) lunarInstance = getInstance(context)
-            return generateLunarDate(level)
+        val loader = hostClassLoader ?: run {
+            YLog.error("$TAG hostClassLoader 不可用，跳过农历日期")
+            return ""
+        }
+        return runCatching {
+            val helper = LunarHelperUtils(loader)
+            // 农历辅助实例缓存到字段，避免每次走时重复反射构造
+            if (lunarInstance == null) lunarInstance = helper.getInstance(context)
+            helper.generateLunarDate(level)
+        }.getOrElse {
+            YLog.error("$TAG 农历日期生成失败，返回空文本", it)
+            ""
         }
     }
 
+    /** 按当前模式刷新时钟视图的字体、字号、内边距、行数与对齐方式，文本变更后也会调用以恢复样式。 */
     private fun TextView.initView() {
         //本方法在 onMeasure 前后各跑一次，setTextSize/setPadding/setLineSpacing 会触发 requestLayout，
         //在测量阶段请求布局会形成「测量→请求布局→再测量」循环，所以每项先比对再写。
@@ -326,6 +402,10 @@ class StatusBarClock : YukiBaseHooker() {
         if (gravity != targetGravity) gravity = targetGravity
     }
 
+    /**
+     * 把自定义格式中的扩展占位符替换为实际文本：N/NNN 系列为农历日期，dddd 为带单位日期，
+     * FF 为中文时段，GG 为地支时辰。必须先替换长占位符再替换短占位符，避免子串被提前替换。
+     */
     private fun getFormat(context: Context, format: String, nowTime: Date): String {
         var finalFormat: String = format
         if (finalFormat.contains("NNNN")) finalFormat = finalFormat.replace(
@@ -348,6 +428,7 @@ class StatusBarClock : YukiBaseHooker() {
         return finalFormat
     }
 
+    /** 按小时把时间划分成中文时段（凌晨/上午/中午/下午/傍晚/晚上）。 */
     private fun getPeriod(nowTime: Date): String {
         return when (formatDate("HH", nowTime)) {
             "00", "01", "02", "03", "04", "05" -> "凌晨"
@@ -360,6 +441,7 @@ class StatusBarClock : YukiBaseHooker() {
         }
     }
 
+    /** 按小时返回地支时辰文本（如“子时”）；地支表缺失或长度异常时返回空串。 */
     private fun getDiZhiHour(nowTime: Date): String {
         val diZhiArr = LunarHelperUtils.mDiZhi
 
@@ -384,6 +466,7 @@ class StatusBarClock : YukiBaseHooker() {
         return curHour
     }
 
+    /** 按模块配置拼接日期格式（中英文排布不同），空格与双排判断会影响是否插入分隔符。 */
     private fun getDate(context: Context, nowTime: Date): String {
         var dateFormat = ""
         if (isZh(context)) {
@@ -411,6 +494,7 @@ class StatusBarClock : YukiBaseHooker() {
         return formatDate(dateFormat, nowTime)
     }
 
+    /** 按 12/24 小时制、秒显示、时段与地支开关拼接时间文本。 */
     private fun getTime(context: Context, nowTime: Date): String {
         var period: String
         var doubleHour: String

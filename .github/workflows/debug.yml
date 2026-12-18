@@ -44,7 +44,8 @@ jobs:
           export PATH="$SDK_ROOT/cmdline-tools/latest/bin:$SDK_ROOT/platform-tools:$PATH"
           yes | sdkmanager --licenses > /dev/null 2>&1 || true
           # compileSdk=37 + minorApiLevel=1 → platforms;android-37.1（不存在 platforms;android-37）
-          sdkmanager --install "platform-tools" "platforms;android-37.1" "build-tools;37.0.0"
+          # KavaRef fork 只写 compileSdk=37（不带 minor），要的是 platforms;android-37.0，两个都装
+          sdkmanager --install "platform-tools" "platforms;android-37.0" "platforms;android-37.1" "build-tools;37.0.0"
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "$SDK_ROOT/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
@@ -52,6 +53,47 @@ jobs:
 
       - name: 安装 Gradle
         uses: gradle/actions/setup-gradle@v4
+
+      # 工程依赖的是 mavenLocal 里 fork 过的 com.highcapable.kavaref:1.2.0（MemberScope 在 *OrNull 查询后
+      # 还会把 optional 状态还原回去），Maven Central 的同版本没有这个行为，runner 上也没有本地产物，
+      # 所以先把 fork 发布进 ~/.m2；settings.gradle.kts 里 mavenLocal 排第一，且只放行这个 group。
+      - name: 发布 KavaRef fork 到本地 Maven
+        env:
+          KAVAREF_FORK_BRANCH: fork
+        run: |
+          set -euo pipefail
+          # 目录名必须能当类名用：gropify 会拿项目目录名生成源码，带连字符直接报 Illegal class name
+          FORK="${RUNNER_TEMP}/KavaRef"
+          git clone --quiet --branch "${KAVAREF_FORK_BRANCH}" https://github.com/luckyzyx/KavaRef.git "${FORK}" \
+            || { echo "::error::拉取 KavaRef fork 的 ${KAVAREF_FORK_BRANCH} 分支失败"; exit 1; }
+          cd "${FORK}"
+          chmod +x ./gradlew
+          echo "KavaRef fork ${KAVAREF_FORK_BRANCH} @ $(git rev-parse HEAD)"
+          # 只发布 LuckyTool 用到的三个坐标，bom / jvm / 示例工程不参与
+          # 插件仓库解析偶发失败（gropify 来自 Gradle Plugin Portal），重试比整条流水线重跑便宜
+          attempt=1
+          while ! ./gradlew --no-daemon --console=plain \
+            :kavaref-core:publishToMavenLocal \
+            :kavaref-extension:publishToMavenLocal \
+            :kavaref-android:publishToMavenLocal; do
+            if [ "${attempt}" -ge 3 ]; then
+              echo "::error::fork 发布失败，已重试 ${attempt} 次"
+              exit 1
+            fi
+            echo "第 ${attempt} 次发布失败，10 秒后重试"
+            attempt=$((attempt + 1))
+            sleep 10
+          done
+          M2="${HOME}/.m2/repository/com/highcapable/kavaref"
+          for f in kavaref-core/1.2.0/kavaref-core-1.2.0.jar \
+                   kavaref-extension/1.2.0/kavaref-extension-1.2.0.jar \
+                   kavaref-android/1.2.0/kavaref-android-1.2.0.aar; do
+            if [ ! -f "${M2}/${f}" ]; then
+              echo "::error::fork 没有发布出 ${f}"
+              exit 1
+            fi
+          done
+          echo "KavaRef fork ${KAVAREF_FORK_BRANCH} 已发布到本地 Maven"
 
       - name: 准备签名配置
         env:

@@ -3,7 +3,9 @@ package com.luckyzyx.luckytool.hook.scopes.ota
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.SystemProperties
+import android.provider.OpenableColumns
 import android.view.Menu
 import androidx.core.content.edit
 import com.highcapable.betterandroid.ui.extension.view.toast
@@ -151,8 +153,8 @@ class EnableOpexLocalInstall(val dexKitBridge: DexKitBridge) : YukiBaseHooker() 
                                 YLog.debug("takePersistableUriPermission error: ${t.message}")
                             }
 
-                            // 只接受 ovl_update 前缀的文件，其他文件忽略并提示
-                            val name = uri.path?.substringAfterLast("/") ?: return@before
+                            // 文件选择器返回的 content URI 末段通常是文档 ID，文件名要向 provider 查询
+                            val name = resolveDisplayName(activity, uri) ?: return@before
                             if (!name.startsWith("ovl_update")) {
                                 activity.toast("not ovl_update")
                                 return@before
@@ -207,4 +209,17 @@ class EnableOpexLocalInstall(val dexKitBridge: DexKitBridge) : YukiBaseHooker() 
             } ?: YLog.error("EnableOpexLocalInstall: onActivityResult not found")
         }
     }
+
+    /**
+     * 取所选文件的显示名。
+     *
+     * OPEN_DOCUMENT 返回的 content URI 末段通常是文档 ID（Downloads 的 msf:、Media 的 downloads: 等），
+     * 直接当文件名会把 ovl_update 包判成其他文件；按 OpenableColumns.DISPLAY_NAME 查询，
+     * 查询不到再退回 URI 末段（外部存储 provider 的末段就是文件名）。
+     */
+    private fun resolveDisplayName(context: Context, uri: Uri): String? = runCatching {
+        context.contentResolver.query(
+            uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null
+        )?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+    }.getOrNull()?.takeIf { it.isNotBlank() } ?: uri.lastPathSegment?.substringAfterLast("/")
 }

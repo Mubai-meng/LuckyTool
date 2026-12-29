@@ -34,6 +34,7 @@ import com.luckyzyx.luckytool.R
 import com.luckyzyx.luckytool.data.MemcConfigActivity
 import com.luckyzyx.luckytool.data.MemcConfigPackage
 import com.luckyzyx.luckytool.ui.compose.components.ActionListDialog
+import com.luckyzyx.luckytool.ui.compose.components.DialogHost
 import com.luckyzyx.luckytool.ui.compose.components.pageInset
 import com.luckyzyx.luckytool.ui.compose.components.AppPickerDialog
 import com.luckyzyx.luckytool.ui.compose.components.ChoiceItem
@@ -348,7 +349,7 @@ internal fun LazyItemScope.MemcConfigContent() {
         }
     }
 
-    if (showPkgDialog) {
+    DialogHost(visible = showPkgDialog) {
         MemcPackageDialog(
             context = context,
             initial = pkgTarget,
@@ -364,7 +365,7 @@ internal fun LazyItemScope.MemcConfigContent() {
         )
     }
 
-    if (showActDialog) {
+    DialogHost(visible = showActDialog) {
         MemcActivityDialog(
             context = context,
             initial = actTarget,
@@ -380,7 +381,7 @@ internal fun LazyItemScope.MemcConfigContent() {
         )
     }
 
-    if (showResetConfirm) {
+    DialogHost(visible = showResetConfirm) {
         ConfirmDialog(
             title = stringResource(R.string.reset),
             message = stringResource(R.string.restore_frame_insertion_configuration_data),
@@ -392,7 +393,7 @@ internal fun LazyItemScope.MemcConfigContent() {
         )
     }
 
-    if (showVersionSheet) {
+    DialogHost(visible = showVersionSheet) {
         ActionListDialog(
             title = stringResource(R.string.memc_version_select_title),
             items = listOf("x7", "x7p").map { ChoiceItem(key = it, title = it) },
@@ -632,6 +633,34 @@ internal fun MemcPackageDialog(
         onConfirm = confirm,
         secondaryLabel = stringResource(if (canRemove) R.string.remove else android.R.string.cancel),
         onSecondary = onSecondary,
+        childDialogs = {
+            DialogHost(visible = showAppPicker) {
+                AppPickerDialog(
+                    title = "PackageName",
+                    multiMode = false,
+                    onDismiss = { showAppPicker = false },
+                    onConfirm = { list ->
+                        if (list.isNotEmpty()) packName = list.first().packageName
+                        showAppPicker = false
+                    },
+                )
+            }
+
+            DialogHost(request = initial?.takeIf { showDeleteConfirm }) { target ->
+                ConfirmDialog(
+                    title = stringResource(R.string.remove),
+                    message = stringResource(
+                        R.string.confirm_to_delete_this_configuration,
+                        target.packName,
+                    ),
+                    onDismiss = { showDeleteConfirm = false },
+                    onConfirm = {
+                        showDeleteConfirm = false
+                        onDelete(target)
+                    },
+                )
+            }
+        },
         content = {
             // 外壳与按钮行两条线共用，正文的输入框由样式位按外观线画
             MemcPackageFields(
@@ -646,40 +675,20 @@ internal fun MemcPackageDialog(
             )
         },
     )
-
-    if (showAppPicker) {
-        AppPickerDialog(
-            title = "PackageName",
-            multiMode = false,
-            onDismiss = { showAppPicker = false },
-            onConfirm = { list ->
-                if (list.isNotEmpty()) packName = list.first().packageName
-                showAppPicker = false
-            },
-        )
-    }
-
-    if (showDeleteConfirm && initial != null) {
-        ConfirmDialog(
-            title = stringResource(R.string.remove),
-            message = stringResource(
-                R.string.confirm_to_delete_this_configuration,
-                initial.packName,
-            ),
-            onDismiss = { showDeleteConfirm = false },
-            onConfirm = {
-                showDeleteConfirm = false
-                onDelete(initial)
-            },
-        )
-    }
 }
+
+/**
+ * 弹窗内输入框的内容内边距：横向留给弹窗外壳的正文缩进，输入框自己不再缩进，
+ * 输入文字与下划线才能与提示文字、按钮行两侧对齐；纵向沿用 COUI 带小标题输入框的 10/11dp。
+ */
+private val MemcDialogFieldPadding = PaddingValues(top = 10.dp, bottom = 11.dp)
 
 /**
  * 包名配置弹窗正文：三个字段 + 提示，字段的外形与配色由样式位按外观线画。
  *
  * 只负责渲染与回调透传，校验、落盘与按钮行动由调用方统一持有。
- * 字段间 8dp 由容器给，两条线一致。
+ * 字段间 8dp 由容器给，两条线一致；输入框横向内边距交给 [MemcDialogFieldPadding] 清掉，
+ * 文字左边界与上方提示、下方按钮行外沿对齐。
  *
  * 包名格只用于展示选中的应用：空白浮层接住点击后打开选择器（输入框自己会吞掉按下/抬起），
  * 所以它带 readOnly——material 线的输入框真的进只读态；COUI 线不转该参数，只作语义声明，
@@ -710,6 +719,7 @@ private fun MemcPackageFields(
                 leadingIcon = null,
                 label = "PackageName",
                 readOnly = true,
+                contentPadding = MemcDialogFieldPadding,
             )
         }
         currentPrefStyle().TextField(
@@ -720,6 +730,7 @@ private fun MemcPackageFields(
             singleLine = true,
             leadingIcon = null,
             label = "ScreenRate",
+            contentPadding = MemcDialogFieldPadding,
         )
         currentPrefStyle().TextField(
             value = type,
@@ -729,6 +740,7 @@ private fun MemcPackageFields(
             singleLine = true,
             leadingIcon = null,
             label = "Type",
+            contentPadding = MemcDialogFieldPadding,
         )
         PrefNote(
             text = tips,
@@ -864,6 +876,45 @@ internal fun MemcActivityDialog(
         onConfirm = confirm,
         secondaryLabel = stringResource(if (canRemove) R.string.remove else android.R.string.cancel),
         onSecondary = onSecondary,
+        childDialogs = {
+            DialogHost(visible = showAppPicker) {
+                AppPickerDialog(
+                    title = "PackageName",
+                    multiMode = false,
+                    onDismiss = { showAppPicker = false },
+                    onConfirm = { list ->
+                        if (list.isNotEmpty()) packName = list.first().packageName
+                        showAppPicker = false
+                    },
+                )
+            }
+
+            DialogHost(visible = showActivityPicker) {
+                MemcActivityPickerDialog(
+                    options = activityOptions,
+                    onDismiss = { showActivityPicker = false },
+                    onSelect = { option ->
+                        activity = option.name
+                        showActivityPicker = false
+                    },
+                )
+            }
+
+            DialogHost(request = initial?.takeIf { showDeleteConfirm }) { target ->
+                ConfirmDialog(
+                    title = stringResource(R.string.remove),
+                    message = stringResource(
+                        R.string.confirm_to_delete_this_configuration,
+                        target.activity,
+                    ),
+                    onDismiss = { showDeleteConfirm = false },
+                    onConfirm = {
+                        showDeleteConfirm = false
+                        onDelete(target)
+                    },
+                )
+            }
+        },
         content = {
             // 外壳与按钮行两条线共用，正文的输入框由样式位按外观线画
             MemcActivityFields(
@@ -879,44 +930,6 @@ internal fun MemcActivityDialog(
             )
         },
     )
-
-    if (showAppPicker) {
-        AppPickerDialog(
-            title = "PackageName",
-            multiMode = false,
-            onDismiss = { showAppPicker = false },
-            onConfirm = { list ->
-                if (list.isNotEmpty()) packName = list.first().packageName
-                showAppPicker = false
-            },
-        )
-    }
-
-    if (showActivityPicker) {
-        MemcActivityPickerDialog(
-            options = activityOptions,
-            onDismiss = { showActivityPicker = false },
-            onSelect = { option ->
-                activity = option.name
-                showActivityPicker = false
-            },
-        )
-    }
-
-    if (showDeleteConfirm && initial != null) {
-        ConfirmDialog(
-            title = stringResource(R.string.remove),
-            message = stringResource(
-                R.string.confirm_to_delete_this_configuration,
-                initial.activity,
-            ),
-            onDismiss = { showDeleteConfirm = false },
-            onConfirm = {
-                showDeleteConfirm = false
-                onDelete(initial)
-            },
-        )
-    }
 }
 
 /**
@@ -926,7 +939,8 @@ internal fun MemcActivityDialog(
  * 并带 readOnly——material 线的输入框真的进只读态；COUI 线不转该参数，只作语义声明，
  * 实际可编辑性由浮层挡掉。
  * ActivityName 在未选包名时会由 [onPickActivity] 先弹提示，这里不重复校验。
- * 字段间 8dp 由容器给，两条线一致。
+ * 字段间 8dp 由容器给，两条线一致；输入框横向内边距交给 [MemcDialogFieldPadding] 清掉，
+ * 文字左边界与上方提示、下方按钮行外沿对齐。
  */
 @Composable
 private fun MemcActivityFields(
@@ -954,6 +968,7 @@ private fun MemcActivityFields(
                 leadingIcon = null,
                 label = "PackageName",
                 readOnly = true,
+                contentPadding = MemcDialogFieldPadding,
             )
         }
         PickerField(onClick = onPickActivity) {
@@ -966,6 +981,7 @@ private fun MemcActivityFields(
                 leadingIcon = null,
                 label = "ActivityName",
                 readOnly = true,
+                contentPadding = MemcDialogFieldPadding,
             )
         }
         currentPrefStyle().TextField(
@@ -976,6 +992,7 @@ private fun MemcActivityFields(
             singleLine = true,
             leadingIcon = null,
             label = "Type",
+            contentPadding = MemcDialogFieldPadding,
         )
         PrefNote(
             text = tips,

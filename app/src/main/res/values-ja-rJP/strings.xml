@@ -71,8 +71,6 @@
     <string name="github_repo">GitHub のリポジトリ</string>
     <string name="open_source">オープンソース</string>
     <string name="open_source_summary">タップでオープンソースのリストを表示します</string>
-    <string name="participate_translation">モジュールの翻訳に参加する</string>
-    <string name="participate_translation_summary">Githubでアプリの翻訳にご協力ください</string>
     <!-- check lsposed -->
     <string name="system_not_support">現在のシステムではサポートをしていません!</string>
     <string name="unsupported_xposed">LSPosed でモジュールを有効化してから、もう一度お試しください。</string>
@@ -996,7 +994,6 @@
     <string name="appinfo_sort_and_filter">並べ替えとフィルター</string>
     <string name="appinfo_sort_by">並べ替え</string>
     <string name="appinfo_filter">フィルター</string>
-    <string name="appinfo_reverse">反転</string>
     <string name="appinfo_app_name">アプリ名</string>
     <string name="appinfo_package_name">パッケージ名</string>
     <string name="appinfo_app_size">アプリのサイズ</string>

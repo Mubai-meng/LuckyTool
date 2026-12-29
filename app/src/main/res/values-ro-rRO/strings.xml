@@ -71,8 +71,6 @@
     <string name="github_repo">Repozitoriu GitHub</string>
     <string name="open_source">Cod sursă public</string>
     <string name="open_source_summary">Apasă pentru a vedea lista cu cod sursă deschis</string>
-    <string name="participate_translation">Participă în traducerile modulelor</string>
-    <string name="participate_translation_summary">Du-te la Github pentru a contribui cu traducerea</string>
     <!-- check lsposed -->
     <string name="system_not_support">Sistemul actual nu acceptă!</string>
     <string name="unsupported_xposed">Vă rugăm să activați modulul în LSPosed și să încercați din nou!</string>
@@ -998,7 +996,6 @@
     <string name="appinfo_sort_and_filter">Sort And Filter</string>
     <string name="appinfo_sort_by">Sort By</string>
     <string name="appinfo_filter">Filter</string>
-    <string name="appinfo_reverse">Reverse</string>
     <string name="appinfo_app_name">App Name</string>
     <string name="appinfo_package_name">Package Name</string>
     <string name="appinfo_app_size">App Size</string>

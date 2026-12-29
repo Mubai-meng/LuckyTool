@@ -97,6 +97,7 @@ import com.luckyzyx.luckytool.ui.compose.scopes.statusbar.StatusBarNotifyRemoval
 import com.luckyzyx.luckytool.ui.compose.scopes.statusbar.StatusBarTilesPage
 import com.luckyzyx.luckytool.ui.compose.special.AppPermissionPage
 import com.luckyzyx.luckytool.ui.compose.special.BatteryInfoPage
+import com.luckyzyx.luckytool.ui.compose.special.ContributorsPage
 import com.luckyzyx.luckytool.ui.compose.special.DarkModePage
 import com.luckyzyx.luckytool.ui.compose.special.DonatePage
 import com.luckyzyx.luckytool.ui.compose.special.ExtraDimPage
@@ -145,9 +146,10 @@ class PageAction(
  * @param scopes         Xposed 作用域包名列表（重启作用域对话框用）
  * @param restartEnabled 是否显示"重启作用域"菜单（默认显示；仅没有可重启作用域的页面显式关闭）
  * @param isVisible      页面级可见性：false 时功能树、搜索与子页入口均不出现此页
- * @param onRefresh      下拉刷新回调（null = 无下拉刷新；如 OTA 提取、捐赠数据页）
+ * @param onRefresh      共享页面骨架的下拉刷新回调，如 OTA 提取
  * @param content        页面内容 DSL（每次重组重跑，条件可见性写 Kotlin if）
- * @param contentMaterial 页面自带的整页呈现（null = 走共享渲染层 [PageScreen]）
+ * @param contentMaterial 共享顶栏下的自定义正文，默认由 [PageScreen] 渲染
+ * @param screen         顶栏控件与正文需要共享状态时，由页面接管整个页面骨架和刷新状态
  *
  * 页面需要自带主题布局时，提供**槽位** [contentMaterial]：
  * 槽位非空时由页面自有布局渲染整页内容（见 [PageContent]），共享层只负责状态、动作与搜索跳转。
@@ -190,6 +192,7 @@ class PageSpec(
      */
     val topActions: List<PageAction> = emptyList(),
     val contentMaterial: (@Composable PageContentScope.(PrefPageBuilder) -> Unit)? = null,
+    val screen: (@Composable (title: String, onBack: () -> Unit) -> Unit)? = null,
     /**
      * 共享行声明。72 个既有页面用尾随 lambda 传入，因此**必须保持最后一个参数**；
      * 无槽位时由 [PageScreen] 渲染，有槽位时由页面布局渲染同一批条目。
@@ -570,6 +573,8 @@ object PageRegistry {
         "miscellaneous" to R.string.Miscellaneous,
         // 排序页不是功能树 root，登记标题只为顶栏兜底标题（经 page() 进入时用入口行标题）
         "statusbar_icon_order" to R.string.statusbar_icon_order,
+        // 贡献者页从设置页进入、不在功能树中，登记标题让顶栏与搜索索引都能取到本地化标题
+        "contributors" to R.string.contributors,
     )
 
     /** DSL page(target=...) 的驼峰 target 串 → pageKey：target 沿用历史 nav 参数名（如 statusBarClock），这里翻成页面注册键（如 statusbar_clock） */
@@ -615,7 +620,7 @@ object PageRegistry {
         "oplusWirelessSettings" to "oplus_wireless_settings",
         "statusBarNotify" to "statusbar_notify",
         "statusBarIcon" to "statusbar_icon",
-        // 新页没有历史驼峰 target 名：入口行 target 直接用 pageKey，自映射让 page() 跳转与搜索索引都能解析
+        // 新页没有历史驼峰 target 名：入口行 target 直接用 pageKey，自映射让 page() 跳转能解析
         "statusbar_icon_order" to "statusbar_icon_order",
         "statusBarControlCenter" to "statusbar_control_center",
         "statusBarLayout" to "statusbar_layout",
@@ -651,7 +656,7 @@ object PageRegistry {
         "batteryInfoFragment" to "battery_info",
         "donateFragment" to "donate",
         "systemQuickEntry" to "quick_entry",
-        // 极暗模式页没有历史驼峰 target 名：入口行 target 直接用 pageKey，自映射让跳转与搜索索引都能解析
+        // 极暗模式页没有历史驼峰 target 名：入口行 target 直接用 pageKey，自映射让 page() 跳转能解析
         "extra_dim" to "extra_dim",
     )
 
@@ -730,6 +735,7 @@ object PageRegistry {
         // P4 special 批
         register(AppPermissionPage.spec)
         register(BatteryInfoPage.spec)
+        register(ContributorsPage.spec)
         register(DonatePage.spec)
         register(ExtractOTAPage.spec)
         register(ForceFpsPage.spec)

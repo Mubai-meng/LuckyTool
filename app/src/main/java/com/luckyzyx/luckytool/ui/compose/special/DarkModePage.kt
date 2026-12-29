@@ -2,12 +2,19 @@ package com.luckyzyx.luckytool.ui.compose.special
 
 import android.util.ArraySet
 import androidx.collection.ArrayMap
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.rememberSliderState
@@ -15,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -23,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.luckyzyx.luckytool.R
 import com.luckyzyx.luckytool.data.AppInfo
 import com.luckyzyx.luckytool.data.DarkModeInfo
@@ -42,14 +51,11 @@ import com.luckyzyx.luckytool.ui.compose.components.ScrollAppListToTopOnChange
 import com.luckyzyx.luckytool.ui.compose.components.currentPrefStyle
 import com.luckyzyx.luckytool.ui.compose.components.pageInset
 import com.luckyzyx.luckytool.ui.compose.components.rememberAppListState
-import com.luckyzyx.luckytool.ui.compose.components.searchAppInfos
-import com.luckyzyx.luckytool.ui.compose.components.sortedAppInfos
+import com.luckyzyx.luckytool.ui.compose.components.rememberVisibleAppInfos
 import com.luckyzyx.luckytool.utils.IntentUtils
 import com.luckyzyx.luckytool.utils.ModulePrefs
 import com.luckyzyx.luckytool.utils.PackageUtils
-import com.luckyzyx.luckytool.utils.getBoolean
 import com.luckyzyx.luckytool.utils.getStringSet
-import com.luckyzyx.luckytool.utils.putBoolean
 import com.luckyzyx.luckytool.utils.putStringSet
 import com.luckyzyx.luckytool.utils.safeOfNull
 import com.luckyzyx.luckytool.utils.sendPrefsKey
@@ -57,6 +63,7 @@ import com.luckyzyx.luckytool.utils.sendPrefsValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlin.math.roundToInt
 
 /**
  * P4 特殊页：暗色模式应用列表。
@@ -115,26 +122,18 @@ internal fun LazyItemScope.DarkModeContent(builder: PrefPageBuilder) {
 
     var allAppInfos by remember { mutableStateOf(ArrayList<AppInfo>()) }
     var allEnabledInfos by remember { mutableStateOf(ArrayMap<String, DarkModeInfo>()) }
+    // 数据刷新版本：加载 / 下拉刷新完成后递增，驱动「已启用在前」的排序快照重建；
+    // 切换单个应用的开关只改实时启用集合、不动它，列表顺序因此保持不变
+    var refreshVersion by remember { mutableIntStateOf(0) }
 
-    // 可见列表由头部状态与启用集合派生：换排序、换方向、改搜索词都只重算这一份，
+    // 可见列表由头部状态与排序快照派生：换排序、换方向、改搜索词都只重算这一份，
     // 不重新枚举应用，也就不会闪一次加载罩、不会丢滚动进度
-    val visibleApps = remember(
+    val visibleApps = rememberVisibleAppInfos(
         allAppInfos,
-        allEnabledInfos,
-        listState.query,
-        listState.sortMode,
-        listState.reverse,
-    ) {
-        searchAppInfos(
-            sortedAppInfos(
-                allAppInfos,
-                allEnabledInfos.keys,
-                listState.sortMode,
-                listState.reverse,
-            ),
-            listState.query,
-        )
-    }
+        allEnabledInfos.keys,
+        listState,
+        refreshVersion,
+    )
 
     /** 把已启用应用编码为 JSON 集合落盘，并通知 system/settings 两侧刷新配置 */
     fun saveEnableList() {
@@ -171,11 +170,13 @@ internal fun LazyItemScope.DarkModeContent(builder: PrefPageBuilder) {
     suspend fun reload() {
         loading = true
         listState.query = ""
-        withContext(Dispatchers.IO) {
+        // IO 线程只收集数据，状态统一回到主线程一次性写入：排序快照读取到的启用集合
+        // 与数据基线因此总是同一次刷新的结果，刷新过程中也不会出现新旧混杂的列表
+        val loaded = withContext(Dispatchers.IO) {
+            val appInfos = packageUtils.getInstalledAppInfos(0).apply { removeIf { it.isOverlay } }
+            // 枚举应用耗时最长，放在读偏好之前：刷新期间用户改过的开关不会丢
             val enableData =
                 context.getStringSet(ModulePrefs, DarkModePage.SUPPORT_KEY, ArraySet())
-            val appInfos = packageUtils.getInstalledAppInfos(0)
-            appInfos.removeIf { it.isOverlay }
             val enabledInfos = ArrayMap<String, DarkModeInfo>()
             enableData.forEach { js ->
                 val info = safeOfNull { Json.decodeFromString<DarkModeInfo>(js) }
@@ -185,9 +186,11 @@ internal fun LazyItemScope.DarkModeContent(builder: PrefPageBuilder) {
                     enabledInfos[info.packName] = info
                 }
             }
-            allEnabledInfos = enabledInfos
-            allAppInfos = appInfos
+            appInfos to enabledInfos
         }
+        allAppInfos = loaded.first
+        allEnabledInfos = loaded.second
+        refreshVersion++
         loading = false
     }
 
@@ -201,18 +204,26 @@ internal fun LazyItemScope.DarkModeContent(builder: PrefPageBuilder) {
     }
 
     AppListLoadingContainer(
-        visible = loading,
+        // 已有数据时刷新不再顶替列表：下拉刷新只出刷新指示器，展开的滑条与滚动位置都留在原处
+        visible = loading && allAppInfos.isEmpty(),
         modifier = Modifier.fillParentMaxHeight(),
     ) {
         Column(modifier = Modifier.fillParentMaxHeight()) {
             // 开关卡的水平内缩由 PrefGroup 按外观线统一给，与下方搜索框、列表保持同一左右边界
             PrefGroup(state = builder.state) {
                 custom {
+                    // 开关值走 PrefState 的可观察流：写入后监听器回流刷新状态，开关当场跟随重画；
+                    // 直接读 prefs 不是 Compose 状态，且本页从没触发过 PrefState 注册监听，点了不会重组
+                    val darkModeEnabled by builder.state.booleanFlow(
+                        DarkModePage.ENABLE_KEY,
+                        false,
+                    ).collectAsStateWithLifecycle()
                     PrefSwitchRow(
                         title = stringResource(R.string.enable_dark_mode_list),
-                        checked = context.getBoolean(ModulePrefs, DarkModePage.ENABLE_KEY, false),
+                        checked = darkModeEnabled,
                         onCheckedChange = { v ->
-                            context.putBoolean(ModulePrefs, DarkModePage.ENABLE_KEY, v)
+                            // 先落盘（提交后由 PrefState 回流刷新开关），再通知 system 进程同步该开关
+                            builder.state.set(DarkModePage.ENABLE_KEY, v)
                             context.sendPrefsValue("system", DarkModePage.ENABLE_KEY, v)
                         },
                     )
@@ -230,6 +241,7 @@ internal fun LazyItemScope.DarkModeContent(builder: PrefPageBuilder) {
                 listState.sortMode,
                 listState.reverse,
                 listState.query,
+                refreshVersion,
             )
             AppListRows(visibleApps, appListScrollState, Modifier.weight(1f)) { _, info ->
                 DarkModeAppRow(
@@ -248,7 +260,8 @@ internal fun LazyItemScope.DarkModeContent(builder: PrefPageBuilder) {
  * 暗色模式应用行：本页的应用行叠加一层类型滑条。
  *
  * 图标 + 应用名 + 包名 + 只读开关这一行直接复用列表页的 [AppToggleRow]（整行点击、触感、两行截断都在那里），
- * 只在启用后于同一张卡片内追加滑条（0..4 五档）与数值。
+ * 只在启用后于同一张卡片内追加滑条（0..4 五档）与数值；COUI 线开启轨道点位，
+ * 每个档位都画出圆点并吸附，Material 线由 steps 自绘点位。
  *
  * 滑条走 [AppSlider] 分派，两条线共用一份排版；卡片载体交给样式位的 Container：
  * COUI 线的卡片底色由 [AppListRows] 分出的分段卡片提供，Container 只做纵向排布；material 线的
@@ -278,17 +291,25 @@ internal fun DarkModeAppRow(
     val body: @Composable () -> Unit = {
         Column {
             AppToggleRow(info = info, enabled = enabled, onToggle = onToggle)
-            if (enabled) {
+            // 启用后在卡片内展开类型滑条：显隐走纵向展开 / 收起，卡片高度与下方行跟着连续过渡，
+            // 滑条从开关行下沿长出并收回同一处，切换开关时不再瞬间撑开或塌陷
+            AnimatedVisibility(
+                visible = enabled,
+                enter = expandVertically(expandFrom = Alignment.Top) + fadeIn(),
+                exit = shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut(),
+            ) {
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .pageInset().padding(vertical = 8.dp),
+                        .pageInset()
+                        .padding(top = 4.dp, bottom = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     AppSlider(
                         state = sliderState,
                         valueRange = 0f..4f,
                         steps = 3,
+                        showTickMarks = true,
                         onValueChange = { value ->
                             sliderValue = value
                             sliderState.value = value
@@ -296,7 +317,16 @@ internal fun DarkModeAppRow(
                         modifier = Modifier.weight(1f),
                         onValueChangeFinished = { onTypeChange(sliderValue.toInt()) },
                     )
-                    PrefRowValue(curType.toString())
+                    Spacer(Modifier.width(8.dp))
+                    // 档位文字固定宽度：自定义字体的数字宽度可能不同，标签在拖动中变宽会挤动滑条，
+                    // 滑条宽度变化会被 COUI Slider 当作尺寸变更并中断当前手势
+                    Box(
+                        modifier = Modifier.width(40.dp),
+                        contentAlignment = Alignment.CenterEnd,
+                    ) {
+                        // 拖动过程中同步显示当前档位，松手落盘后由 curType 回读覆盖
+                        PrefRowValue(sliderValue.roundToInt().toString())
+                    }
                 }
             }
         }

@@ -71,8 +71,6 @@
     <string name="github_repo">GitHub repozitář</string>
     <string name="open_source">Otevřený zdrojový kód</string>
     <string name="open_source_summary">Kliknutím zobrazíte seznam otevřených zdrojů</string>
-    <string name="participate_translation">Účast na překladu modulu</string>
-    <string name="participate_translation_summary">Přejděte na Github a přispějte svým překladem</string>
     <!-- check lsposed -->
     <string name="system_not_support">Aktuální systém není podporován!</string>
     <string name="unsupported_xposed">Prosím aktivujte modul v LSPosed a zkuste to znovu!</string>
@@ -997,7 +995,6 @@
     <string name="appinfo_sort_and_filter">Seřadit a filtrovat</string>
     <string name="appinfo_sort_by">Seřadit podle</string>
     <string name="appinfo_filter">Třídit</string>
-    <string name="appinfo_reverse">Obrátit</string>
     <string name="appinfo_app_name">Název aplikace</string>
     <string name="appinfo_package_name">Název balíčku</string>
     <string name="appinfo_app_size">Velikost aplikace</string>

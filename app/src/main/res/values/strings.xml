@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">LuckyTool</string>
+    <string name="app_author" translatable="false">忆清鸣、luckyzyx</string>
     <!-- Application -->
     <string name="xposeddescription">Xposed module for extended optimization of ColorOS, free forever\nIt is forbidden to share, reprint, steal and sell and other illegal purposes\nDeveloper: luckyzyx</string>
     <string name="sharedUserLabel" translatable="false">LuckyTool user</string>
@@ -57,6 +58,7 @@
     <string name="settings_floating_bottom_bar_summary">Use a floating bottom bar with icons only.</string>
     <string name="settings_category_badge_colors">Colorful category icons</string>
     <string name="settings_category_badge_colors_summary">Use colored badges for category rows (Apps, Status bar, …). Turn off for single-color icons that follow the theme.</string>
+    <string name="settings_show_bottom_bar_labels">Show bottom bar labels</string>
     <string name="color_red">Red</string>
     <string name="color_pink">Pink</string>
     <string name="color_purple">Purple</string>
@@ -169,8 +171,13 @@
     <string name="github_repo">Github Repository</string>
     <string name="open_source">Open Source</string>
     <string name="open_source_summary">Click to view the open source list</string>
-    <string name="participate_translation">Participate in module translations</string>
-    <string name="participate_translation_summary">Go to Github to contribute your translation</string>
+    <string name="contributors">Contributors</string>
+    <string name="contributors_summary">Thanks to everyone who contributed to this repository</string>
+    <string name="contributors_contributions">%1$d contributions</string>
+    <string name="contributors_empty">No contributors found</string>
+    <string name="contributors_load_failed">Failed to load contributors</string>
+    <string name="contributors_retry">Retry</string>
+    <string name="contributors_source_footer">Contributor information comes from the GitHub repository</string>
     
     <!-- check lsposed -->
     <string name="system_not_support">The current system does not support!</string>
@@ -185,6 +192,9 @@
     <string name="menu_search">Search menu</string>
     <string name="search_history">Recent searches</string>
     <string name="search_history_clear">Clear search history</string>
+    <string name="search_history_remove">Remove “%1$s” from search history</string>
+    <string name="search_history_expand">Show more recent searches</string>
+    <string name="search_history_collapse">Show fewer recent searches</string>
     <string name="search_no_results">No matching results</string>
     <string name="search_index_loading">Building search index…</string>
     <string name="cancel">Cancel</string>
@@ -1417,7 +1427,8 @@
     <string name="appinfo_sort_and_filter">Sort And Filter</string>
     <string name="appinfo_sort_by">Sort By</string>
     <string name="appinfo_filter">Filter</string>
-    <string name="appinfo_reverse">Reverse</string>
+    <string name="appinfo_sort_ascending">Ascending</string>
+    <string name="appinfo_sort_descending">Descending</string>
     <string name="appinfo_search_hint">Search App Name Or Package Name</string>
     <string name="activity_search_hint">Search Activity</string>
     
@@ -1437,6 +1448,7 @@
     
     <!--Intent-->
     <string name="custom_config_app_intent_list">Custom configuration app intent list</string>
+    <string name="clear_intent_app_data_message">Clear all data of the app intent list?\nThe hidden intent configuration needs to be set again after clearing.</string>
     <string name="select_all_share_intent">Select all share intent</string>
     <string name="select_all_text_intent">Select all long press text intent</string>
     <string name="select_all_open_intent">Select all open mode intent</string>

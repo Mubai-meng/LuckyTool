@@ -36,8 +36,8 @@ import com.itos.coui.search.rememberCouiSearchBarState
 import com.itos.coui.theme.CouiTheme
 import com.luckyzyx.luckytool.R
 import com.luckyzyx.luckytool.ui.compose.FunctionPageData
-import com.luckyzyx.luckytool.ui.compose.pageTitle
 import com.luckyzyx.luckytool.ui.compose.PageRoute
+import com.luckyzyx.luckytool.ui.compose.toRoute
 import com.luckyzyx.luckytool.ui.compose.components.LocalPageListState
 import com.luckyzyx.luckytool.ui.compose.components.LocalPageTopInset
 import com.luckyzyx.luckytool.ui.compose.components.LocalTopBarCollapsedFraction
@@ -46,7 +46,7 @@ import com.luckyzyx.luckytool.ui.compose.components.PrefRowChevron
 import com.luckyzyx.luckytool.ui.compose.components.currentPrefStyle
 import com.luckyzyx.luckytool.ui.compose.components.PageScreen
 import com.luckyzyx.luckytool.ui.compose.components.material.MaterialTextField
-import com.luckyzyx.luckytool.ui.compose.PageRegistry
+import com.luckyzyx.luckytool.ui.compose.components.pageInset
 import com.luckyzyx.luckytool.ui.theme.LocalUiMode
 import com.luckyzyx.luckytool.ui.theme.UiMode
 import com.luckyzyx.luckytool.utils.OtherPrefs
@@ -83,7 +83,8 @@ private fun writeSearchHistory(context: Context, terms: List<String>) {
  * 搜索页：独立的一级标签页。
  *
  * 索引与功能树同一份预取快照（FunctionPageData），进页面即有结果可搜；
- * 输入为空时展示最近搜索历史（点击即填入），命中结果点击后跳转目标页或在本页定位。
+ * 输入为空时展示最近搜索历史（点击即填入），命中结果点击后打开条目所属页并定位到该行
+ * （跳转他页的 page() 入口行也只定位到入口行本身，不跟随跳转目标）。
  *
  * @param isCurrentPage 当前是否处于前台选中页；非选中页不请求输入焦点。
  * @param onOpen 点击命中项或历史项后的导航回调。
@@ -194,8 +195,6 @@ fun SearchPage(isCurrentPage: Boolean, onOpen: (PageRoute) -> Unit) {
             // 行参数在非 Composable 的构建 lambda 内求值（那里没有 Composer），字符串先在这里取一次
             val searchIndexLoadingText = stringResource(R.string.search_index_loading)
             val searchNoResultsText = stringResource(R.string.search_no_results)
-            val historyTitleText = stringResource(R.string.search_history)
-            val historyClearText = stringResource(R.string.search_history_clear)
             CompositionLocalProvider(LocalPageTopInset provides topInset) {
                 PageScreen(state = settings, modifier = scopeModifier) {
                 // 搜索框不套分组卡片：搜索条直接铺在页面上（coui demo 的 SearchBar 也是裸放），
@@ -261,34 +260,22 @@ fun SearchPage(isCurrentPage: Boolean, onOpen: (PageRoute) -> Unit) {
                     )
                 }
                 if (queryNow.isBlank()) {
-                    // 空查询时给最近搜索历史留出入口：点一条即填入，右侧按钮只删这一条
                     if (historyNow.isNotEmpty()) {
-                        // 分类标题裸渲染在分组之上，不套卡片
-                        group(title = historyTitleText) {
-                            historyNow.forEach { term ->
-                                click(
-                                    title = term,
-                                    trailing = {
-                                        // 删除键的形态与配色由外观线给，图标语义由按钮统一声明
-                                        currentPrefStyle().IconButton(
-                                            onClick = {
-                                                history = history.filterNot { it == term }
-                                                writeSearchHistory(context, history)
-                                            },
-                                            contentDescription = stringResource(R.string.clear),
-                                            modifier = Modifier,
-                                            enabled = true,
-                                            icon = null,
-                                            painter = painterResource(R.drawable.ic_baseline_close_24),
-                                            danger = false,
-                                        )
-                                    },
-                                    onClick = { query = term },
-                                )
-                            }
-                            click(
-                                title = historyClearText,
-                                onClick = {
+                        custom(key = "search_history", raw = true) {
+                            val focusManager = LocalFocusManager.current
+                            SearchHistory(
+                                modifier = Modifier.pageInset().padding(top = 12.dp),
+                                keywords = historyNow,
+                                onSelect = { term ->
+                                    query = term
+                                    focusManager.clearFocus()
+                                    keyboardController?.hide()
+                                },
+                                onRemove = { term ->
+                                    history = history.filterNot { it == term }
+                                    writeSearchHistory(context, history)
+                                },
+                                onClear = {
                                     history = emptyList()
                                     writeSearchHistory(context, history)
                                 },
@@ -317,27 +304,9 @@ fun SearchPage(isCurrentPage: Boolean, onOpen: (PageRoute) -> Unit) {
                             trailing = { PrefRowChevron() },
                             onClick = {
                                 recordHistory(entry.item.title ?: entry.item.key)
-                                // page DSL 命中 → 跳目标页；普通偏好命中 → 本页滚动定位
-                                val targetSpec = entry.item.pageTarget
-                                    ?.let { PageRegistry.pageTargetMap[it] }
-                                    ?.let { PageRegistry[it] }
-                                if (targetSpec != null) {
-                                    onOpen(
-                                        PageRoute(
-                                            targetSpec.pageKey,
-                                            pageTitle(context, targetSpec)
-                                        )
-                                    )
-                                } else {
-                                    onOpen(
-                                        PageRoute(
-                                            entry.pageKey,
-                                            entry.pageTitle,
-                                            entry.item.key,
-                                            entry.item.slot,
-                                        )
-                                    )
-                                }
+                                // 命中项一律打开它所属的页面并按索引键定位该行：
+                                // page() 入口行也只是所属页的一行，不直接跟随它跳转到子页。
+                                onOpen(entry.toRoute())
                             },
                         )
                     }

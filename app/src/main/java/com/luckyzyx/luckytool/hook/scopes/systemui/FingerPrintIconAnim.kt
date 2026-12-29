@@ -62,7 +62,8 @@ object FingerPrintIconAnim : YukiBaseHooker() {
             "com.oplus.systemui.biometrics.finger.udfps.OnScreenFingerprintUiMach", //C14
             "com.oplus.systemui.biometrics.finger.udfps.OnScreenFingerprintUiMech"  //C15
         ).toClass().resolve().apply {
-            //动画 Drawable 字段名在 onHook 解析一次，运行期只按字段名做 OrNull 查询，避免在回调里做抛错式查找
+            //动画 Drawable 字段名在 onHook 从当前 UiMech 类解析一次，运行期只按字段名做 OrNull 查询，
+            //避免在回调里做抛错式查找；OplusAnimationDrawable 自身没有该类型字段，旧版本也可能没有这个类
             val animationFieldNames = animationDrawable.toClassOrNull()?.let { drawableClass ->
                 optional(true).field { type = drawableClass }.map { it.self.name }
             } ?: emptyList()

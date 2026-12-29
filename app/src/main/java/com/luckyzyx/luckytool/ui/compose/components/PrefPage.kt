@@ -107,6 +107,10 @@ import kotlin.time.Duration.Companion.milliseconds
  */
 internal val LocalPageTopInset = compositionLocalOf { 0.dp }
 
+/** 分隔线与标题对齐，用图标槽的宽度计算，槽内图形的缩放不影响起点。 */
+internal fun couiDividerStart(iconSize: Dp? = null): Dp =
+    CouiPageDefaults.rowPadding + if (iconSize == null) 0.dp else iconSize + CouiPageDefaults.iconSpacing
+
 /**
  * 页面列表的 [LazyListState]（[PageScreen] 里那个 LazyColumn 的状态）。
  *
@@ -125,14 +129,13 @@ data class ScrollTarget(val key: String, val position: Int)
 
 /**
  * 单个偏好项的搜索索引条目（Function 页全局搜索由 [PrefPageBuilder.snapshotIndex] 收集，
- * key/title/summary 参与过滤，pageTarget 非空则命中即导航）。
+ * key/title/summary 参与过滤；命中后打开条目所属页，再按 [key] / [slot] 定位并高亮该行）。
  *
  * @param key 搜索索引键，也是跳转后匹配槽位的依据。
  * @param title 行标题，参与过滤与结果展示。
  * @param summary 行说明，参与过滤与结果展示。
  * @param visible 该条目的可见性判断；索引快照只收当前可见的行，生成的条目固定为 true。
  * @param slot 条目在 [PrefPageBuilder.entries] 中的槽位下标，用于滚动定位。
- * @param pageTarget 目标功能页标识；非空时命中直接导航而不滚动。
  */
 data class PrefIndexItem(
     val key: String,
@@ -140,7 +143,6 @@ data class PrefIndexItem(
     val summary: String?,
     val visible: () -> Boolean = { true },
     val slot: Int,
-    val pageTarget: String? = null,
 )
 
 /**
@@ -158,7 +160,6 @@ data class PrefIndexItem(
  * @param indexKey 搜索索引键；null 表示该条目不进入搜索索引。
  * @param indexTitle 搜索索引的标题。
  * @param indexSummary 搜索索引的说明。
- * @param pageTarget 命中搜索条目后直接导航的目标页；null 表示按槽位滚动。
  * @param groupable 是否并入相邻条目组成的分组卡片；false 时独占一块。
  * @param raw 自身永不进卡片：页面级整页内容、组内不参与卡片体的 body，按顺序裸渲染
  * @param custom [PrefPageBuilder.custom] 的任意内容槽：组内当普通行，组外裸渲染
@@ -170,8 +171,8 @@ internal class PrefEntry(
     val indexKey: String?,
     val indexTitle: String?,
     val indexSummary: String?,
-    val pageTarget: String?,
     val groupable: Boolean,
+    val hasLeading: Boolean = false,
     /** 自身永不进卡片：页面级整页内容、组内不参与卡片体的 body，按顺序裸渲染 */
     val raw: Boolean,
     /** [PrefPageBuilder.custom] 的任意内容槽：组内当普通行，组外裸渲染 */
@@ -273,6 +274,7 @@ internal fun CouiCard(
 internal class PrefCardRow(
     val key: Any? = null,
     val visible: Boolean = true,
+    val hasLeading: Boolean = false,
     val background: Color? = null,
     val content: @Composable () -> Unit,
 )
@@ -286,10 +288,17 @@ internal class PrefCardRow(
  */
 @Composable
 internal fun CouiRowsColumn(rows: List<PrefCardRow>) {
-    var visibleRows = 0
+    val visibleCount = rows.count { it.visible }
+    var visibleIndex = 0
+    var previousHasLeading = false
     rows.forEachIndexed { rawIndex, row ->
-        val hasDivider = visibleRows > 0
-        if (row.visible) visibleRows++
+        val hasDivider = visibleIndex > 0
+        val skipIcon = previousHasLeading || row.hasLeading
+        val edge = couiRowEdge(visibleIndex, visibleCount)
+        if (row.visible) {
+            visibleIndex++
+            previousHasLeading = row.hasLeading
+        }
         key(row.key ?: rawIndex) {
             AnimatedVisibility(
                 visible = row.visible,
@@ -297,7 +306,9 @@ internal fun CouiRowsColumn(rows: List<PrefCardRow>) {
                 exit = fadeOut() + shrinkVertically(),
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    if (hasDivider) CouiDivider()
+                    if (hasDivider) {
+                        CouiDivider(startIndent = couiDividerStart(if (skipIcon) CouiPageDefaults.iconSize else null))
+                    }
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -310,7 +321,7 @@ internal fun CouiRowsColumn(rows: List<PrefCardRow>) {
                             ),
                     ) {
                         // 卡片由分组画：行内容据此不再自绘卡片（见 AppKit 的 CouiRowFrame）
-                        CompositionLocalProvider(LocalCouiRowFramed provides true) {
+                        CompositionLocalProvider(LocalCouiRowEdge provides edge) {
                             row.content()
                         }
                     }
@@ -494,7 +505,6 @@ class PrefPageBuilder internal constructor(
                 entry.indexSummary,
                 { true },
                 entry.slot,
-                entry.pageTarget
             )
         }
     }
@@ -525,7 +535,6 @@ class PrefPageBuilder internal constructor(
      * @param indexKey 搜索索引键；null 表示不进搜索索引。
      * @param indexTitle 搜索索引标题。
      * @param indexSummary 搜索索引说明。
-     * @param pageTarget 命中索引后要导航的目标页标识。
      * @param groupable 是否允许并入相邻条目所在的分组卡片。
      * @param raw 是否完全裸渲染、不套卡片。
      * @param custom 是否由 [custom] 发出。
@@ -543,8 +552,8 @@ class PrefPageBuilder internal constructor(
         indexKey: String?,
         indexTitle: String?,
         indexSummary: String?,
-        pageTarget: String? = null,
         groupable: Boolean = true,
+        hasLeading: Boolean = false,
         raw: Boolean = false,
         custom: Boolean = false,
         groupBreak: Boolean = false,
@@ -563,8 +572,8 @@ class PrefPageBuilder internal constructor(
             indexKey = indexKey,
             indexTitle = indexTitle,
             indexSummary = indexSummary,
-            pageTarget = pageTarget,
             groupable = groupable,
+            hasLeading = hasLeading,
             raw = raw,
             custom = custom,
             groupBreak = groupBreak,
@@ -740,7 +749,7 @@ class PrefPageBuilder internal constructor(
         beforeApply: ((Boolean, (Boolean) -> Unit) -> Unit)? = null,
         visible: Boolean = true,
         onChange: ((Boolean) -> Unit)? = null,
-    ) = emit(key, key, title, summary, visible = visible) { slot ->
+    ) = emit(key, key, title, summary, hasLeading = leading != null, visible = visible) { slot ->
         val checked by state.booleanFlow(key, default).collectAsStateWithLifecycle()
         fun apply(newValue: Boolean) {
             state.set(key, newValue)
@@ -782,7 +791,7 @@ class PrefPageBuilder internal constructor(
         itemKey: String? = null,
         visible: Boolean = true,
         onChange: (Boolean) -> Unit,
-    ) = emit(itemKey, null, title, summary, visible = visible) { slot ->
+    ) = emit(itemKey, null, title, summary, hasLeading = leading != null, visible = visible) { slot ->
         PrefRowInset {
             PrefSwitchRow(
                 title = title,
@@ -807,7 +816,7 @@ class PrefPageBuilder internal constructor(
         leading: (@Composable () -> Unit)? = null,
         visible: Boolean = true,
         onChange: ((Boolean) -> Unit)? = null,
-    ) = emit(key, key, title, summary, visible = visible) { slot ->
+    ) = emit(key, key, title, summary, hasLeading = leading != null, visible = visible) { slot ->
         val checked by state.booleanFlow(key, default).collectAsStateWithLifecycle()
         PrefRowInset {
             PrefCheckRow(
@@ -845,7 +854,7 @@ class PrefPageBuilder internal constructor(
     ) {
         entries.forEachIndexed { index, label ->
             val entryValue = entryValues.getOrNull(index) ?: return@forEachIndexed
-            emit("${key}#$entryValue", null, label, null, visible = visible) { slot ->
+            emit("${key}#$entryValue", null, label, null, hasLeading = true, visible = visible) { slot ->
                 val current by state.stringFlow(key, default).collectAsStateWithLifecycle()
                 PrefRowInset {
                     PrefSelectRow(
@@ -880,7 +889,7 @@ class PrefPageBuilder internal constructor(
         notify: Boolean = false,
         visible: Boolean = true,
         onChange: ((String) -> Unit)? = null,
-    ) = emit(key, key, title, summary, visible = visible) { slot ->
+    ) = emit(key, key, title, summary, hasLeading = leading != null, visible = visible) { slot ->
         val current by state.stringFlow(key, default).collectAsStateWithLifecycle()
         val currentLabel = entries.getOrNull(entryValues.indexOf(current)) ?: current
         val shownSummary = summary?.replace("%s", currentLabel)
@@ -1008,31 +1017,30 @@ class PrefPageBuilder internal constructor(
         onChange: ((String) -> Unit)? = null,
     ) = emit(key, key, title, summary, visible = visible) { slot ->
         val current by state.stringFlow(key, default).collectAsStateWithLifecycle()
-        var showDialog by remember { mutableStateOf(false) }
+        var draft by remember { mutableStateOf<String?>(null) }
         PrefRowInset {
             PrefRow(
                 title = title,
                 summary = current.ifBlank { summary ?: "" }.takeIf { it.isNotEmpty() },
-                onClick = { showDialog = true },
+                onClick = { draft = current },
                 enabled = enabled,
                 trailing = { PrefRowChevron() },
                 colors = itemColors(slot),
             )
         }
-        if (showDialog) {
-            // 弹窗外壳、留白与单行/多行差异都由弹窗样式位给；值在弹窗里先本地编辑，确认时才落盘
-            var dialogText by remember { mutableStateOf(current) }
+        DialogHost(request = draft) { dialogText ->
             currentDialogStyle().Input(
                 title = title,
                 value = dialogText,
-                onValueChange = { dialogText = it },
-                onDismissRequest = { showDialog = false },
+                onValueChange = { if (draft != null) draft = it },
+                onDismissRequest = { draft = null },
                 confirmLabel = stringResource(android.R.string.ok),
                 onConfirm = {
-                    showDialog = false
-                    state.set(key, dialogText)
-                    if (notify) sendValue(key, dialogText)
-                    onChange?.invoke(dialogText)
+                    val value = draft ?: return@Input
+                    draft = null
+                    state.set(key, value)
+                    if (notify) sendValue(key, value)
+                    onChange?.invoke(value)
                 },
                 message = dialogMessage,
                 hint = hint,
@@ -1048,6 +1056,7 @@ class PrefPageBuilder internal constructor(
      * 页面入口（跳转其他功能页；同时登记搜索索引）。
      * 目标页不可达（spec.isVisible false / 单 App 作用域未安装 / 目标页无可见条目）时不发射入口，
      * 入口可见性沿用「选项=0 → 入口消失」规则（判断集中在 [PageRegistry.isPageReachable]）。
+     * 入口行进入搜索索引后按本行定位（打开本行所在页），不按跳转目标直接导航。
      */
     fun page(
         title: String,
@@ -1060,7 +1069,7 @@ class PrefPageBuilder internal constructor(
         if (ctx != null && !PageRegistry.isPageReachable(ctx, PageRegistry.pageTargetMap[target] ?: target)) {
             return
         }
-        emit("page:$target", "page:$target", title, summary, pageTarget = target, visible = visible) { slot ->
+        emit("page:$target", "page:$target", title, summary, visible = visible) { slot ->
             PrefRowInset {
                 PrefRow(
                     title = title,
@@ -1101,7 +1110,7 @@ class PrefPageBuilder internal constructor(
         visible: Boolean = true,
         onLongClick: (() -> Unit)? = null,
         onClick: (() -> Unit)? = null,
-    ) = emit(itemKey, null, title, summary, animate = animate, visible = visible) { slot ->
+    ) = emit(itemKey, null, title, summary, hasLeading = leading != null, animate = animate, visible = visible) { slot ->
         PrefRowInset {
             PrefRow(
                 title = title,
@@ -1138,10 +1147,12 @@ class PrefPageBuilder internal constructor(
         summary: String? = null,
         raw: Boolean = false,
         visible: Boolean = true,
+        hasLeading: Boolean = false,
         content: @Composable PrefPageBuilder.(slot: Int) -> Unit,
     ) = emit(
         key, key, title, summary,
         groupable = !raw,
+        hasLeading = hasLeading,
         raw = raw,
         custom = true,
         visible = visible,
@@ -1266,6 +1277,7 @@ fun PageScreen(
                                     PrefCardRow(
                                         key = entry.itemKey,
                                         visible = entry.visible,
+                                        hasLeading = entry.hasLeading,
                                         background = if (highlighted == entry.slot) overlay else null,
                                     ) { entry.render(entry.slot) }
                                 },

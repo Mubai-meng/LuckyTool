@@ -238,6 +238,8 @@
     <string name="corepatch">核心破解</string>
     <string name="corepatch_summary">解除安装限制,支持 Android %1$s</string>
     <string name="bypass_downgrade">允许降级安装应用</string>
+    <string name="bypass_min_sdk">绕过最低 SDK 版本限制</string>
+    <string name="bypass_min_sdk_summary">允许安装 minSdkVersion 高于当前系统版本的 APK</string>
     <string name="bypass_downgrade_summary">允许应用在安装新版本的情况下直接覆盖安装旧版本</string>
     <string name="bypass_verification">禁用软件包管理器签名验证</string>
     <string name="bypass_verification_summary">关闭安装应用时的签名验证，可以安装被篡改的应用</string>
@@ -257,6 +259,10 @@
     <string name="bypass_shared_user_summary">允许安装与其共享用户签名不同的 app（<b>需要同时打开“禁用APK签名验证”</b>）</string>
     <string name="disable_verification_agent">禁用安装包验证代理</string>
     <string name="disable_verification_agent_summary">如 Play 商店的保护机制</string>
+    <string name="disable_developer_verification">禁用 Android 开发者验证</string>
+    <string name="disable_developer_verification_summary">跳过安装时的开发者身份验证</string>
+    <string name="disable_hyperos_adb_install_restrictions">禁用 HyperOS ADB 安装限制</string>
+    <string name="disable_hyperos_adb_install_restrictions_summary">跳过 HyperOS 对通过 ADB 安装应用的检查</string>
     <string name="bypass_block">绕过黑名单</string>
     <string name="bypass_block_summary">绕过某些设备如 Nothing Phone 上的黑名单</string>
     <!--Status Bar-->
@@ -1546,6 +1552,8 @@
     <string name="metis_rule_browser_card_summary">目标为其他浏览器且链接是合法 http(s) 的卡片参与重定向。实验性：需要自身应用处理链接的卡片可能受影响</string>
     <string name="back_during_app_launch_goes_to_app">应用打开动画期间返回手势留在应用内</string>
     <string name="back_during_app_launch_goes_to_app_summary">应用仍在打开时，返回手势在应用内返回上一页，而不是回到桌面</string>
+    <string name="fix_predictive_back">修复预测性返回</string>
+    <string name="fix_predictive_back_summary">修复 ColorOS 17 中使用 Navigation 3 时预测性返回动画失效的问题。重启系统界面后生效。</string>
     <string name="hide_floating_window_in_recents">在最近任务中隐藏小窗</string>
     <string name="hide_floating_window_in_recents_summary">小窗任务在悬浮期间不在最近任务中显示，恢复全屏后重新出现。切换后立即生效。</string>
 </resources>

@@ -89,7 +89,7 @@ object CustomizeDeviceOTACardBackground : YukiBaseHooker() {
 
     /** 官方视频/彩蛋的回调里拿不到 itemView，这里记住最近一次 bind 出来的顶部背景视图 */
     private var topBgView: WeakReference<ImageView>? = null
-    /** 顶部背景遮罩视图（半透明纱）的弱引用，显示自定义图时隐藏 */
+    /** 顶部背景遮罩视图（半透明纱）的弱引用，显示自定义图时隐藏；只保存 ImageView，容器类型不当作遮罩 */
     private var topMaskView: WeakReference<ImageView>? = null
     /** 视频播完的收尾要在监听器回调里调官方方法，回调里拿不到 preference 实例，bind 时记下来 */
     private var topPreference: WeakReference<Any>? = null
@@ -137,8 +137,11 @@ object CustomizeDeviceOTACardBackground : YukiBaseHooker() {
                             val maskId = idOf(itemView.context, "about_device_top_video_mask")
                             //引用要先记下来再决定要不要画图：没设背景图时下面会提前 return，
                             //但视频播完的收尾还要靠这些引用调官方实现
-                            val bgView = itemView.findViewById<ImageView>(topId)
-                            val maskView = itemView.findViewById<ImageView>(maskId)
+                            //背景先按 View 取再转 ImageView，类型不符时保留原生卡片而不是中断整个回调；
+                            //遮罩只在确实是 ImageView 时才当遮罩处理：ColorOS 16 上该 id 可能挂在别的容器上，
+                            //把容器置 GONE 会连卡片内容一起藏掉（白屏）
+                            val bgView = itemView.findViewById<View>(topId) as? ImageView
+                            val maskView = itemView.findViewById<View>(maskId) as? ImageView
                             topPreference = WeakReference(instance<Any>())
                             if (bgView != null) topBgView = WeakReference(bgView)
                             if (maskView != null) topMaskView = WeakReference(maskView)
